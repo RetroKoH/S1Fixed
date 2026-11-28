@@ -80,10 +80,14 @@ CrabAct_WaitFire:
 		move.w	obY(a0),obY(a1)
 		move.w	#-$100,obVelX(a1)
 
+		subq.w	#1,d0						; decrement to account for the new object
+		bmi.s	.fail						; if no slots remain, exit
+
 	; REMOVE FindFreeObj. It's the routine that causes such slowdown
+	.loop2:
 		lea		object_size(a1),a1
 		tst.l	obAddr(a1)					; is object RAM	slot empty?
-		dbeq	d0,.loop					; Branch correction again.
+		dbeq	d0,.loop2					; Branch correction again.
 		bne.s	.fail						; We're moving this line here.
 
 		_move.l	#Crab_Ball,obAddr(a1)		; load right fireball
