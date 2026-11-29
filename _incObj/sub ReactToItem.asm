@@ -1,5 +1,5 @@
 ; ---------------------------------------------------------------------------
-; Subroutine to react to obColType(a0)
+; Subroutine to collide Sonic with objects using obColType(a0)
 ;
 ; input:
 ;	a0 = address of OST of Sonic
@@ -72,6 +72,8 @@ ReactToItem:
 
 	.loop:
 		movea.w	(a4)+,a1						; get address of first object's RAM
+;		tst.b	obRender(a1)
+;		bpl.s	.next							; branch if object is off screen
 		move.b	obColType(a1),d0				; load collision type
 		bne.s	.proximity						; if it actually has collision, branch
 
@@ -87,11 +89,8 @@ ReactToItem:
 ; We must load (Touch_Sizes-2) to a2 because the first pair of values must be accessed by
 ; an index of $01. This is because an obColType value of $00 means no collision whatsoever.
 	.proximity:
-		andi.w	#$3F,d0							; read only bits 0-5 (size), ignore 6-7 (type)
-		add.w	d0,d0
-		lea		Touch_Sizes-2(pc,d0.w),a2
 		moveq	#0,d1
-		move.b	(a2)+,d1						; get width value from Touch_Sizes
+		move.b	obColWidth(a1),d1				; get width value from Touch_Sizes
 		move.w	obX(a1),d0						; get object's x-position
 		sub.w	d1,d0							; subtract object's width
 		sub.w	d2,d0							; subtract player's left collision boundary
@@ -108,7 +107,7 @@ ReactToItem:
 
 	.within_x:
 		moveq	#0,d1
-		move.b	(a2)+,d1						; get height value from Touch_Sizes
+		move.b	obColHeight(a1),d1				; get height value from Touch_Sizes
 		move.w	obY(a1),d0						; get object's y_pos
 
 		cmpi.w	#LevelYWrapTop,(v_limittop).w
@@ -137,143 +136,46 @@ ReactToItem:
 		sub.w	d1,d0							; object's top relative to Sonic's top
 		bhs.s	.sonic_above					; test against Sonic's bottom
 		add.w	d1,d0							; restore the bottom-edge offset
-		bra.s	Touch_ChkValue
-; ===========================================================================
-
-; ---------------------------------------------------------------------------
-; collision sizes $00-$3F (width,height)
-; $00-$3F	- enemy collision
-; $40-$7F	- ring/monitor collision
-; $80-$BF	- hurt collision
-; $C0-$FF	- special collision
-; ---------------------------------------------------------------------------
-
-Touch_Sizes:
-		; 		width,	height
-		dc.b	20,		20		; $01
-		dc.b	12,		20		; $02
-		dc.b	20,		12		; $03 (Unused)
-		dc.b	4,		16		; $04
-		dc.b	12,		18		; $05
-		dc.b	16,		16		; $06
-		dc.b	6,		6		; $07
-		dc.b	24,		12		; $08
-		dc.b	12,		16		; $09
-		dc.b	16,		12		; $0A
-		dc.b	8,		8		; $0B
-		dc.b	20,		16		; $0C
-		dc.b	20,		8		; $0D
-		dc.b	14,		14		; $0E
-		dc.b	24,		24		; $0F
-		dc.b	40,		16		; $10
-		dc.b	16,		24		; $11
-		dc.b	8,		16		; $12
-		dc.b	32,		112		; $13
-		dc.b	64,		32		; $14
-		dc.b	128,	32		; $15 (Unused)
-		dc.b	32,		32		; $16 (Unused)
-		dc.b	8,		8		; $17 (Identical w/ $B)
-		dc.b	4,		4		; $18
-		dc.b	32,		8		; $19
-		dc.b	12,		12		; $1A
-		dc.b	8,		4		; $1B (Unused)
-		dc.b	24,		4		; $1C (Unused)
-		dc.b	40,		4		; $1D (Unused)
-		dc.b	4,		8		; $1E (Unused)
-		dc.b	4,		24		; $1F (Unused)
-		dc.b	4,		40		; $20 (Unused)
-		dc.b	4,		32		; $21
-		dc.b	24,		24		; $22 (Identical w/ $F)
-		dc.b	12,		24		; $23
-		dc.b	72,		8		; $24
-; ===========================================================================
 
 Touch_ChkValue:
-		moveq	#signextendB($C0),d1
-		and.b	obColType(a1),d1	; d1 = collision type (bits 6-7)
-		beq.w	React_Enemy			; if $00 ($00-$3F), branch to enemy collision
-		cmpi.b	#$C0,d1
-		beq.w	React_Special		; if $C0 ($C0-$FF), branch to special collision
-		tst.b	d1
-		bmi.w	React_ChkHurt		; if $80 ($80-$BF), branch to harmful collision
+		moveq	#$F,d1
+		and.b	obColType(a1),d1				; d1 = collision type (lower nybble)
+		add.b	d1,d1							; multiply by 2
+		move.w	React_Index(pc,d1.w),d3
+		jmp		React_Index(pc,d3.w)			; collision successful, exit loop
+; ===========================================================================
 
-; if $40 ($40-$7F), fallthrough to ring/monitor collision
-;React_Powerup:
-		moveq	#$3F,d0
-		and.b	obColType(a1),d0	; d1 = collision size
-		cmpi.b	#6,d0				; is this a monitor?
-		beq.s	React_Monitor		; if yes, branch
-	; Otherwise, check if Sonic is able to collect rings
+React_Index:	offsetTable
+		offsetTableEntry.w	React_None			; 00 - unused
+		offsetTableEntry.w	React_Enemy			; 01 - breakable enemies
+		offsetTableEntry.w	React_Ring			; 02 - rings, giant rings
+		offsetTableEntry.w	React_Hurt			; 03 - hurts when touched
+		offsetTableEntry.w	React_Routine		; 04 - increment routine counter for object
+		offsetTableEntry.w	React_Bumper		; 05 - increment ost_col_property
+		offsetTableEntry.w	React_Caterkiller	; 06 - caterkiller
+		offsetTableEntry.w	React_Yadrin		; 07 - yadrin
+		offsetTableEntry.w	React_Monitor		; 08 - monitor
+; ===========================================================================
+
+; Scattered Rings
+React_Ring:
 		cmpi.b	#90,obInvuln(a0)	; is Sonic too early in invuln frames to collect rings? -- RetroKoH Sonic SST Compaction
-		bhs.s	.invulnerable		; if yes, branch
-		addq.b	#2,obRoutine(a1)	; advance the object's routine counter (CollectRing)
+		bhs.s	React_None			; if yes, branch
 
-	.invulnerable:
-		rts	
-; ===========================================================================
+; LZ Grabbable Pole
+React_Routine:
+		addq.b	#2,obRoutine(a1)	; increment routine counter when touching this object
+		rts
 
-React_Monitor:
-		tst.w	obVelY(a0)			; is Sonic moving upwards?
-		bpl.s	.movingdown			; if not, branch
-
-	; If the center of Sonic is not under the bottom of the monitor, then
-	; return. This is a way of checking if Sonic is jumping into the
-	; bottom of the monitor, or just the side of it.
-		moveq	#-16,d0
-		add.w	obY(a0),d0			; get player's y_pos - monitor height
-		cmp.w	obY(a1),d0
-		bcs.s	.movingdown			; branch instead of return to fix a touch collision issue (RHS)
-
-	; If we've gotten this far, then Sonic has just jumped into the
-	; bottom of this monitor: knock it down.
-		neg.w	obVelY(a0)			; reverse Sonic's vertical speed
-		move.w	#-$180,obVelY(a1)	; move monitor upwards
-		tst.b	ob2ndRout(a1)
-		bne.s	.donothing			; branch if monitor is stood on or falling
-		addq.b	#4,ob2ndRout(a1)	; advance the monitor's routine counter
-		rts	
-; ===========================================================================
-
-	.movingdown:
-	if DropDashEnabled	; RetroKoH Drop Dash
-		cmpi.b	#aniID_DropDash,obAnim(a0)	; is Sonic Drop Dashing? -- Fix to allow rebounding
-		beq.s	.spinning					; if yes, branch
-	endif	; Drop Dash End
-
-		cmpi.b	#aniID_Roll,obAnim(a0)		; is Sonic rolling/jumping?
-		bne.s	.donothing					; if not, branch
-
-	.spinning:
-        tst.w   obVelY(a0)					; is Sonic moving upwards?
-	
-	; RHS momentum fix (Fixes a minor issue resulting from RHS's earlier bugfix)
-        blt.s   .movingup					; if so, branch, we want Sonic to carry on moving up.
-		neg.w	obVelY(a0)					; reverse Sonic's y-motion
-
-	.movingup:
-	; momentum fix end
-
-	if ReboundMod	; Mercury Rebound Mod
-		tst.b	obJumping(a0)
-		bne.s	.isjumping
-		move.b	#1,obJumping(a0)
-		if (S3KDoubleJump|DropDashEnabled)
-			move.b	#3,obDoubleJumpFlag(a0)		; disable double jumps if we didn't jump
-		endif
-
-	.isjumping:
-	endif	; end Rebound Mod
-		addq.b	#2,obRoutine(a1)			; advance the monitor's routine counter
-
-	.donothing:
-		rts	
+React_None:
+		rts
 ; ===========================================================================
 
 React_Enemy:
 		btst	#sta2ndInvinc,obStatus2nd(a0)	; is Sonic invincible?
 		bne.s	.donthurtsonic					; if yes, branch
 
-	if SpinDashEnabled==1	; Mercury Spin Dash
+	if SpinDashEnabled	; Mercury Spin Dash
 		cmpi.b	#aniID_SpinDash,obAnim(a0)	; is Sonic Spin Dashing?
 		beq.w	.breakenemy					; if yes, branch
 	endif	; Spin Dash End
@@ -284,7 +186,7 @@ React_Enemy:
 	endif	; Drop Dash End
 
 		cmpi.b	#aniID_Roll,obAnim(a0)		; is Sonic rolling/jumping?
-		bne.w	React_ChkHurt				; if not, branch
+		bne.w	React_Hurt				; if not, branch
 
 	.donthurtsonic:
 		tst.b	obColProp(a1)				; is this a boss?
@@ -360,10 +262,91 @@ React_Enemy:
 
 ; points awarded div 10
 	.points:
-		dc.w 10
-		dc.w 20
-		dc.w 50
-		dc.w 100
+		dc.w 100/10
+		dc.w 200/10
+		dc.w 500/10
+		dc.w 1000/10
+; ===========================================================================
+
+React_Monitor:
+		tst.w	obVelY(a0)			; is Sonic moving upwards?
+		bpl.s	.movingdown			; if not, branch
+
+	; If the center of Sonic is not under the bottom of the monitor, then
+	; return. This is a way of checking if Sonic is jumping into the
+	; bottom of the monitor, or just the side of it.
+		moveq	#-16,d0
+		add.w	obY(a0),d0			; get player's y_pos - monitor height
+		cmp.w	obY(a1),d0
+		bcs.s	.movingdown			; branch instead of return to fix a touch collision issue (RHS)
+
+	; If we've gotten this far, then Sonic has just jumped into the
+	; bottom of this monitor: knock it down.
+		neg.w	obVelY(a0)			; reverse Sonic's vertical speed
+		move.w	#-$180,obVelY(a1)	; move monitor upwards
+		tst.b	ob2ndRout(a1)
+		bne.s	.donothing			; branch if monitor is stood on or falling
+		addq.b	#4,ob2ndRout(a1)	; advance the monitor's routine counter
+		rts	
+; ===========================================================================
+
+	.movingdown:
+	if DropDashEnabled	; RetroKoH Drop Dash
+		cmpi.b	#aniID_DropDash,obAnim(a0)	; is Sonic Drop Dashing? -- Fix to allow rebounding
+		beq.s	.spinning					; if yes, branch
+	endif	; Drop Dash End
+
+		cmpi.b	#aniID_Roll,obAnim(a0)		; is Sonic rolling/jumping?
+		bne.s	.donothing					; if not, branch
+
+	.spinning:
+        tst.w   obVelY(a0)					; is Sonic moving upwards?
+	
+	; RHS momentum fix (Fixes a minor issue resulting from RHS's earlier bugfix)
+        blt.s   .movingup					; if so, branch, we want Sonic to carry on moving up.
+		neg.w	obVelY(a0)					; reverse Sonic's y-motion
+
+	.movingup:
+	; momentum fix end
+
+	if ReboundMod	; Mercury Rebound Mod
+		tst.b	obJumping(a0)
+		bne.s	.isjumping
+		move.b	#1,obJumping(a0)
+		if (S3KDoubleJump|DropDashEnabled)
+			move.b	#3,obDoubleJumpFlag(a0)		; disable double jumps if we didn't jump
+		endif
+
+	.isjumping:
+	endif	; end Rebound Mod
+		addq.b	#2,obRoutine(a1)			; advance the monitor's routine counter
+
+	.donothing:
+		rts	
+; ===========================================================================
+
+React_Yadrin:
+		sub.w	d0,d5							; d5 = Sonic's height, minus y dist between Sonic & yadrin
+		cmpi.w	#8,d5
+		bhs.w	React_Enemy						; branch if Sonic is below spike level
+		move.w	obX(a1),d0
+		subq.w	#4,d0
+		btst	#staFlipX,obStatus(a1)
+		beq.s	.noflip
+		subi.w	#16,d0
+
+	.noflip:
+		sub.w	d2,d0							; d0 = x pos of yadrin's face, minus x pos of Sonic's left edge
+		bcc.s	.sonic_left						; branch if Sonic is left of the yadrin
+		addi.w	#24,d0
+		bcs.w	React_Hurt					; branch if Sonic is inside the yadrin
+		bra.w	React_Enemy
+; ===========================================================================
+
+	.sonic_left:
+		cmp.w	d4,d0
+		bhi.w	React_Enemy						; treat like a normal enemy if Sonic is outside the yadrin
+		bra.w	React_Hurt					; otherwise, check for invincibility, then hurt Sonic
 ; ===========================================================================
 
 React_Caterkiller:
@@ -389,7 +372,7 @@ React_Caterkiller:
 	; Caterkiller Fix End
 		bset	#7,obStatus(a1)
 
-React_ChkHurt:
+React_Hurt:
 	if ~~S3KDoubleJump
 		btst	#sta2ndInvinc,obStatus2nd(a0)	; is Sonic invincible?
 		beq.s	.notinvincible					; if not, branch
@@ -400,7 +383,6 @@ React_ChkHurt:
 ; ===========================================================================
 
 	.notinvincible:
-		nop	
 		tst.b	obInvuln(a0)					; is Sonic flashing? -- RetroKoH Sonic SST Compaction
 		bne.s	.isflashing						; if yes, branch
 		movea.l	a1,a2
@@ -592,53 +574,9 @@ KillSonic:
 ; End of function KillSonic
 ; ===========================================================================
 
-React_Special:
-		moveq	#$3F,d1
-		and.b	obColType(a1),d1				; get collision size (bits 0-5)
-		cmpi.b	#$B,d1							; is collision type $CB (caterkiller)?
-		beq.w	React_Caterkiller				; if yes, branch
-		cmpi.b	#$C,d1							; is collision type $CC	(yadrin)?
-		beq.s	.yadrin							; if yes, branch
-		cmpi.b	#$17,d1							; is collision type $D7	(SYZ bumper)?
-		beq.s	._D7							; if yes, branch
-		cmpi.b	#$21,d1							; is collision type $E1	(LZ pole)?
-		beq.s	._E1							; if yes, branch
-		rts	
-; ===========================================================================
-
-	.yadrin:
-		sub.w	d0,d5							; d5 = Sonic's height, minus y dist between Sonic & yadrin
-		cmpi.w	#8,d5
-		bhs.w	React_Enemy						; branch if Sonic is below spike level
-		move.w	obX(a1),d0
-		subq.w	#4,d0
-		btst	#staFlipX,obStatus(a1)
-		beq.s	.noflip
-		subi.w	#16,d0
-
-	.noflip:
-		sub.w	d2,d0							; d0 = x pos of yadrin's face, minus x pos of Sonic's left edge
-		bcc.s	.sonic_left						; branch if Sonic is left of the yadrin
-		addi.w	#24,d0
-		bcs.w	React_ChkHurt					; branch if Sonic is inside the yadrin
-		bra.w	React_Enemy
-; ===========================================================================
-
-	.sonic_left:
-		cmp.w	d4,d0
-		bhi.w	React_Enemy						; treat like a normal enemy if Sonic is outside the yadrin
-		bra.w	React_ChkHurt					; otherwise, check for invincibility, then hurt Sonic
-; ===========================================================================
-
-	._D7:
+React_Bumper:
 		addq.b	#1,obBump_TouchFlag(a1)			; set flag for Sonic touching bumper
 		rts
-; ===========================================================================
-
-	._E1:
-		addq.b	#2,obRoutine(a1)				; increment routine counter when touching the LZ pole
-		rts
-; End of function React_Special
 ; ===========================================================================
 
 Sonic_DamageSound:
