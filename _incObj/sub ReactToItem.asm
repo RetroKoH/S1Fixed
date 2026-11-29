@@ -561,7 +561,7 @@ KillSonic:
 		move.b	#aniID_Shrink,obAnim(a0)
 		bset	#gfxPriority,obGfx(a0)
 		move.w	#sfx_Death,d0					; play normal death sound
-		jsr	(QueueSound2).w
+		jsr		(QueueSound2).w
 		moveq	#-1,d0
 		rts	
 
@@ -577,7 +577,7 @@ KillSonic:
 
 		bclr	#sta2ndInvinc,obStatus2nd(a0)	; remove invincibility
 		move.b	#6,obRoutine(a0)				; run death routine
-		jsr	(Sonic_ResetOnFloor).l
+		jsr		(Sonic_ResetOnFloor).l
 		bset	#staAir,obStatus(a0)
 		move.w	#-$700,obVelY(a0)				; move Sonic up
 		clr.w	obVelX(a0)
@@ -643,54 +643,48 @@ React_Special:
 
 Sonic_DamageSound:
 		move.w	#sfx_Death,d0					; default hurt/death sound
-		cmpa.w	#0,a2						; hurt by terrain?
-		beq.s	.play						; if yes, branch
-		move.l	#$FFFFFF,d1
-		and.l	obAddr(a2),d1					; isolate the object's code address
-		_cmpi.l	#Spik_Solid,d1					; hurt by spikes?
-		beq.s	.spikes						; if yes, change sound
-		_cmpi.l	#Spik_MoveAndSolid,d1				; hurt by moving spikes?
-		beq.s	.spikes						; if yes, change sound
-		_cmpi.l	#Harpoon,d1					; hurt by Harpoon?
-		bne.s	.play						; if yes, change sound
+		cmpa.w	#0,a2							; hurt by terrain?
+		beq.s	.play							; if yes, branch
+		btst	#staPointyObj,obStatus(a2)		; hurt by spikes or harpoons?
+		beq.s	.play							; if not, branch
 
 	.spikes:
-		move.w	#sfx_HitSpikes,d0
+		move.w	#sfx_HitSpikes,d0				; use spike sfx
 
 	.play:
-		jmp	(QueueSound2).w
+		jmp		(QueueSound2).w					; play sound
 ; ===========================================================================
 
 HurtSonic_FromTerrain:
-		cmpi.b	#4,obRoutine(a0)		; is Sonic hurt or dying?
-		bhs.s	.nohurt				; if yes, branch
+		cmpi.b	#4,obRoutine(a0)				; is Sonic hurt or dying?
+		bhs.s	.nohurt							; if yes, branch
 		btst	#sta2ndInvinc,obStatus2nd(a0)	; is Sonic invincible?
-		bne.s	.nohurt				; if yes, branch
-		tst.b	obInvuln(a0)			; is Sonic invulnerable (hurt frames)?
-		bne.s	.nohurt				; if yes, branch
+		bne.s	.nohurt							; if yes, branch
+		tst.b	obInvuln(a0)					; is Sonic invulnerable (hurt frames)?
+		bne.s	.nohurt							; if yes, branch
 
-		movea.w	#0,a2				; terrain is not an object (no OST)
+		movea.w	#0,a2							; terrain is not an object (no OST)
 	
 	; Determine the direction of knockback
 	; We can't simply use the center of the tile, because Sonic always checks hazards
 	; from left to right, therefore will always knockback to the right, unless hitting a
 	; hazard wall to his right, in which case he goes left.
-		move.w	obX(a0),d5			; equal X gives rightward knockback
-		tst.w	obVelX(a0)			; is Sonic moving?
-		bne.s	.moving				; if yes, we use movement to determine knockback
+		move.w	obX(a0),d5						; equal X gives rightward knockback
+		tst.w	obVelX(a0)						; is Sonic moving?
+		bne.s	.moving							; if yes, we use movement to determine knockback
 
 	; if not moving, facing direction determines knockback
-		btst	#staFacing,obStatus(a0)		; is Sonic facing left?
-		bne.w	HurtSonic.fromTerrain		; if yes, branch (knockback right)
-		bra.s	.knockleft			; if not, knockback left instead
+		btst	#staFacing,obStatus(a0)			; is Sonic facing left?
+		bne.w	HurtSonic.fromTerrain			; if yes, branch (knockback right)
+		bra.s	.knockleft						; if not, knockback left instead
 ; ---------------------------------------------------------------------------
 
 	.moving:
-		bmi.w	HurtSonic.fromTerrain		; moving left -> knock right
+		bmi.w	HurtSonic.fromTerrain			; moving left -> knock right
 
 	.knockleft:
-		addq.w	#1,d5				; reference X = 1px to Sonic's right: knockback left
-		bra.w	HurtSonic.fromTerrain		; carry reference in d5 for knockback
+		addq.w	#1,d5							; reference X = 1px to Sonic's right: knockback left
+		bra.w	HurtSonic.fromTerrain			; carry reference in d5 for knockback
 ; ---------------------------------------------------------------------------
 
 	.nohurt:

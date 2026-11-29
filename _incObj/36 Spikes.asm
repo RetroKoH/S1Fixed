@@ -26,6 +26,7 @@ Spikes:
 		move.l	#Map_Spike,obMap(a0)
 		move.w	#make_art_tile(ArtTile_Spikes,0,0),obGfx(a0)
 		ori.b	#4,obRender(a0)
+		bset	#staPointyObj,obStatus(a0)	; Spike sfx plays when hit
 		move.w	#priority4,obPriority(a0)	; RetroKoH/Devon S3K+ Priority Manager
 		move.b	obSubtype(a0),d0
 		andi.b	#$F,obSubtype(a0)			; reduce subtype to just the low nybble
