@@ -38,6 +38,7 @@ Harp_Main:	; Routine 0
 		move.l	#Map_Harp,obMap(a0)
 		move.w	#make_art_tile(ArtTile_LZ_Harpoon,0,0),obGfx(a0)
 		ori.b	#4,obRender(a0)
+		bset	#staPointyObj,obStatus(a0)		; Spike sfx plays when hit
 		move.w	#priority4,obPriority(a0)		; RetroKoH/Devon S3K+ Priority Manager
 		moveq	#0,d0
 		move.b	obSubtype(a0),d0

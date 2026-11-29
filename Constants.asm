@@ -302,13 +302,14 @@ maskWater:		equ 1<<staWater			; $40
 staFlipX:		equ 0 ; status FlipX is cleared when facing left, and set when facing right.
 staFlipY:		equ 1 ; status FlipY is set if the sprite is flipped vertically. Cleared otherwise.
 staSonicOnObj:	equ 3 ; status SonicOnObj notes whether or not Sonic is standing on the object. Bit 4 would test for Player 2
+staPointyObj:	equ 4 ; status PointyObj is set for hazards that should produce a spike sfx when hit by Sonic
 staSonicPush:	equ 5 ; status Push notes whether or not Sonic is pushing the object. Bit 6 would test for Player 2
 ; Other objects' status masks
 maskFlipX:		equ 1<<staFlipX			; $01
 maskFlipY:		equ 1<<staFlipY			; $02
 	; 4
 maskSonicOnObj:	equ 1<<staSonicOnObj	; $08
-	; $10
+maskPointyObj:	equ 1<<staPointyObj		; $10
 maskSonicPush:	equ 1<<staSonicPush		; $20
 	; $40
 ; ---------------------------------------------------------------------------
