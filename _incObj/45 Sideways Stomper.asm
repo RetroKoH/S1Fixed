@@ -69,10 +69,11 @@ SStom_Main:	; Routine 0
 		move.b	obSubtype(a0),obSubtype(a1)
 		move.b	#$20,obDispWid(a1)
 		move.w	d2,obSStom_PoleMax(a1)
-		move.w	#priority4,obPriority(a1)		; RetroKoH/Devon S3K+ Priority Manager
-		cmpi.b	#1,(a2)							; is subobject spikes?
-		bne.s	.notspikes						; if not, branch
-		move.b	#(colHarmful|colSz_16x24),obColType(a1)	; use harmful collision type
+		move.w	#priority4,obPriority(a1)	; RetroKoH/Devon S3K+ Priority Manager
+		cmpi.b	#1,(a2)						; is subobject spikes?
+		bne.s	.notspikes					; if not, branch
+		move.w	#$1810,obColHeight(a1)		; Collision Hitbox (24x16)
+		move.b	#colHarmful,obColType(a1)	; use harmful collision type
 
 .notspikes:
 		move.b	(a2)+,obFrame(a1)

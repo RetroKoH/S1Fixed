@@ -30,29 +30,30 @@ LWall_Main:	; Routine 0
 
 	.loop:
 		bsr.w	FindNextFreeObj
-		bne.s	.fail						; branch if object slot not found
+		bne.s	.fail							; branch if object slot not found
 
 	.make:
-		_move.l	#LavaWall,obAddr(a1)		; load object
+		_move.l	#LavaWall,obAddr(a1)			; load object
 		move.l	#Map_LWall,obMap(a1)
 		move.w	#make_art_tile(ArtTile_MZ_Lava,3,0),obGfx(a1)
 		move.b	#4,obRender(a1)
 		move.b	#$50,obDispWid(a1)
 		move.w	obX(a0),obX(a1)
 		move.w	obY(a0),obY(a1)
-		move.w	#priority1,obPriority(a1)	; RetroKoH/Devon S3K+ Priority Manager
+		move.w	#priority1,obPriority(a1)		; RetroKoH/Devon S3K+ Priority Manager
 		clr.b	obAnim(a1)
-		move.b	#(colHarmful|colSz_64x32),obColType(a1)
+		move.w	#$2040,obColHeight(a1)			; Collision Hitbox (32x64)
+		move.b	#colHarmful,obColType(a1)
 		
 		bset	#shPropFlame,obShieldProp(a1)	; Negated by Flame Shield
 		
 		move.w	a0,obLWall_Parent(a1)
 
 	.fail:
-		dbf		d1,.loop					; repeat sequence once
+		dbf		d1,.loop						; repeat sequence once
 
-		addq.b	#6,obRoutine(a1)			; goto LWall_BackHalf next (2nd object only)
-		move.b	#4,obFrame(a1)				; use back of lava wall frame
+		addq.b	#6,obRoutine(a1)				; goto LWall_BackHalf next (2nd object only)
+		move.b	#4,obFrame(a1)					; use back of lava wall frame
 ; ---------------------------------------------------------------------------
 
 LWall_Action:	; Routine 4

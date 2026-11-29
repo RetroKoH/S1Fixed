@@ -23,17 +23,19 @@ GFire_Index:	offsetTable
 ; ===========================================================================
 
 GFire_Main:	; Routine 0
+		move.w	#$808,d0
 		addq.b	#2,obRoutine(a0)				; -> GFire_Spread
 		move.l	#Map_Fire,obMap(a0)
 		move.w	#make_art_tile(ArtTile_Fireball,0,0),obGfx(a0)
 		move.w	obX(a0),obGFire_StartX(a0)
 		move.b	#4,obRender(a0)
 		move.w	#priority1,obPriority(a0)		; RetroKoH/Devon S3K+ Priority Manager
-		move.b	#(colHarmful|colSz_8x8),obColType(a0)
+		move.w	d0,obColHeight(a0)				; Collision Hitbox (8x8)
+		move.b	#colHarmful,obColType(a0)
 
 		bset	#shPropFlame,obShieldProp(a0)	; Negated by Flame Shield
 
-		move.b	#8,obDispWid(a0)
+		move.b	d0,obDispWid(a0)
 		move.w	#sfx_Burning,d0
 		jsr		(QueueSound2).w	 				; play burning sound
 		tst.b	obSubtype(a0)					; is this the first fireball?

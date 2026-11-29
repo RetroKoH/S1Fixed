@@ -72,7 +72,10 @@ Weapon_Spike:	; Routine 4
 		bne.s	.exit							; branch if boss isn't attacking
 		cmpi.b	#6,ob2ndRout(a2)				; BSYZSpike_BreakingBlock?
 		beq.s	.retract						; branch if boss is breaking block
-		move.b	#(colHarmful|colSz_4x16),obColType(a0)	; make spike harmful
+
+		move.w	#$410,obColHeight(a0)			; Collision Hitbox (4x16)
+		move.b	#colHarmful,obColType(a0)		; make spike harmful
+
 		cmp.w	#$94,obBossWeapon_DiffY(a0)
 		bge.s	.exit							; branch if spike is fully extended
 		add.w	#7,obBossWeapon_DiffY(a0)

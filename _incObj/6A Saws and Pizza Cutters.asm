@@ -17,7 +17,8 @@ Saws:
 		move.w	obY(a0),obSaw_StartY(a0)
 		cmpi.b	#3,obSubtype(a0)				; is object a ground saw?
 		bhs.s	.ground							; if yes, branch
-		move.b	#(colHarmful|colSz_24x24_2),obColType(a0)
+		move.w	#$1818,obColHeight(a0)			; Collision Hitbox (24x24)
+		move.b	#colHarmful,obColType(a0)
 
 	.ground:
 		moveq	#7,d0
@@ -145,7 +146,8 @@ Saw_Ground_Right:
 		; set
 		move.b	#1,obSaw_GroundFlag(a0)		; flag object as already loaded
 		move.w	#$600,obVelX(a0) 			; move object to the right
-		move.b	#(colHarmful|colSz_24x24_2),obColType(a0)
+		move.w	#$1818,obColHeight(a0)		; Collision Hitbox (24x24)
+		move.b	#colHarmful,obColType(a0)
 		move.b	#2,obFrame(a0)
 		move.w	#sfx_Saw,d0
 		jsr		(QueueSound2).w				; play saw sound
@@ -194,7 +196,8 @@ Saw_Ground_Left:
 		; set
 		move.b	#1,obSaw_GroundFlag(a0)		; flag object as already loaded
 		move.w	#-$600,obVelX(a0) 			; move object to the left
-		move.b	#(colHarmful|colSz_24x24_2),obColType(a0)
+		move.w	#$1818,obColHeight(a0)		; Collision Hitbox (24x24)
+		move.b	#colHarmful,obColType(a0)
 		move.b	#2,obFrame(a0)
 		move.w	#sfx_Saw,d0
 		jsr		(QueueSound2).w				; play saw sound

@@ -20,7 +20,8 @@ BigSpikeBall:
 		move.b	#$18,obDispWid(a0)
 		move.w	obX(a0),obBBall_StartX(a0)
 		move.w	obY(a0),obBBall_StartY(a0)
-		move.b	#(colHarmful|colSz_16x16),obColType(a0)
+		move.w	#$1010,obColHeight(a0)		; Collision Hitbox (16x16)
+		move.b	#colHarmful,obColType(a0)
 		move.b	obSubtype(a0),d1			; get object type
 		andi.b	#$F0,d1						; read only the	1st digit
 		ext.w	d1

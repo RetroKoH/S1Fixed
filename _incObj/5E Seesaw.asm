@@ -168,7 +168,8 @@ See_SpikeMain:
 		move.w	#make_art_tile(ArtTile_SLZ_Spikeball,0,0),obGfx(a0)
 		ori.b	#4,obRender(a0)
 		move.w	#priority4,obPriority(a0)	; RetroKoH/Devon S3K+ Priority Manager
-		move.b	#(colHarmful|colSz_8x8),obColType(a0)
+		move.w	#$808,obColHeight(a0)		; Collision Hitbox (8x8)
+		move.b	#colHarmful,obColType(a0)
 		move.b	#$C,obDispWid(a0)
 		move.w	obX(a0),obSeesaw_StartX(a0)
 		addi.w	#$28,obX(a0)				; move spikeball to right side

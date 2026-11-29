@@ -13,6 +13,7 @@ Roller:
 		move.w	#make_art_tile(ArtTile_Roller,0,0),obGfx(a0)
 		move.b	#4,obRender(a0)
 		move.w	#priority4,obPriority(a0)	; RetroKoH/Devon S3K+ Priority Manager
+		move.w	#$E10,obColHeight(a0)		; Collision Hitbox (14x16)
 		move.b	#$10,obDispWid(a0)
 ; ---------------------------------------------------------------------------
 
@@ -73,7 +74,7 @@ Roll_RollChk:
 		addq.b	#4,ob2ndRout(a0)			; -> Roll_ChkJump
 		move.b	#2,obAnim(a0)				; use roller's rolling animation
 		move.w	#$700,obVelX(a0)			; move Roller horizontally
-		move.b	#(colHarmful|colSz_16x14),obColType(a0) ; make Roller invincible
+		move.b	#colHarmful,obColType(a0) ; make Roller invincible
 
 	.exit:
 		addq.l	#4,sp
@@ -88,7 +89,7 @@ Roll_Stopped:
 		moveq	#1,d0						; use curling animation
 		jsr		(NewAnim).w
 		move.w	#$700,obVelX(a0)			; move roller right
-		move.b	#(colHarmful|colSz_16x14),obColType(a0) ; make roller invincible
+		move.b	#colHarmful,obColType(a0) ; make roller invincible
 
 	.wait:
 		rts	
@@ -148,7 +149,7 @@ Roll_Stop:
 		sub.w	obX(a0),d0
 		bcc.s	.exit						; branch if Sonic is > 48px left of the roller
 		clr.b	obAnim(a0)
-		move.b	#(colEnemy|colSz_16x14),obColType(a0)
+		move.b	#colEnemy,obColType(a0)
 		clr.w	obVelX(a0)					; stop roller moving
 		move.w	#120,obRoller_OpenTime(a0)	; set waiting time to 2	seconds
 		move.b	#2,ob2ndRout(a0)			; -> Roll_Stopped

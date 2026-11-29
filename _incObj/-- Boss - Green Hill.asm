@@ -20,7 +20,8 @@ BossGreenHill:
 		move.w	#priority4,obPriority(a0)
 		move.w	obX(a0),obBoss_BufferX(a0)
 		move.w	obY(a0),obBoss_BufferY(a0)
-		move.b	#(colEnemy|colSz_24x24),obColType(a0)
+		move.w	#colSz_Boss,obColHeight(a0)		; Collision Hitbox (24x24)
+		move.b	#colEnemy,obColType(a0)			; enable collision
 		move.b	#8,obColProp(a0)				; set number of hits to 8
 		move.w	#$100,obVelY(a0)				; start moving ship down -- movement applied here, instead of EVERY frame in Routine 0
 		move.w	#$400,d1						; set escape speed

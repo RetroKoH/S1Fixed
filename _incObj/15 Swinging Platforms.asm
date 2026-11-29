@@ -48,7 +48,8 @@ Swing_Main:
 		move.w	#make_art_tile(ArtTile_SLZ_Swing,2,0),d1
 		move.b	#$20,obDispWid(a0)
 		move.b	#$10,obHeight(a0)
-		move.b	#(colHarmful|colSz_32x8),obColType(a0)
+		move.w	#$820,obColHeight(a0)			; Collision Hitbox (8x32)
+		move.b	#colHarmful,obColType(a0)		; make object hurt when touched
 		bra.s	.finishInit
 
 	.notSLZ:
@@ -60,7 +61,8 @@ Swing_Main:
 		move.l	#Map_BBall,d0
 		move.w	#make_art_tile(ArtTile_SYZ_Big_Spikeball,1,0),d1
 		move.b	#$18,obHeight(a0)
-		move.b	#(colHarmful|colSz_16x16),obColType(a0)
+		move.w	#$1010,obColHeight(a0)			; Collision Hitbox (16x16)
+		move.b	#colHarmful,obColType(a0)		; make object hurt when touched
 
 	.finishInit:
 		move.l	d0,obMap(a0)
