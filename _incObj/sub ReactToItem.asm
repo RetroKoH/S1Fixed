@@ -631,7 +631,7 @@ React_Special:
 ; ===========================================================================
 
 	._D7:
-		addq.b	#1,obColProp(a1)				; set flag for Sonic touching bumper
+		addq.b	#1,obBump_TouchFlag(a1)			; set flag for Sonic touching bumper
 		rts
 ; ===========================================================================
 

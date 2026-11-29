@@ -194,11 +194,12 @@ obBoss_HoverAngle:		equ objoff_3F		; 1 byte  | Used w/ CalcSine for the ship's h
 objoff_25:	equ $25
 objoff_26:	equ $26
 objoff_27:	equ $27	; unused
-objoff_28:	equ $28	; unused
+objoff_28:	equ $28
 objoff_29:	equ $29
 objoff_2A:	equ $2A
 objoff_2B:	equ $2B
 objoff_2C:	equ $2C
+objoff_2D:	equ $2D
 objoff_2E:	equ $2E
 objoff_2F:	equ $2F
 objoff_30:	equ $30
@@ -695,7 +696,7 @@ colSpecial:						equ $C0
 ; collision sizes (WIDTHxHEIGHT)
 colSz_20x20:					equ $01		; Wrecking Balls
 colSz_12x20:					equ $02		; Splats badnik
-colSz_20x12:					equ $03		; unused?
+colSz_20x12:					equ $03		; unused
 colSz_4x16:						equ $04		; GHZ Spiked Log, SYZ Boss Spike
 colSz_12x18:					equ $05		; Ballhog and Burrobot badniks
 colSz_16x16:					equ $06		; SBZ2 Spikeball, Crabmeat, Monitors, Prison Button, SYZ Big Spiked Ball
@@ -729,3 +730,5 @@ colSz_4x32:						equ $21		; LZ Breakable Pole
 colSz_24x24_2:					equ $22		; SBZ Saws and Cutters
 colSz_12x24:					equ $23		; SBZ Flamethrower
 colSz_72x8:						equ $24		; SBZ Electrocuter
+
+; There are 27 more size IDs at $25–$3F that can be used
