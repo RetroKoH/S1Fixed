@@ -8,9 +8,12 @@ obBossBall_Angle:		equ $10				; 2 bytes | precise rotation angle
 	; Unlike other similar objects, I set this to $10 because the GHZ boss chain
 	; uses up much of its scratch RAM, and that object uses this object's movement
 	; routines.
-obBossBall_ChainHead:	equ objoff_30		; 2 bytes | chain head address (for swinging ball visual effect)
-obBossBall_BossDist:	equ objoff_32		; 2 bytes | distance of base from boss
-obBossBall_Parent:		equ objoff_34		; 4 bytes | address of OST of parent object (need to truncate to 2 bytes)
+
+; Named OST bytes used
+obBossBall_ChainHead:	equ objoff_28		; 2 bytes | chain head address (for swinging ball visual effect)
+obBossBall_ChildCount:	equ objoff_2C		; 7 bytes | The first byte is the count. The following 6 bytes are OST indices for the chain parts.
+obBossBall_Parent:		equ objoff_34		; 2 bytes | address of OST of parent object (need to truncate to 2 bytes)
+obBossBall_BossDist:	equ objoff_36		; 2 bytes | distance of base from boss
 obBossBall_BaseY:		equ objoff_38		; 2 bytes | Y-axis position of base
 obBossBall_BaseX:		equ objoff_3A		; 2 bytes | X-axis position of base
 obBossBall_Radius:		equ objoff_3C		; 1 byte  | distance of ball/link from base
@@ -40,7 +43,7 @@ GBall_Main:	; Routine 0
 		move.w	#-$200,obBossBall_Speed(a0)
 		move.l	#Map_BossItems,obMap(a0)
 		move.w	#make_art_tile(ArtTile_Eggman_Weapons,0,0),obGfx(a0)
-		lea		obSubtype(a0),a2
+		lea		obBossBall_ChildCount(a0),a2
 		clr.b	(a2)+
 		moveq	#5,d1						; load 5 additional objects
 		movea.l	a0,a1						; replace current object with chain base
@@ -57,7 +60,7 @@ GBall_Main:	; Routine 0
 		move.l	#Map_Swing_GHZ,obMap(a1)
 		move.w	#make_art_tile(ArtTile_GHZ_MZ_Swing,0,0),obGfx(a1)
 		move.b	#1,obFrame(a1)
-		addq.b	#1,obSubtype(a0)
+		addq.b	#1,obBossBall_ChildCount(a0)
 
 	.chain_base:
 		move.w	a1,d5						; address of current object
@@ -90,7 +93,7 @@ GBall_PosData:	; distances of objects from base
 
 GBall_Base:	; Routine 2
 		lea		GBall_PosData(pc),a3
-		lea		obSubtype(a0),a2
+		lea		obBossBall_ChildCount(a0),a2
 		moveq	#0,d6
 		move.b	(a2)+,d6					; get number of child objects
 
@@ -256,7 +259,7 @@ BossBall_MoveAll:
 
 		move.w	obBossBall_BaseY(a0),d2
 		move.w	obBossBall_BaseX(a0),d3
-		lea		obSubtype(a0),a2				; (a2) = chain length, followed by child OST index list
+		lea		obBossBall_ChildCount(a0),a2	; (a2) = chain length, followed by child OST index list
 		moveq	#0,d6
 		move.b	(a2)+,d6						; get chain length
 
