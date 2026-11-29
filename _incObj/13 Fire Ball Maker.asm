@@ -79,7 +79,8 @@ FBall_Speeds:
 ;LavaBall:
 FireBall:
 		_move.l	#FBall_Action,obAddr(a0)
-		move.w	#$808,obHeight(a0)					; Height and Width
+		move.w	#$808,d0
+		move.w	d0,obHeight(a0)						; Height and Width
 		move.l	#Map_Fire,obMap(a0)
 		move.w	#make_art_tile(ArtTile_Fireball,0,0),obGfx(a0)	; RetroKoH VRAM Overhaul
 		move.b	#4,obRender(a0)
@@ -90,17 +91,18 @@ FireBall:
 		move.w	#priority3,obPriority(a0)			; RetroKoH/Devon S3K+ Priority Manager
 
 	.keep_priority:
-		move.b	#(colHarmful|colSz_8x8),obColType(a0)
+		move.w	d0,obColHeight(a0)					; Collision Hitbox (8x8)
+		move.b	#colHarmful,obColType(a0)
 		
 		bset	#shPropFlame,obShieldProp(a0)		; Negated by Flame Shield
 		
 		move.w	obY(a0),obFBall_StartY(a0)
-		moveq	#0,d0
-		move.b	obSubtype(a0),d0
-		add.w	d0,d0
-		move.w	d0,obFBall_Mode(a0)					; save mode for later use
-		move.w	FBall_Speeds(pc,d0.w),obVelY(a0)	; load movement speed (set to vertical initially)
-		move.b	#8,obDispWid(a0)
+		moveq	#0,d1
+		move.b	obSubtype(a0),d1
+		add.w	d1,d1
+		move.w	d1,obFBall_Mode(a0)					; save mode for later use
+		move.w	FBall_Speeds(pc,d1.w),obVelY(a0)	; load movement speed (set to vertical initially)
+		move.b	d0,obDispWid(a0)
 		cmpi.b	#6,obSubtype(a0)					; is object type below $06?
 		bcs.s	.sound								; if yes, branch
 

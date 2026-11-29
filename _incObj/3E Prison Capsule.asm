@@ -54,7 +54,8 @@ Pri_Main:	; Routine 0
 		cmpi.w	#8,d0					; is subtype == 2?
 		bne.s	.not02					; if not, branch
 
-		move.b	#(colEnemy|colSz_16x16),obColType(a0)
+		move.w	#$1010,obColHeight(a0)	; Collision Hitbox (16x16)
+		move.b	#colEnemy,obColType(a0)
 		move.b	#8,obColProp(a0)
 
 	.not02:

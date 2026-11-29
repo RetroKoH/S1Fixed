@@ -15,13 +15,14 @@ ScrapEggman:
 		move.w	#make_art_tile(ArtTile_Eggman,0,0),obGfx(a0)
 		move.b	#$84,obRender(a0)
 		move.b	#$20,obDispWid(a0)
-		move.b	#(colEnemy|colSz_24x24),obColType(a0)
+		move.w	#colSz_Boss,obColHeight(a0)	; Collision Hitbox (24x24)
+		move.b	#colEnemy,obColType(a0)		; enable collision
 		move.b	#$10,obColProp(a0)
 		bclr	#staFlipX,obStatus(a0)
 
 		jsr		(FindNextFreeObj).l
 		bne.s	SEgg_Eggman
-		_move.l	#SEgg_Switch,obAddr(a1)	; load switch object
+		_move.l	#SEgg_Switch,obAddr(a1)		; load switch object
 		move.w	#boss_sbz2_x+$E0,obX(a1)
 		move.w	#boss_sbz2_y+$AC,obY(a1)
 		move.w	#priority3,obPriority(a1)	; RetroKoH/Devon S3K+ Priority Manager

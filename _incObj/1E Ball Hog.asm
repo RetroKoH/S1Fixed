@@ -12,7 +12,8 @@ BallHog:
 		move.w	#make_art_tile(ArtTile_Ball_Hog,1,0),obGfx(a0)
 		move.b	#4,obRender(a0)
 		move.w	#priority4,obPriority(a0)	; RetroKoH/Devon S3K+ Priority Manager
-		move.b	#(colEnemy|colSz_12x18),obColType(a0)
+		move.w	#$120C,obColHeight(a0)		; Collision Hitbox (18x12)
+		move.b	#colEnemy,obColType(a0)
 		move.b	#$C,obDispWid(a0)
 
 	; Calculate explode time once, instead of every time a cannonball is launched
@@ -80,7 +81,8 @@ Cannonball:
 		move.w	#make_art_tile(ArtTile_Ball_Hog,1,0),obGfx(a0)
 		move.b	#4,obRender(a0)
 		move.w	#priority3,obPriority(a0)	; RetroKoH/Devon S3K+ Priority Manager
-		move.b	#(colHarmful|colSz_6x6),obColType(a0)
+		move.w	#$606,obColHeight(a0)		; Collision Hitbox (6x6)
+		move.b	#colHarmful,obColType(a0)
 		move.b	#8,obDispWid(a0)
 		move.b	#4,obFrame(a0)
 ; ---------------------------------------------------------------------------

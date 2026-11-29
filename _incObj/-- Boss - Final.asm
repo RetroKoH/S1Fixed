@@ -423,7 +423,8 @@ BossFinal_EggShip:		; Boss Routine $C
 		bhs.w	BFZ_Eggman_Scroll			; if not, branch
 		move.w	#$180,obVelX(a0)			; move right
 		move.w	#-$18,obVelY(a0)			; move up slowly
-		move.b	#(colEnemy|colSz_24x24),obColType(a0)	; enable collision
+		move.w	#colSz_Boss,obColHeight(a0)	; Collision Hitbox (24x24)
+		move.b	#colEnemy,obColType(a0)		; enable collision
 		addq.b	#2,obBFZ_Mode(a0)			; -> BFZ_Eggman_Escape
 
 		jsr		(FindNextFreeObj).l			; find free OST slot
@@ -457,7 +458,8 @@ BossFinal_EggEscape:		; Boss Routine $E
 ; ===========================================================================
 
 	.off_screen:
-		move.b	#(colEnemy|colSz_24x24),obColType(a0)
+		move.w	#colSz_Boss,obColHeight(a0)			; Collision Hitbox (24x24)
+		move.b	#colEnemy,obColType(a0)				; enable collision
 
 	.chk_sonic:
 		cmpi.w	#boss_fz_end+$90,(v_player+obX).w	; is Sonic at ledge?

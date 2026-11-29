@@ -4,10 +4,8 @@
 
 ; ===========================================================================
 
-LTag_ColTypes:
-		dc.b (colHarmful|colSz_32x32)
-		dc.b (colHarmful|colSz_64x32)
-		dc.b (colHarmful|colSz_128x32)
+LTag_ColWidths:
+		dc.b	32, 64, 128
 		even
 ; ===========================================================================
 
@@ -15,11 +13,13 @@ LavaTag:
 		_move.l	#LTag_ChkDel,obAddr(a0)
 		moveq	#0,d0
 		move.b	obSubtype(a0),d0
-		move.b	LTag_ColTypes(pc,d0.w),obColType(a0)
+		move.b	#32,obColHeight(a0)						; Collision Hitbox
+		move.b	LTag_ColWidths(pc,d0.w),obColWidth(a0)	; Collision Hitbox
+		move.b	#colHarmful,obColType(a0)
 		move.l	#Map_LTag,obMap(a0)
 		move.b	#$84,obRender(a0)
 
-		bset	#shPropFlame,obShieldProp(a0)	; Negated by Flame Shield
+		bset	#shPropFlame,obShieldProp(a0)			; Negated by Flame Shield
 ; ---------------------------------------------------------------------------
 
 LTag_ChkDel:

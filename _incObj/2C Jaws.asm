@@ -12,7 +12,8 @@ Jaws:
 		move.l	#Map_Jaws,obMap(a0)
 		move.w	#make_art_tile(ArtTile_Jaws,1,0),obGfx(a0)
 		ori.b	#4,obRender(a0)
-		move.b	#(colEnemy|colSz_16x12),obColType(a0)
+		move.w	#$C10,obColHeight(a0)		; Collision Hitbox (12x16)
+		move.b	#colEnemy,obColType(a0)
 		move.w	#priority4,obPriority(a0)	; RetroKoH/Devon S3K+ Priority Manager
 		move.b	#$10,obDispWid(a0)
 		moveq	#0,d0

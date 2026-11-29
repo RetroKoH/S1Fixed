@@ -12,7 +12,8 @@ BuzzBomber:
 		move.w	#make_art_tile(ArtTile_Buzz_Bomber,0,0),obGfx(a0)
 		move.b	#4,obRender(a0)
 		move.w	#priority3,obPriority(a0)	; RetroKoH/Devon S3K+ Priority Manager
-		move.b	#(colEnemy|colSz_24x12),obColType(a0)
+		move.w	#$C18,obColHeight(a0)		; Collision Hitbox (12x24)
+		move.b	#colEnemy,obColType(a0)
 		move.b	#$18,obDispWid(a0)
 ; ---------------------------------------------------------------------------
 
@@ -143,7 +144,8 @@ Msl_Main:	; Routine 0
 		beq.s	Msl_Animate						; if not, branch
 
 		move.b	#8,obRoutine(a0)				; -> "Msl_FromNewt"
-		move.b	#(colHarmful|colSz_6x6),obColType(a0)
+		move.w	#$606,obColHeight(a0)			; Collision Hitbox (6x6)
+		move.b	#colHarmful,obColType(a0)
 		move.b	#1,obAnim(a0)
 		bra.s	Msl_Animate2
 ; ===========================================================================
@@ -187,19 +189,20 @@ Msl_ChkCancel:
 ; ===========================================================================
 
 Msl_FromBuzz:	; Routine 4
-		btst	#7,obStatus(a0)		; is high bit of status set? (it never is)
-		bne.s	.explode			; if yes, branch
-		move.b	#(colHarmful|colSz_6x6),obColType(a0)
+		btst	#7,obStatus(a0)				; is high bit of status set? (it never is)
+		bne.s	.explode					; if yes, branch
+		move.w	#$606,obColHeight(a0)		; Collision Hitbox (6x6)
+		move.b	#colHarmful,obColType(a0)
 		moveq	#1,d0
 		bsr.w	NewAnim
 		bsr.w	SpeedToPos
 		move.w	(v_limitbtm).w,d0
 		addi.w	#$E0,d0
-		cmp.w	obY(a0),d0			; has object moved below the level boundary?
-		blo.w	DeleteObject		; if yes, branch
+		cmp.w	obY(a0),d0					; has object moved below the level boundary?
+		blo.w	DeleteObject				; if yes, branch
 		lea		Ani_Missile(pc),a1
 		bsr.w	AnimateSprite
-		bra.w	DisplayAndCollision	; S3K TouchResponse; Clownacy DisplaySprite Fix
+		bra.w	DisplayAndCollision			; S3K TouchResponse; Clownacy DisplaySprite Fix
 ; ===========================================================================
 
 .explode:

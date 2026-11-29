@@ -169,7 +169,8 @@ Geyser_Main:	; Routine 0
 		addi.w	#96,obY(a1)					; move 2nd object down 96px
 		move.w	obGeyser_StartY(a0),obGeyser_StartY(a1)
 		addi.w	#96,obGeyser_StartY(a1)
-		move.b	#(colHarmful|colSz_32x112),obColType(a1)
+		move.w	#$7020,obColHeight(a1)			; Collision Hitbox (112x32)
+		move.b	#colHarmful,obColType(a1)
 
 		bset	#shPropFlame,obShieldProp(a1)	; Negated by Flame Shield
 

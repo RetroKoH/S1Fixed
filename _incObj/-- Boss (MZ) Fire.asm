@@ -23,20 +23,22 @@ BossFire_Index:		offsetTable
 ; ===========================================================================
 
 BossFire_Main:	; Routine 0
-		move.w	#$808,obHeight(a0)				; Height and Width
+		move.w	#$808,d0
+		move.w	d0,obHeight(a0)					; Height and Width
+		move.w	d0,obColHeight(a0)				; Collision Hitbox (8x8)
 		move.l	#Map_Fire,obMap(a0)
 		move.w	#make_art_tile(ArtTile_Fireball,0,0),obGfx(a0)
 		move.b	#4,obRender(a0)
 		move.w	#priority5,obPriority(a0)		; RetroKoH/Devon S3K+ Priority Manager
 		move.w	obY(a0),obBossFire_BufferY(a0)
-		move.b	#8,obDispWid(a0)
+		move.b	d0,obDispWid(a0)
 		addq.b	#2,obRoutine(a0)				; -> BossFire_Action
 
 		bset	#shPropFlame,obShieldProp(a0)	; Negated by Flame Shield
 
 		tst.b	obSubtype(a0)					; is this subtype 00?
 		bne.s	BossFire_First					; if not, branch
-		move.b	#(colHarmful|colSz_8x8),obColType(a0)
+		move.b	#colHarmful,obColType(a0)
 		addq.b	#2,obRoutine(a0)				; -> BossFire_TempFire
 		bra.w	BossFire_TempFire
 ; ===========================================================================
@@ -71,7 +73,7 @@ BossFire_Drop:		; Secondary Routine 0
 		subq.b	#1,obBossFire_DelayTime(a0)		; decrement timer
 		bpl.s	.end							; if timer is positive, branch and exit
 	; delaytimer will continue decrementing, but we can ignore it now
-		move.b	#(colHarmful|colSz_8x8),obColType(a0)
+		move.b	#colHarmful,obColType(a0)
 		clr.b	obSubtype(a0)					; clear subtype to 00
 		addi.w	#$18,obVelY(a0)					; let fireball drop down
 		bclr	#staFlipY,obStatus(a0)			; fireball is no longer upside down

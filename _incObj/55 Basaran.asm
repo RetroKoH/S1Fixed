@@ -12,7 +12,8 @@ Basaran:
 		move.b	#4,obRender(a0)
 		move.b	#$C,obHeight(a0)
 		move.w	#priority2,obPriority(a0)	; RetroKoH/Devon S3K+ Priority Manager
-		move.b	#(colEnemy|colSz_8x8),obColType(a0)
+		move.w	#$808,obColHeight(a0)		; Collision Hitbox (8x8)
+		move.b	#colEnemy,obColType(a0)
 		move.b	#$10,obDispWid(a0)
 ; ---------------------------------------------------------------------------
 

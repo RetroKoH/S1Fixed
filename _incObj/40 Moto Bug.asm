@@ -30,7 +30,8 @@ MotoBug:
 		move.b	#4,obRender(a0)
 		move.w	#priority4,obPriority(a0)	; RetroKoH/Devon S3K+ Priority Manager
 		move.b	#$14,obDispWid(a0)
-		move.b	#(colEnemy|colSz_20x16),obColType(a0)
+		move.w	#$1014,obColHeight(a0)		; Collision Hitbox (16x20)
+		move.b	#colEnemy,obColType(a0)
 		move.w	#-$100,obVelX(a0)			; move object to the left
 		btst	#staFlipX,obStatus(a0)
 		beq.s	Moto_ChkFloor				; branch if facing left

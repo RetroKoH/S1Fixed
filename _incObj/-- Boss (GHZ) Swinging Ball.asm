@@ -76,12 +76,13 @@ GBall_Main:	; Routine 0
 
 	.make_ball:
 		move.b	#8,obRoutine(a1)
-		move.l	#Map_GBall,obMap(a1)			; load different mappings for final link
+		move.l	#Map_GBall,obMap(a1)		; load different mappings for final link
 		move.w	#make_art_tile(ArtTile_GHZ_Giant_Ball,2,0),obGfx(a1)	; use different graphics
 		move.b	#1,obFrame(a1)
-		move.w	#priority5,obPriority(a1)		; RetroKoH/Devon S3K+ Priority Manager
-		move.b	#(colHarmful|colSz_20x20),obColType(a1)		; make object hurt Sonic
-		move.w	a0,obBossBall_ChainHead(a1)				; store address of head chain object to transfer angle to the ball
+		move.w	#priority5,obPriority(a1)	; RetroKoH/Devon S3K+ Priority Manager
+		move.w	#$1414,obColHeight(a1)		; Collision Hitbox (20x20)
+		move.b	#colHarmful,obColType(a1)	; make object hurt Sonic
+		move.w	a0,obBossBall_ChainHead(a1)	; store address of head chain object to transfer angle to the ball
 		rts	
 ; ===========================================================================
 

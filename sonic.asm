@@ -4266,7 +4266,7 @@ BossFlash:
 		move.w	d0,(a1)					; load colour stored in	d0
 		subq.b	#1,obBoss_FlashFrames(a0)	; decrement number of times to flash
 		bne.s	.stillFlashing
-		move.b	#(colEnemy|colSz_24x24),obColType(a0)	; reset collision after flashing
+		move.b	#colEnemy,obColType(a0)	; reset collision after flashing
 
 	.stillFlashing:
 		rts	
