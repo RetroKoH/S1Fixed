@@ -1,6 +1,9 @@
 ; ---------------------------------------------------------------------------
 ; Object 47 - pinball bumper (SYZ)
 ; ---------------------------------------------------------------------------
+; OST Constants
+obBump_TouchFlag:		equ objoff_30		; 1 byte  | Flag noting the bumper's been touched
+; ---------------------------------------------------------------------------
 
 Bumper:
 		_move.l	#Bump_Hit,obAddr(a0)
@@ -13,9 +16,9 @@ Bumper:
 ; ---------------------------------------------------------------------------
 
 Bump_Hit:
-		tst.b	obColProp(a0)				; has Sonic touched the	bumper?
+		tst.b	obBump_TouchFlag(a0)		; has Sonic touched the	bumper?
 		beq.w	.display					; if not, branch
-		clr.b	obColProp(a0)
+		clr.b	obBump_TouchFlag(a0)
 		lea		(v_player).w,a1
 		move.w	obX(a0),d1
 		move.w	obY(a0),d2
@@ -52,7 +55,7 @@ Bump_Hit:
 		jsr		(AddPoints).l				; add 10 to score
 		bsr.w	FindFreeObj
 		bne.s	.display
-		_move.l	#Points,obAddr(a1) 		; load points object
+		_move.l	#Points,obAddr(a1) 			; load points object
 		move.w	obX(a0),obX(a1)
 		move.w	obY(a0),obY(a1)
 		move.b	#4,obFrame(a1)

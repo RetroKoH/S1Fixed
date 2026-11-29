@@ -3,8 +3,8 @@
 ; ---------------------------------------------------------------------------
 ; OST Constants
 	if SLZOrbinautBehaviourMod	; Mercury SLZ Orbinaut Behaviour Mod
-obOrb_OrbDist:			equ objoff_2A		; 1 byte  | distance of child orbs
-obOrb_OrbTimer:			equ objoff_2E		; 1 byte  | frame timer for child orbs
+obOrb_OrbDist:			equ objoff_2E		; 1 byte  | distance of child orbs
+obOrb_OrbTimer:			equ objoff_2F		; 1 byte  | frame timer for child orbs
 	endif
 
 obOrb_Direction:		equ objoff_36		; 1 byte  | direction orbs rotate: 1 = clockwise; -1 = anticlockwise

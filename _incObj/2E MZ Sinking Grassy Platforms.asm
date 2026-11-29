@@ -3,8 +3,8 @@
 ; Split from Obj2F by RetroKoH
 ; ---------------------------------------------------------------------------
 ; Obj2F - MZ Large Grass-Covered Platform
-obSGrass_StartX:		equ objoff_2A		; 2 bytes | starting X-axis position
-obSGrass_StartY:		equ objoff_2C		; 2 bytes | starting Y-axis position
+obSGrass_StartX:		equ objoff_2C		; 2 bytes | starting X-axis position
+obSGrass_StartY:		equ objoff_2E		; 2 bytes | starting Y-axis position
 obSGrass_ColPtr:		equ objoff_30		; 4 bytes | pointer to collision data
 obSGrass_SinkPixels:	equ objoff_34		; 1 byte  | pixels the platform has sunk when stood on
 obSGrass_BurnFlag:		equ objoff_35		; 1 byte  | 0 = not burning; 1 = burning

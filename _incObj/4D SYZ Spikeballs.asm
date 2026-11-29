@@ -3,9 +3,9 @@
 ; Split from Obj57 by RetroKoH
 ; ---------------------------------------------------------------------------
 ; OST Constants
-obSBar_ObjCount:		equ objoff_29		; 1 byte  | number of child objects
-obSBar_ChildObjs:		equ objoff_2A		; 8 bytes | object RAM indices of child objects and parent
-
+obSBar_ObjCount:		equ objoff_2C		; 1 byte  | number of child objects
+obSBar_ChildObjs:		equ objoff_2D		; 8 bytes | object RAM indices of child objects and parent
+;objoff_35 is free
 obSBar_Angle:			equ objoff_36		; 2 bytes | precise rotation angle
 	; ^^^ We need this so that obShieldProp isn't overwritten, otherwise
 	; Insta-Shield negates its collision property. Upper byte written to obAngle.
