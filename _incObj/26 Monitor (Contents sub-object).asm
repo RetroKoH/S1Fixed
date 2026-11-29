@@ -79,7 +79,7 @@ Pow_Eggman:
 		move.l	a0,a1				; move a0 to a1, because Touch_ChkHurt wants the damaging object to be in a1
 		move.l	a0,-(sp)			; push a0 on the stack, and decrement stack pointer
 		lea		(v_player).w,a0		; put Sonic's ram address in a0, because Touch_ChkHurt wants the damaged object to be in a0
-		jsr		(React_ChkHurt).l	; run the Touch_ChkHurt routine
+		jsr		(React_Hurt).l		; run the Touch_ChkHurt routine
 		move.l	(sp)+,a0			; pop the previous value of a0 from the stack, and increment stack pointer
 Pow_Null:
 		rts							; Monitor does nothing.

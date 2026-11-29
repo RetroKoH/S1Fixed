@@ -37,12 +37,8 @@ GHZBall_ReactToItem:
 ; ===========================================================================
 
 	.proximity:
-		andi.w	#$3F,d0
-		add.w	d0,d0
-		lea		Touch_Sizes-2,a2
-		adda.w	d0,a2				; (HAME: Replace lea instruction)
 		moveq	#0,d1
-		move.b	(a2)+,d1
+		move.b	obColWidth(a1),d1
 		move.w	obX(a1),d0
 		sub.w	d1,d0
 		sub.w	d2,d0
@@ -59,7 +55,7 @@ GHZBall_ReactToItem:
 
 	.withinx:
 		moveq	#0,d1
-		move.b	(a2)+,d1
+		move.b	obColHeight(a1),d1
 		move.w	obY(a1),d0
 		sub.w	d1,d0
 		sub.w	d3,d0
@@ -78,10 +74,7 @@ TouchBall_ChkValue:
 		move.b	obColType(a1),d0	; load collision type
 		cmpi.b	#colEnemy,d0		; is this a badnik?
 		beq.w	BallReact_Enemy		; if yes, branch
-		
-		cmpi.b	#colSpecial,d0		; check special collision
-		bne.s	.exit				; if not, branch
-		cmp_addr #Monitor,obAddr(a1),d1	; is this a monitor?
+		cmpi.b	#colMonitor,d0		; is this a monitor?
 		beq.s	BallReact_Monitor	; if yes, branch
 
 	.exit:

@@ -44,7 +44,7 @@ GRing_Main:	; Routine 0
 GRing_Okay:
 		addq.b	#2,obRoutine(a0)
 		move.w	#$1008,obColHeight(a0)			; Collision Hitbox (16x8)
-		move.b	#colPowerup,obColType(a0)
+		move.b	#colRing,obColType(a0)
 
 GRing_Animate:	; Routine 2
 		move.b	(v_ani1_frame).w,obFrame(a0)
