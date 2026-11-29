@@ -2,7 +2,16 @@
 ; Object 17 - helix of spikes on a pole	(GHZ)
 ; Adapted an optimized version from S1: Sonic Clean Engine
 ;
-; Plans to add future functionality (Top AND Bottom collision, Frame Offsets, Aligned Frames)
+; spawned by:
+;	ObjPos_GHZ3
+;
+; subtypes:
+;	%00000NNN
+;	NNN - number of spikes (max $7)
+;
+; Setting with XFlip sets the helix in reverse
+; Plans to add future functionality: (Top AND Bottom collision, Frame Offsets, Aligned Frames)
+; Aligned frames will come with variable hitboxes
 ; ---------------------------------------------------------------------------
 ; OST Constants
 obHel_OffsetX:			equ objoff_30		; 2 bytes | x-offset amount to ensure proper rendering
@@ -90,34 +99,37 @@ Hel_MakeSubsprite:
 	; Spiked Log Helix is finished
 ; ---------------------------------------------------------------------------
 
-Hel_Action:	; Routine 2
+Hel_Action:		; Routine 2
 		moveq	#0,d0
 		move.b	(v_ani0_frame).w,d0
+		btst	#staFlipX,obStatus(a0)		; is this log helix reversed?
+		beq.s	.notReversed				; if not, branch
+		neg.b	d0							; negate frame value
+		andi.b	#7,d0						; wrap value to get reversed frame
+
+	.notReversed:
+	; Fixed errors where a1 and d1 weren't set BEFORE the frame change check, leading to erroneous behavior
+	; in .collisionCheck on step frames where the sprite frame changed
+		movea.w	obHel_ChildObj(a0),a1		; set a1 BEFORE frame change check
 		cmp.b	obHel_Frame(a0),d0			; has sync animation changed?
-		beq.s	.collisioncheck				; if not, branch
-
+		beq.s	.collisionCheck				; if not, branch
+	
 		move.b	d0,obHel_Frame(a0)			; update log frame
-		movea.w	obHel_ChildObj(a0),a1		; a1=object
-		lsl.w	#3,d0
-		lea		Hel_SpikeFrames(pc,d0.w),a2
-		move.l	(a2)+,subspr_frames(a1)
+		move.w	d0,d1						; copy log frame to d1, d0 is used later for collision
+		lsl.w	#3,d1						; get frame table offset
+		lea		Hel_SpikeFrames(pc,d1.w),a2
+		move.l	(a2)+,subspr_frames(a1)		; set spike frames across the log
 		move.l	(a2),subspr_frames+4(a1)
-		moveq	#7,d1						; max spikes frames
 
-	.collisioncheck:
+	.collisionCheck:
 		; collision move
-		move.b	(v_ani0_frame).w,d3			; spike frame
-		neg.b	d3							; change direction of movement
-		and.w	d1,d3						; max spikes
-		move.b	d3,d4
-		move.w	sub2_x_pos(a1),d0			; get spike pole spikes xpos
-		asl.w	#4,d3						; +16 pixels
-		add.w	d3,d0						; "
+		neg.b	d0							; change direction of movement
+		andi.w	#7,d0						; max spikes (set directly instead of via d1)
+		cmp.b	obSubtype(a0),d0			; is the spike log to short to display a "high frame" right now?
+		bhi.s	.chkdel						; if yes, branch and don't register any collision
+		lsl.w	#4,d0						; +16 pixels
+		add.w	sub2_x_pos(a1),d0			; get spike pole spikes xpos
 		move.w	d0,obX(a0)					; set collision xpos
-
-		move.b	obSubtype(a0),d2			; get number of spikes
-		cmp.b	d4,d2						; is the spike log to short to display a "high frame" right now?
-		bcs.s	.chkdel						; if yes, branch and don't register any collision
 
 		; set collision IF spike frame is available
 		lea		(v_col_response_list).w,a1
