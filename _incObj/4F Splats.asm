@@ -22,9 +22,11 @@ Splats_Main:	; Routine 0
 		move.w	#make_art_tile(ArtTile_Splats,0,0),obGfx(a0)
 		move.b	#4,obRender(a0)
 		move.w	#priority4,obPriority(a0)	; RetroKoH/Devon S3K+ Priority Manager
-		move.b	#$C,obDispWid(a0)
-		move.b	#$14,obHeight(a0)
-		move.b	#(colEnemy|colSz_12x20),obColType(a0)
+		move.w	#$140C,d0
+		move.b	d0,obDispWid(a0)
+		move.w	d0,obHeight(a0)				; also sets obWidth
+		move.w	d0,obColHeight(a0)			; Collision Hitbox (20x12)
+		move.b	#colEnemy,obColType(a0)
 		tst.b	obSubtype(a0)
 		beq.s	Splats_ChkDist
 		move.w	#$300,d2

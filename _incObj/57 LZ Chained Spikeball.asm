@@ -27,7 +27,8 @@ SpikeBall:
 		move.b	#4,obRender(a0)
 		move.w	#priority4,obPriority(a0)				; RetroKoH/Devon S3K+ Priority Manager
 		move.b	#$30,obDispWid(a0)
-		move.b	#(colHarmful|colSz_8x8),obColType(a0)	; spikeball hitbox
+		move.w	#$808,obColHeight(a0)					; Collision Hitbox (8x8)
+		move.b	#colHarmful,obColType(a0)				; spikeball hitbox
 		move.w	obX(a0),obSBall_CenterX(a0)
 		move.w	obY(a0),obSBall_CenterY(a0)
 

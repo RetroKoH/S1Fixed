@@ -76,11 +76,15 @@ GHZBall_ReactToItem:
 
 TouchBall_ChkValue:
 		move.b	obColType(a1),d0	; load collision type
-		cmpi.b	#$46,d0				; is collision type $46?
-		beq.s	BallReact_Monitor	; if yes, branch
+		cmpi.b	#colEnemy,d0		; is this a badnik?
+		beq.w	BallReact_Enemy		; if yes, branch
 		
-		andi.b	#$C0,d1				; is obColType $40 or higher?
-		beq.w	BallReact_Enemy		; if not, branch
+		cmpi.b	#colSpecial,d0		; check special collision
+		bne.s	.exit				; if not, branch
+		cmp_addr #Monitor,obAddr(a1),d1	; is this a monitor?
+		beq.s	BallReact_Monitor	; if yes, branch
+
+	.exit:
 		rts
 ; ===========================================================================
 

@@ -13,7 +13,8 @@ Burrobot:
 		move.w	#make_art_tile(ArtTile_Burrobot,0,0),obGfx(a0)
 		ori.b	#4,obRender(a0)
 		move.w	#priority4,obPriority(a0)	; RetroKoH/Devon S3K+ Priority Manager
-		move.b	#(colEnemy|colSz_12x18),obColType(a0)
+		move.w	#$120C,obColHeight(a0)		; Collision Hitbox (18x12)
+		move.b	#colEnemy,obColType(a0)
 		move.b	#$C,obDispWid(a0)
 		addq.b	#6,obRoutine(a0)			; run "Burro_ChkSonic" routine
 		move.b	#2,obAnim(a0)

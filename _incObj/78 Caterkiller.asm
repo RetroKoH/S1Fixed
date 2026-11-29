@@ -48,7 +48,8 @@ Cat_Main:	; Routine 0
 		move.b	obRender(a0),obStatus(a0)
 		move.w	#priority4,obPriority(a0)	; RetroKoH/Devon S3K+ Priority Manager
 		move.b	#8,obDispWid(a0)
-		move.b	#(colEnemy|colSz_8x8),obColType(a0)
+		move.w	#$808,obColHeight(a0)		; Collision Hitbox (8x8)
+		move.b	#colEnemy,obColType(a0)
 		move.w	obX(a0),d2					; head x position
 		moveq	#12,d5						; distance between segments 12 ($C) px
 		btst	#staFlipX,obStatus(a0)
@@ -86,7 +87,8 @@ Cat_Main:	; Routine 0
 		move.w	obGfx(a0),obGfx(a1)
 		move.w	#priority5,obPriority(a1)	; RetroKoH/Devon S3K+ Priority Manager
 		move.b	#8,obDispWid(a1)
-		move.b	#(colSpecial|colSz_8x8),obColType(a1)
+		move.w	#$808,obColHeight(a1)		; Collision Hitbox (8x8)
+		move.b	#colSpecial,obColType(a1)
 		add.w	d5,d2
 		move.w	d2,obX(a1)					; body segment x pos = previous segment x pos +12
 		move.w	obY(a0),obY(a1)

@@ -82,7 +82,8 @@ Newt_Type0:
 	.fall:
 		cmpi.b	#1,obFrame(a0)				; is fully visible upright frame used?
 		bne.s	.no_hitbox					; if not, branch
-		move.b	#(colEnemy|colSz_20x16),obColType(a0)
+		move.w	#$1014,obColHeight(a0)		; Collision Hitbox (16x20)
+		move.b	#colEnemy,obColType(a0)
 
 	.no_hitbox:
 		bsr.w	ObjectFall_YOnly
@@ -99,7 +100,8 @@ Newt_Type0:
 		addq.b	#1,obAnim(a0)				; use different animation for green newtron
 
 	.is_blue:
-		move.b	#(colEnemy|colSz_20x8),obColType(a0)
+		move.w	#$814,obColHeight(a0)		; Collision Hitbox (8x20)
+		move.b	#colEnemy,obColType(a0)
 		move.w	#$200,obVelX(a0)			; move newtron horizontally
 		btst	#staFlipX,obStatus(a0)
 		bne.s	.animate
@@ -150,7 +152,8 @@ Newt_Type1:
 	endif
 		cmpi.b	#1,obFrame(a0)
 		bne.s	.firemissile
-		move.b	#(colEnemy|colSz_20x16),obColType(a0)
+		move.w	#$1014,obColHeight(a0)		; Collision Hitbox (16x20)
+		move.b	#colEnemy,obColType(a0)
 
 	.firemissile:
 		cmpi.b	#2,obFrame(a0)				; is animation on firing frame?

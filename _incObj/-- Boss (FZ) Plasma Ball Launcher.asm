@@ -69,6 +69,7 @@ BossPlasma_MakeBalls:
 		clr.w	obPlasma_Count(a0)					; initialise plasma ball count
 		moveq	#3,d2								; iterate for 4 plasma balls
 		_move.l	#BossPlasmaBalls,d3					; copy object ID
+		move.w	#$C0C,d5							; Height and Width
 
 	; RetroKoH Object Load Optimization -- Based on Spirituinsanum Guides
 	; Here we begin what's replacing FindNextFreeObj. It'll be quicker to loop through here.
@@ -92,7 +93,8 @@ BossPlasma_MakeBalls:
 		move.w	#boss_fz_y+$2C,obY(a1)
 		move.w	#make_art_tile(ArtTile_FZ_Boss,1,0),obGfx(a1)
 		move.l	#Map_Plasma,obMap(a1)
-		move.w	#$C0C,obHeight(a1)					; Height and Width
+		move.w	d5,obHeight(a1)						; Height and Width
+		move.w	d5,obColHeight(a1)					; Collision Hitbox (12x12)
 		clr.b	obColType(a1)
 
 		bset	#shPropLightning,obShieldProp(a1)	; Negated by Lightning Shield
@@ -169,7 +171,7 @@ PlasmaBall_GetIntoPosition:
 		bne.s	.animate							; branch if not 0
 		obj_addr	#PlasmaBall_Descend
 		moveq	#1,d0								; ani_plasma_short
-		move.b	#(colHarmful|colSz_12x12),obColType(a0)	; make plasma ball harmful
+		move.b	#colHarmful,obColType(a0)			; make plasma ball harmful
 		move.b	#180,obPlasma_Timer(a0)				; set timer to 3 seconds
 		moveq	#0,d1
 		move.w	(v_player+obX).w,d1

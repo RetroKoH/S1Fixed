@@ -43,7 +43,8 @@ Orb_Main:	; Orbinaut Routine 0
 
 		ori.b	#4,obRender(a0)
 		move.w	#priority4,obPriority(a0)	; RetroKoH/Devon S3K+ Priority Manager
-		move.b	#(colEnemy|colSz_8x8),obColType(a0)
+		move.w	#$808,obColHeight(a0)		; Collision Hitbox (8x8)
+		move.b	#colEnemy,obColType(a0)
 		move.b	#$C,obDispWid(a0)
 		moveq	#0,d2
 		lea		obOrb_ObjCount(a0),a2
@@ -82,7 +83,8 @@ Orb_Main:	; Orbinaut Routine 0
 		move.w	#priority4,obPriority(a1)	; RetroKoH/Devon S3K+ Priority Manager
 		move.b	#8,obDispWid(a1)
 		move.b	#3,obFrame(a1)
-		move.b	#(colHarmful|colSz_4x4),obColType(a1)
+		move.w	#$404,obColHeight(a1)		; Collision Hitbox (4x4)
+		move.b	#colHarmful,obColType(a1)
 		move.b	d2,obAngle(a1)				; set position around orbinaut
 		addi.b	#$40,d2						; next orb is a quarter circle ahead
 		move.w	a0,obOrb_Parent(a1)

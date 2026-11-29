@@ -13,7 +13,8 @@ Crabmeat:
 		move.w	#make_art_tile(ArtTile_Crabmeat,0,0),obGfx(a0)
 		move.b	#4,obRender(a0)
 		move.w	#priority3,obPriority(a0)	; RetroKoH/Devon S3K+ Priority Manager
-		move.b	#(colEnemy|colSz_16x16),obColType(a0)
+		move.w	#$1010,obColHeight(a0)		; Collision Hitbox (16x16)
+		move.b	#colEnemy,obColType(a0)
 		move.b	#$15,obDispWid(a0)
 ; ---------------------------------------------------------------------------
 
@@ -193,7 +194,8 @@ Crab_Ball:
 		move.w	#make_art_tile(ArtTile_Crabmeat,0,0),obGfx(a0)
 		move.b	#4,obRender(a0)
 		move.w	#priority3,obPriority(a0)		; RetroKoH/Devon S3K+ Priority Manager
-		move.b	#(colHarmful|colSz_6x6),obColType(a0)
+		move.w	#$606,obColHeight(a0)			; Collision Hitbox (6x6)
+		move.b	#colHarmful,obColType(a0)
 		move.b	#8,obDispWid(a0)
 		move.w	#-$400,obVelY(a0)
 		

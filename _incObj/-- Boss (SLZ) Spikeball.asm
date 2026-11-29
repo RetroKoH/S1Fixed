@@ -49,7 +49,8 @@ BossSpikeball_Main:	; Routine 0
 		move.b	#1,obFrame(a0)
 		ori.b	#4,obRender(a0)
 		move.w	#priority4,obPriority(a0)		; RetroKoH/Devon S3K+ Priority Manager
-		move.b	#(colHarmful|colSz_8x8),obColType(a0)
+		move.w	#$808,obColHeight(a0)			; Collision Hitbox (8x8)
+		move.b	#colHarmful,obColType(a0)
 		move.b	#$C,obDispWid(a0)
 		movea.w	obBossSpike_Seesaw(a0),a1		; get object RAM address of seesaw below
 		move.w	obX(a1),obBossSpike_StartX(a0)
@@ -363,7 +364,8 @@ BossSpikeball_Explode:	; Routine 8
 		move.w	obX(a0),obX(a1)
 		move.w	obY(a0),obY(a1)
 		move.l	(a2)+,obVelX(a1)					; move the data contained in the array to obVelX and obVelY, and increment the address in a2
-		move.b	#(colHarmful|colSz_4x4),obColType(a1)
+		move.w	#$404,obColHeight(a1)				; Collision Hitbox (4x4)
+		move.b	#colHarmful,obColType(a1)
 
 		bset	#shPropReflect,obShieldProp(a1)		; Reflected by Elemental Shields
 

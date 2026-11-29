@@ -63,7 +63,8 @@ Gar_MakeFire:
 		neg.w	obVelX(a1)								; move fireball left
 
 	.noflip:
-		move.b	#(colHarmful|colSz_4x4),obColType(a1)
+		move.w	#$404,obColHeight(a1)					; Collision Hitbox (4x4)
+		move.b	#colHarmful,obColType(a1)
 		bset	#shPropFlame,obShieldProp(a1)			; Negated by Flame Shield
 
 		move.w	#sfx_Fireball,d0

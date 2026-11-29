@@ -13,7 +13,8 @@ Yadrin:
 		move.b	#4,obRender(a0)
 		move.w	#priority4,obPriority(a0)	; RetroKoH/Devon S3K+ Priority Manager
 		move.b	#$14,obDispWid(a0)
-		move.b	#(colSpecial|colSz_20x16),obColType(a0)
+		move.w	#$1014,obColHeight(a0)		; Collision Hitbox (16x20)
+		move.b	#colSpecial,obColType(a0)
 		bchg	#staFlipX,obStatus(a0)
 ; ---------------------------------------------------------------------------
 

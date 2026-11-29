@@ -12,7 +12,8 @@ Bumper:
 		move.b	#4,obRender(a0)
 		move.b	#$10,obDispWid(a0)
 		move.w	#priority1,obPriority(a0)	; RetroKoH/Devon S3K+ Priority Manager
-		move.b	#(colSpecial|colSz_8x8_2),obColType(a0)
+		move.w	#$808,obColHeight(a0)		; Collision Hitbox (8x8)
+		move.b	#colSpecial,obColType(a0)
 ; ---------------------------------------------------------------------------
 
 Bump_Hit:

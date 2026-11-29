@@ -40,6 +40,7 @@ Harp_Main:	; Routine 0
 		ori.b	#4,obRender(a0)
 		bset	#staPointyObj,obStatus(a0)		; Spike sfx plays when hit
 		move.w	#priority4,obPriority(a0)		; RetroKoH/Devon S3K+ Priority Manager
+		move.b	#colHarmful,obColType(a0)		; set collision type
 		moveq	#0,d0
 		move.b	obSubtype(a0),d0
 		move.w	d0,d1
@@ -74,18 +75,18 @@ Harp_Move2:	; Routine 6
 		bne.w	RememberState					; branch if frame hasn't updated
 		moveq	#0,d0
 		move.b	obFrame(a0),d0					; get frame number
-		move.b	Harp_Hitbox_List(pc,d0.w),obColType(a0)	; get collision type
+		add.b	d0,d0							; multiply by 2
+		move.w	Harp_Hitboxes(pc,d0.w),obColHeight(a0)	; get collision hitbox
 		bra.w	RememberState
 ; ===========================================================================
 
-Harp_Hitbox_List:
-		dc.b	(colHarmful|colSz_8x4)	; Horizontal (short)
-		dc.b	(colHarmful|colSz_24x4)	; Horizontal (middle)
-		dc.b	(colHarmful|colSz_40x4)	; Horizontal (extended)
-		dc.b	(colHarmful|colSz_4x8)	; Vertical (short)
-		dc.b	(colHarmful|colSz_4x24)	; Vertical (middle)
-		dc.b	(colHarmful|colSz_4x40)	; Vertical (extended)
-		even
+Harp_Hitboxes:
+		dc.w	$408	; Horizontal (short) (4x8)
+		dc.w	$418	; Horizontal (middle) (4x24)
+		dc.w	$428	; Horizontal (extended) (4x40)
+		dc.w	$804	; Vertical (short) (8x4)
+		dc.w	$1804	; Vertical (middle) (24x4)
+		dc.w	$2804	; Vertical (extended) (40x4)
 ; ===========================================================================
 
 Harp_Wait:	; Routine 4

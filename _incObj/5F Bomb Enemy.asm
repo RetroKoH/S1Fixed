@@ -12,9 +12,10 @@ Bomb:
 		move.l	#Map_Bomb,obMap(a0)
 		move.w	#make_art_tile(ArtTile_Bomb,0,0),obGfx(a0)
 		ori.b	#4,obRender(a0)
-		move.w	#priority3,obPriority(a0)	; RetroKoH/Devon S3K+ Priority Manager
+		move.w	#priority3,obPriority(a0)		; RetroKoH/Devon S3K+ Priority Manager
 		move.b	#$C,obDispWid(a0)
-		move.b	#(colHarmful|colSz_12x12),obColType(a0)
+		move.w	#$C0C,obColHeight(a0)			; Collision Hitbox (12x12)
+		move.b	#colHarmful,obColType(a0)
 		bchg	#staFlipX,obStatus(a0)
 		move.w	#$10,obVelX(a0)
 ; ---------------------------------------------------------------------------
@@ -158,7 +159,8 @@ Bom_Fuse_ChkTime:
 		move.b	#8,obDispWid(a1)
 		move.b	#$A,obFrame(a1)					; first shrapnel frame
 		move.l	(a2)+,obVelX(a1)				; move the data contained in the array to obVelX and obVelY, and increment the address in a2
-		move.b	#(colHarmful|colSz_4x4),obColType(a1)
+		move.w	#$404,obColHeight(a1)			; Collision Hitbox (4x4)
+		move.b	#colHarmful,obColType(a1)
 
 		bset	#shPropReflect,obShieldProp(a1)	; Reflected by Elemental Shields
 
@@ -191,7 +193,8 @@ Bom_Fuse_ChkTime:
 		move.b	#8,obDispWid(a1)
 		move.b	#$A,obFrame(a1)					; first shrapnel frame
 		move.l	(a2)+,obVelX(a1)				; move the data contained in the array to obVelX and obVelY, and increment the address in a2
-		move.b	#(colHarmful|colSz_4x4),obColType(a1)
+		move.w	#$404,obColHeight(a1)			; Collision Hitbox (4x4)
+		move.b	#colHarmful,obColType(a1)
 
 		bset	#shPropReflect,obShieldProp(a1)	; Reflected by Elemental Shields
 

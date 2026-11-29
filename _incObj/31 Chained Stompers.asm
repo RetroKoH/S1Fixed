@@ -99,7 +99,8 @@ CStom_MakeStomper:
 		cmpi.w	#$20,d0						; is subtype $2x (no spikes)?
 		beq.s	CStom_MakeStomper			; if yes, branch
 		move.b	#$38,obDispWid(a1)
-		move.b	#(colHarmful|colSz_40x16),obColType(a1) ; make spikes harmful (not solid)
+		move.w	#$1028,obColHeight(a1)		; Collision Hitbox (16x40)
+		move.b	#colHarmful,obColType(a1)	; make spikes harmful (not solid)
 		addq.w	#1,d1
 
 	.not_spikes:

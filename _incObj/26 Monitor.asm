@@ -48,7 +48,8 @@ Mon_Main:	; Routine 0
 ; ===========================================================================
 
 	.notbroken:
-		move.b	#(colPowerup|colSz_16x16),obColType(a0)
+		move.w	#$1010,obColHeight(a0)			; Collision Hitbox (16x16)
+		move.b	#colPowerup,obColType(a0)
 		move.b	obSubtype(a0),obAnim(a0)
 	if RandomMonitors
 		move.b	#monLastID-1,obAnim(a0)		; use '?' icon

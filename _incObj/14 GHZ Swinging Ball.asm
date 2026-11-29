@@ -17,7 +17,8 @@ WreckingBall:
 		move.b	#$14,obDispWid(a0)
 		move.b	#8,obHeight(a0)
 		move.b	#1,obFrame(a0)
-		move.b	#(colHarmful|colSz_20x20),obColType(a0)	; make object hurt when touched
+		move.w	#$1414,obColHeight(a0)			; Collision Hitbox (20x20)
+		move.b	#colHarmful,obColType(a0)		; make object hurt when touched
 		move.w	obX(a0),obSwing_StartX(a0)
 		move.w	obY(a0),obSwing_StartY(a0)
 
