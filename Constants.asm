@@ -826,11 +826,15 @@ SSBlock_GlassAni4:				ds.b 1		; not used in initial layouts (Only used in real-t
 	dephase
 
 ; obColType constants (See _incObj/sub ReactToItem.asm)
-; collision flags
-colEnemy:						equ $00
-colPowerup:						equ $40
-colHarmful:						equ $80
-colSpecial:						equ $C0
+colNone:						equ $00
+colEnemy:						equ $01
+colRing:						equ $02
+colHarmful:						equ $03
+colRoutine:						equ $04
+colBumper:						equ $05
+colCaterkiller:					equ $06
+colYadrin:						equ $07
+colMonitor:						equ $08
 
 ; collision sizes (HeightxWidth)
 colSz_Boss:						equ $1818	; Bosses (24x24)

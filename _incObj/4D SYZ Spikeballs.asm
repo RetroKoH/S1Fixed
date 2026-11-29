@@ -25,7 +25,7 @@ SpikeBar:
 		move.b	#8,obDispWid(a0)
 		move.w	obX(a0),obSBar_CenterX(a0)
 		move.w	obY(a0),obSBar_CenterY(a0)
-		move.b	#$404,obColHeight(a0)
+		move.w	#$404,obColHeight(a0)
 		move.b	#colHarmful,obColType(a0)				; chain hurts Sonic
 		move.b	obSubtype(a0),d1						; get object type
 		andi.b	#$F0,d1									; read only the	high nybble
