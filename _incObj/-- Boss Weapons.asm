@@ -73,7 +73,7 @@ Weapon_Spike:	; Routine 4
 		cmpi.b	#6,ob2ndRout(a2)				; BSYZSpike_BreakingBlock?
 		beq.s	.retract						; branch if boss is breaking block
 
-		move.w	#$410,obColHeight(a0)			; Collision Hitbox (4x16)
+		move.w	#$1004,obColHeight(a0)			; Collision Hitbox (16x4)
 		move.b	#colHarmful,obColType(a0)		; make spike harmful
 
 		cmp.w	#$94,obBossWeapon_DiffY(a0)
