@@ -65,7 +65,7 @@ Gar_MakeFire:
 	.noflip:
 		move.w	#$404,obColHeight(a1)					; Collision Hitbox (4x4)
 		move.b	#colHarmful,obColType(a1)
-		bset	#shPropFlame,obShieldProp(a1)			; Negated by Flame Shield
+		bset	#shPropFlame,obColType(a1)				; Negated by Flame Shield
 
 		move.w	#sfx_Fireball,d0
 		jsr		(QueueSound2).w							; play fireball sound

@@ -171,8 +171,7 @@ Geyser_Main:	; Routine 0
 		addi.w	#96,obGeyser_StartY(a1)
 		move.w	#$7020,obColHeight(a1)			; Collision Hitbox (112x32)
 		move.b	#colHarmful,obColType(a1)
-
-		bset	#shPropFlame,obShieldProp(a1)	; Negated by Flame Shield
+		bset	#shPropFlame,obColType(a1)		; Negated by Flame Shield
 
 		move.b	#$80,obHeight(a1)
 		bset	#renUseHeight,obRender(a1)		; set height flag, as this is a larger object

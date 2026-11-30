@@ -366,8 +366,7 @@ BossSpikeball_Explode:	; Routine 8
 		move.l	(a2)+,obVelX(a1)					; move the data contained in the array to obVelX and obVelY, and increment the address in a2
 		move.w	#$404,obColHeight(a1)				; Collision Hitbox (4x4)
 		move.b	#colHarmful,obColType(a1)
-
-		bset	#shPropReflect,obShieldProp(a1)		; Reflected by Elemental Shields
+		bset	#shPropReflect,obColType(a1)		; Reflected by Elemental Shields
 
 		ori.b	#4,obRender(a1)
 		bset	#renVisible,obRender(a1)			; set object as visible

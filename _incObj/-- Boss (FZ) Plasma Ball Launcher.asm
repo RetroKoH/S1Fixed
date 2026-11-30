@@ -96,9 +96,7 @@ BossPlasma_MakeBalls:
 		move.w	d5,obHeight(a1)						; Height and Width
 		move.w	d5,obColHeight(a1)					; Collision Hitbox (12x12)
 		clr.b	obColType(a1)
-
-		bset	#shPropLightning,obShieldProp(a1)	; Negated by Lightning Shield
-
+		bset	#shPropLightning,obColType(a1)		; Negated by Lightning Shield
 		move.w	#priority3,obPriority(a1)			; RetroKoH/Devon S3K+ Priority Manager
 		move.b	#$3E,obPlasma_Timer(a1)
 		move.b	#4,obRender(a1)

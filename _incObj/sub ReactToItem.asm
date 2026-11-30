@@ -387,11 +387,10 @@ React_Hurt:
 		movea.l	a1,a2
 ; End of function ReactToItem
 	else
-
-		move.b	obStatus2nd(a0),d0
-		andi.b	#mask2ndChkElement,d0			; does the player have an elemental shield?
+		moveq	#mask2ndChkElement,d0
+		and.b	obStatus2nd(a0),d0				; does the player have an elemental shield?
 		beq.s	.noelemental					; if not, branch
-		and.b	obShieldProp(a1),d0				; is the object negated by player's current shield?
+		and.b	obColType(a1),d0				; is the object negated by player's current shield?
 		bne.s	.nohurt							; if yes, branch and exit
 		bra.s	.checkreflect					; if not, check for reflecting
 
@@ -403,9 +402,8 @@ React_Hurt:
 
 ; Elementals and Instashield reflect
 	.checkreflect:
-		move.b	obShieldProp(a1),d1
-		btst	#shPropReflect,d1		; is the object supposed to bounce off of shields?
-		beq.s	.chkhurt				; if not, branch
+		btst	#shPropReflect,obColType(a1)	; is the object supposed to bounce off of shields?
+		beq.s	.chkhurt						; if not, branch
 		
 ;Bounce_Projectile:
 		move.w	obX(a0),d1
@@ -421,7 +419,7 @@ React_Hurt:
 		muls.w	d2,d0
 		asr.l	#8,d0
 		move.w	d0,obVelY(a1)
-		clr.b	obColType(a1)
+		andi.b	#$F0,obColType(a1)				; clear collision (without modifying shield properties
 
 	.nohurt:
 		moveq	#-1,d0

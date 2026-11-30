@@ -35,8 +35,7 @@ Flame_Main:	; Routine 0
 		move.w	#priority1,obPriority(a0)		; RetroKoH/Devon S3K+ Priority Manager
 		move.b	#$C,obDispWid(a0)
 		move.w	#$180C,obColHeight(a0)			; Collision Hitbox (24x12)
-
-		bset	#shPropFlame,obShieldProp(a0)	; Negated by Flame Shield
+		bset	#shPropFlame,obColType(a0)		; Negated by Flame Shield
 
 		move.b	obSubtype(a0),d0
 		andi.w	#$F0,d0							; read high nybble of object subtype

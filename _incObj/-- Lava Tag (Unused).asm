@@ -18,8 +18,7 @@ LavaTag:
 		move.b	#colHarmful,obColType(a0)
 		move.l	#Map_LTag,obMap(a0)
 		move.b	#$84,obRender(a0)
-
-		bset	#shPropFlame,obShieldProp(a0)			; Negated by Flame Shield
+		bset	#shPropFlame,obColType(a0)				; Negated by Flame Shield
 ; ---------------------------------------------------------------------------
 
 LTag_ChkDel:

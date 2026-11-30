@@ -44,8 +44,7 @@ LWall_Main:	; Routine 0
 		clr.b	obAnim(a1)
 		move.w	#$2040,obColHeight(a1)			; Collision Hitbox (32x64)
 		move.b	#colHarmful,obColType(a1)
-		
-		bset	#shPropFlame,obShieldProp(a1)	; Negated by Flame Shield
+		bset	#shPropFlame,obColType(a1)		; Negated by Flame Shield
 		
 		move.w	a0,obLWall_Parent(a1)
 
