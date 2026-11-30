@@ -93,8 +93,7 @@ FireBall:
 	.keep_priority:
 		move.w	d0,obColHeight(a0)					; Collision Hitbox (8x8)
 		move.b	#colHarmful,obColType(a0)
-		
-		bset	#shPropFlame,obShieldProp(a0)		; Negated by Flame Shield
+		bset	#shPropFlame,obColType(a0)			; Negated by Flame Shield
 		
 		move.w	obY(a0),obFBall_StartY(a0)
 		moveq	#0,d1
