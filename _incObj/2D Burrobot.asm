@@ -128,10 +128,15 @@ Burro_ChkSonic:
 		bsr.w	Burro_ChkDist			; is Sonic < 96px from burrobot?
 		bcc.s	.exit					; if not, branch
 
-	; TO-DO: THIS part is bugged at the end of LZ3
 		move.w	(v_player+obY).w,d0
 		sub.w	obY(a0),d0
-		bcc.s	.exit					; branch is Sonic is right of burrobot
+		
+	; Fixes Burrobots in LZ3
+		cmpi.w	#LevelYWrapTop,(v_limittop).w	; does the level wrap vertically?
+		bne.s	.not_ywrapped					; if not, branch
+		wrap_y_distance d0						; properly wrap the distance
+
+	.not_ywrapped:
 		cmpi.w	#-128,d0
 		bcs.s	.exit					; branch if Sonic is more than 128px away
 		tst.w	(v_debuguse).w			; is debug mode	on?
