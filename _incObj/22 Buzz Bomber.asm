@@ -139,7 +139,7 @@ Msl_Main:	; Routine 0
 		move.w	#priority3,obPriority(a0)		; RetroKoH/Devon S3K+ Priority Manager
 		move.b	#8,obDispWid(a0)
 		andi.b	#(maskFlipX+maskFlipY),obStatus(a0)
-		bset	#shPropReflect,obShieldProp(a0)	; Reflected by Elemental Shields
+		bset	#shPropReflect,obColType(a0)	; Reflected by Elemental Shields
 		tst.b	obSubtype(a0)					; was object created by	a Newtron?
 		beq.s	Msl_Animate						; if not, branch
 

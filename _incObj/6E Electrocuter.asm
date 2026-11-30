@@ -26,8 +26,7 @@ Elec_Main:	; Routine 0
 		move.w	#priority1,obPriority(a0)			; RetroKoH/Devon S3K+ Priority Manager
 		move.b	#$28,obDispWid(a0)
 		move.w	#$848,obColHeight(a0)				; Collision Hitbox (8x72)
-
-		bset	#shPropLightning,obShieldProp(a0)	; Negated by Lightning Shield
+		bset	#shPropLightning,obColType(a0)		; Negated by Lightning Shield
 
 		moveq	#$F,d0
 		and.b	obSubtype(a0),d0					; read object subtype (cap at $F)

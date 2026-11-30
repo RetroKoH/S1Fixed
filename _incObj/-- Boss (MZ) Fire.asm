@@ -33,8 +33,7 @@ BossFire_Main:	; Routine 0
 		move.w	obY(a0),obBossFire_BufferY(a0)
 		move.b	d0,obDispWid(a0)
 		addq.b	#2,obRoutine(a0)				; -> BossFire_Action
-
-		bset	#shPropFlame,obShieldProp(a0)	; Negated by Flame Shield
+		bset	#shPropFlame,obColType(a0)		; Negated by Flame Shield
 
 		tst.b	obSubtype(a0)					; is this subtype 00?
 		bne.s	BossFire_First					; if not, branch

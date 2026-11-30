@@ -173,10 +173,9 @@ obRespawnAddr:			equ $16				; 2 bytes | respawn list address
 obColHeight:			equ $20				; 1 byte  | collision hitbox height
 obColWidth:				equ $21				; 1 byte  | collision hitbox width
 ob2ndRout:				equ $25				; 1 byte  | secondary routine number
-obShieldProp:			equ $27				; 1 byte  | How object responds to shields {Reflect-Lightning-Bubble-Flame 0-0-0-0}
 obSubtype:				equ $28				; 1 byte  | object subtype
 ; Thinking of swapping obSubtype and 29 with the two below
-obColType:				equ $2A				; 1 byte  | collision response type
+obColType:				equ $2A				; 1 byte  | low nybble: ReactToItem type; high nybble: Shield Response {Reflect-Lightning-Bubble-Flame}
 obColProp:				equ $2B				; 1 byte  | collision extra property
 obParent:				equ $3E				; 2 bytes | parent address
 ; ---------------------------------------------------------------------------

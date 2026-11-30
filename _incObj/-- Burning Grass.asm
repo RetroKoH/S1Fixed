@@ -32,8 +32,7 @@ GFire_Main:	; Routine 0
 		move.w	#priority1,obPriority(a0)		; RetroKoH/Devon S3K+ Priority Manager
 		move.w	d0,obColHeight(a0)				; Collision Hitbox (8x8)
 		move.b	#colHarmful,obColType(a0)
-
-		bset	#shPropFlame,obShieldProp(a0)	; Negated by Flame Shield
+		bset	#shPropFlame,obColType(a0)		; Negated by Flame Shield
 
 		move.b	d0,obDispWid(a0)
 		move.w	#sfx_Burning,d0

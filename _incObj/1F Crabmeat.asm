@@ -196,10 +196,9 @@ Crab_Ball:
 		move.w	#priority3,obPriority(a0)		; RetroKoH/Devon S3K+ Priority Manager
 		move.w	#$606,obColHeight(a0)			; Collision Hitbox (6x6)
 		move.b	#colHarmful,obColType(a0)
+		bset	#shPropReflect,obColType(a0)	; Reflected by Elemental Shields
 		move.b	#8,obDispWid(a0)
 		move.w	#-$400,obVelY(a0)
-		
-		bset	#shPropReflect,obShieldProp(a0)	; Reflected by Elemental Shields
 ; ---------------------------------------------------------------------------
 
 Crab_BallMove:	; Routine 8
