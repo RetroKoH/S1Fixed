@@ -76,6 +76,7 @@ ReactToItem:
 ;		bpl.s	.next							; branch if object is off screen
 		move.b	obColType(a1),d0				; load collision type
 		bne.s	.proximity						; if it actually has collision, branch
+	; An obColType value of $00 means no collision whatsoever.
 
 	.next:
 		subq.w	#2,d6							; count the object as done
@@ -86,15 +87,13 @@ ReactToItem:
 		rts	
 ; ===========================================================================
 
-; We must load (Touch_Sizes-2) to a2 because the first pair of values must be accessed by
-; an index of $01. This is because an obColType value of $00 means no collision whatsoever.
 	.proximity:
 		moveq	#0,d1
 		move.b	obColWidth(a1),d1				; get width value from Touch_Sizes
 		move.w	obX(a1),d0						; get object's x-position
 		sub.w	d1,d0							; subtract object's width
 		sub.w	d2,d0							; subtract player's left collision boundary
-		bcc.s	.sonic_left						; if player's left side is to the left of the object (not touching), branch
+		bpl.s	.sonic_left						; if player's left side is to the left of the object (not touching), branch (changed from bcc)
 		add.w	d1,d1							; double object's width value
 		add.w	d1,d0							; add object's width*2 (now at right of object)
 		bcs.s	.within_x						; branch if touching
@@ -115,7 +114,7 @@ ReactToItem:
 
 		sub.w	d1,d0							; subtract object's height
 		sub.w	d3,d0							; subtract player's bottom collision boundary
-		bcc.s	.sonic_above					; if bottom of player is under the object, branch
+		bpl.s	.sonic_above					; if bottom of player is under the object, branch  (changed from bcc)
 		add.w	d1,d1							; double object's height value
 		add.w	d1,d0							; add object's height*2 (now at top of object)
 		bcs.s	Touch_ChkValue					; branch if touching
