@@ -25,7 +25,7 @@ SpikeBar:
 		move.b	#8,obDispWid(a0)
 		move.w	obX(a0),obSBar_CenterX(a0)
 		move.w	obY(a0),obSBar_CenterY(a0)
-		move.w	#$404,obColHeight(a0)
+		move.w	#$404,obColHeight(a0)					; Collision Hitbox (4x4)
 		move.b	#colHarmful,obColType(a0)				; chain hurts Sonic
 		move.b	obSubtype(a0),d1						; get object type
 		andi.b	#$F0,d1									; read only the	high nybble
@@ -80,7 +80,7 @@ SpikeBar:
 		move.b	obRender(a0),obRender(a1)
 		move.w	obPriority(a0),obPriority(a1)			; RetroKoH/Devon S3K+ Priority Manager
 		move.b	obDispWid(a0),obDispWid(a1)
-		move.b	obColHeight(a0),obColHeight(a1)
+		move.w	obColHeight(a0),obColHeight(a1)			; Collision Hitbox (4x4)
 		move.b	obColType(a0),obColType(a1)
 		subi.b	#$10,d3									; subtract $10 for radius, each object closer to centre
 		move.b	d3,obSBar_Radius(a1)
