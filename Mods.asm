@@ -265,6 +265,11 @@ FadeInSEGA: = 1							; if set to 1, the SEGA screen smoothly fades in
 ; Function: Screens now fade in/out in one of 7 different ways: (Blue, Green, Red, Cyan, Magenta, Yellow, and Full)
 PaletteFadeSetting: = 0					; 0 - Blue (Original), 1 - Green, 2 - Red, 3 - Cyan (B+G), 4 - Pink (B+R), 5 - Yellow (G+R), 6 - Full
 
+; Name: Smooth Title Cards
+; Credit: Selbi
+; Function: Toggles smoother movement of zone title card elements
+SmoothTitleCards: = 0					; if set to 1, title cards will move a lot smoother
+
 ; Name: GHZ Water Palette Mod
 ; Credit: Sonic 1 Forever Team
 ; Function: Toggles GHZ palette between original and Sonic 1 Forever's altered bg water.

@@ -27,7 +27,7 @@ Got_Index:	offsetTable
 		offsetTableEntry.w Got_Wait
 		offsetTableEntry.w Got_NextLevel
 		offsetTableEntry.w Got_Wait
-		offsetTableEntry.w Got_MoveBack
+		offsetTableEntry.w Got_SBZ2_MoveOut
 		offsetTableEntry.w Got_Boundary
 ; ===========================================================================
 
@@ -71,7 +71,18 @@ Got_Main:	; Routine 0
 ; ---------------------------------------------------------------------------
 
 Got_Move:	; Routine 2
-		moveq	#16,d1							; set horizontal speed
+	if SmoothTitleCards
+		move.w	obEoLCard_DisplayX(a0),d1	; get target moving-in X-position
+		sub.w	obX(a0),d1					; calculate difference to current X-position
+		bpl.s	.pos						; is result positive? if yes, branch
+		neg.w	d1							; otherwise, make it positive
+
+	.pos:
+		lsr.w	#3,d1						; divide difference by 8
+		addq.w	#1,d1						; set lower cap speed to 1px/frame
+	else
+		moveq	#16,d1						; set horizontal speed to 16px right
+	endif
 		move.w	obEoLCard_DisplayX(a0),d0
 		cmp.w	obX(a0),d0						; has item reached its target position?
 		beq.s	.at_target						; if yes, branch
@@ -94,8 +105,8 @@ Got_Move:	; Routine 2
 ; ===========================================================================
 
 	.sbz2_ending:
-		move.b	#$E,obRoutine(a0)				; -> Got_MoveBack
-		bra.w	Got_MoveBack
+		move.b	#$E,obRoutine(a0)				; -> Got_SBZ2_MoveOut
+		bra.w	Got_SBZ2_MoveOut
 ; ===========================================================================
 
 	.at_target:
@@ -398,8 +409,19 @@ LevelOrder:
 	endif
 ; ===========================================================================
 
-Got_MoveBack:	; Routine $E
-		moveq	#$20,d1		; set horizontal speed
+Got_SBZ2_MoveOut:	; Routine $E
+	if SmoothTitleCards
+		move.w	obEoLCard_DisplayX(a0),d1	; get target moving-in X-position
+		sub.w	obX(a0),d1					; calculate difference to current X-position
+		bpl.s	.pos						; is result positive? if yes, branch
+		neg.w	d1							; otherwise, make it positive
+
+	.pos:
+		lsr.w	#2,d1						; divide difference by 4
+		addq.w	#1,d1						; set lower cap speed to 1px/frame
+	else
+		moveq	#32,d1						; set to move 32px right
+	endif
 		move.w	obEoLCard_FinalX(a0),d0
 		cmp.w	obX(a0),d0	; has item reached its finish position?
 		beq.s	Got_SBZ2	; if yes, branch
@@ -408,14 +430,28 @@ Got_MoveBack:	; Routine $E
 
 Got_ChgPos2:
 		add.w	d1,obX(a0)	; change item's position
+	if SmoothTitleCards
+	; .checkOffScreen:
+		move.w	obX(a0),d0					; get current x-position of card
+		cmpi.w	#$80+320+64,d0				; has card moved beyond $200 on x-axis (to the right)?
+		bgt.s	Got_SBZ2					; if yes, branch
+		cmpi.w	#$80-64+16,d0				; has card moved beyond $50 on the x-axis (to the left)?
+		ble.s	Got_SBZ2					; if yes, branch
+		bra.w	DisplaySprite				; otherwise, keep displaying card
+	else
+	; .checkOffScreen:
 		move.w	obX(a0),d0
-		bmi.s	locret_C748
-		cmpi.w	#$200,d0	; has item moved beyond	$200 on	x-axis?
-		bhs.s	locret_C748	; if yes, branch
-		bra.w	DisplaySprite
+		bmi.s	.no_display
+		cmpi.w	#$200,d0					; has item moved beyond	$200 on	x-axis?
+	; Title Card offscreen display fix (To-Do: Credit who did this?)
+		bgt.s	.no_display					; if yes, branch
+		cmpi.w	#$80-64+16,d0				; has card moved beyond $50 on the x-axis (to the left)?
+		bgt.w	DisplaySprite				; if not, display card
+	; Title Card offscreen display fix end
+	endif
 ; ===========================================================================
 
-locret_C748:
+.no_display:
 		rts	
 ; ===========================================================================
 
