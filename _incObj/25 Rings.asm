@@ -249,6 +249,8 @@ RLoss_Count:	; Routine 0
 		move.b	#colRing,obColType(a1)
 		move.b	d3,obDispWid(a1)
 		move.l  (a3)+,obVelX(a1)			; move the data contained in the array to obVelX and obVelY, and increment the address in a3
+		subq.w	#1,d0						; account for the slot just used
+		bmi.s	.resetcounter				; stop if there are no slots left to scan 
 		dbf		d5,.loop					; repeat for number of rings (max 31)
 
 	.resetcounter:
