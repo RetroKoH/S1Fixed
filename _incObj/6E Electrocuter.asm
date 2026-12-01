@@ -26,7 +26,6 @@ Elec_Main:	; Routine 0
 		move.w	#priority1,obPriority(a0)			; RetroKoH/Devon S3K+ Priority Manager
 		move.b	#$28,obDispWid(a0)
 		move.w	#$848,obColHeight(a0)				; Collision Hitbox (8x72)
-		bset	#shPropLightning,obColType(a0)		; Negated by Lightning Shield
 
 		moveq	#$F,d0
 		and.b	obSubtype(a0),d0					; read object subtype (cap at $F)
@@ -60,7 +59,7 @@ Elec_Display:
 ; ===========================================================================
 
 ; table used for quicker obColType assignment
-Elec_Hurt:	dc.b 0, 0, 0, 0, colHarmful, 0
+Elec_Hurt:	dc.b 0, 0, 0, 0, mask2ndLShield|colHarmful, 0
 ; ===========================================================================
 
 Elec_Reset:	; Routine 6
