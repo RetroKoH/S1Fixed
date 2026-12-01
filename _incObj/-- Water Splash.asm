@@ -9,7 +9,8 @@ Splash:
 		move.w	#priority1,obPriority(a0)		; RetroKoH/Devon S3K+ Priority Manager
 		move.b	#$10,obDispWid(a0)
 		move.w	#make_art_tile(ArtTile_Splash,2,0),obGfx(a0)
-; ---------------------------------------------------------------------------
+		rts
+; ===========================================================================
 
 ; New routine for MoDule Exit Water Jump Height fix
 Spla_Wait:
