@@ -77,7 +77,18 @@ SSR_Main:	; Routine 0
 ; ---------------------------------------------------------------------------
 
 SSR_Move:	; Routine 2
-		moveq	#$10,d1						; set horizontal speed
+	if SmoothTitleCards
+		move.w	obSSR_DisplayX(a0),d1		; get target moving-in X-position
+		sub.w	obX(a0),d1					; calculate difference to current X-position
+		bpl.s	.pos						; is result positive? if yes, branch
+		neg.w	d1							; otherwise, make it positive
+
+	.pos:
+		lsr.w	#3,d1						; divide difference by 8
+		addq.w	#1,d1						; set lower cap speed to 1px/frame
+	else
+		moveq	#16,d1						; set horizontal speed to 16px right
+	endif
 		move.w	obSSR_DisplayX(a0),d0
 		cmp.w	obX(a0),d0					; has item reached its target position?
 		beq.s	.at_target					; if yes, branch
