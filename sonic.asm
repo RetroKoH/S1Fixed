@@ -3197,6 +3197,8 @@ CollapseObject:
 		move.b	d6,obDispWid(a1)
 		move.b	(a4)+,obLedge_WaitTime(a1)
 		bsr.w	DisplaySprite1
+		subq.w	#1,d0							; account for the slot just used
+		bmi.s	.endloop						; stop if there are no slots left to scan
 		dbf		d1,.loop						; repeat for number of fragments (space permitting)
 
 .endloop:
