@@ -69,7 +69,18 @@ Card_CheckSBZ3:	; Routine 0
 ; ---------------------------------------------------------------------------
 
 Card_Move:	; Routine 2
-		moveq	#$10,d1						; set horizontal speed to 16px right
+	if SmoothTitleCards
+		move.w	obTCard_DisplayX(a0),d1		; get target moving-in X-position
+		sub.w	obX(a0),d1					; calculate difference to current X-position
+		bpl.s	.pos						; is result positive? if yes, branch
+		neg.w	d1							; otherwise, make it positive
+
+	.pos:
+		lsr.w	#3,d1						; divide difference by 8
+		addq.w	#1,d1						; set lower cap speed to 1px/frame
+	else
+		moveq	#16,d1						; set horizontal speed to 16px right
+	endif
 		move.w	obTCard_DisplayX(a0),d0
 		cmp.w	obX(a0),d0					; has item reached the target position?
 		beq.s	.at_target					; if yes, branch
@@ -94,16 +105,27 @@ Card_Move:	; Routine 2
 Card_Wait:	; Routine 4/6
 	; title cards are instructed to jump here by GM_Level
 		tst.b	obTimeFrame(a0)				; is time remaining zero?
-		beq.s	Card_MoveBack				; if yes, branch
+		beq.s	Card_MoveOut				; if yes, branch
 		subq.b	#1,obTimeFrame(a0)			; subtract 1 from time
 		bra.w	DisplaySprite
 ; ===========================================================================
 
-Card_MoveBack:
+Card_MoveOut:
 		tst.b	obRender(a0)				; is item on-screen?
 		bpl.s	Card_ChangeArt				; if not, branch
 
+	if SmoothTitleCards
+		move.w	obTCard_DisplayX(a0),d1		; get target moving-in X-position
+		sub.w	obX(a0),d1					; calculate difference to current X-position
+		bpl.s	.pos						; is result positive? if yes, branch
+		neg.w	d1							; otherwise, make it positive
+
+	.pos:
+		lsr.w	#2,d1						; divide difference by 4
+		addq.w	#1,d1						; set lower cap speed to 1px/frame
+	else
 		moveq	#32,d1						; set to move 32px right
+	endif
 		move.w	obTCard_FinalX(a0),d0
 		cmp.w	obX(a0),d0					; has item reached the finish position?
 		beq.s	Card_ChangeArt				; if yes, branch
@@ -112,15 +134,29 @@ Card_MoveBack:
 
 	.is_left:
 		add.w	d1,obX(a0)					; update position
+	if SmoothTitleCards
+	; .checkOffScreen:
+		move.w	obX(a0),d0				; get current x-position of card
+		cmpi.w	#$80+320+64,d0				; has card moved beyond $200 on x-axis (to the right)?
+		bgt.s	Card_ChangeArt				; if yes, branch
+		cmpi.w	#$80-64+16,d0				; has card moved beyond $50 on the x-axis (to the left)?
+		ble.s	Card_ChangeArt				; if yes, branch
+		bra.w	DisplaySprite				; otherwise, keep displaying card
+	else
+	; .checkOffScreen:
 		move.w	obX(a0),d0
 		bmi.s	.no_display					; branch if item is outside left of screen
-		cmpi.w	#$200,d0					; has item moved beyond	$200 on	x-axis?
-		bhs.s	.no_display					; if yes, branch
-		bra.w	DisplaySprite
+		cmpi.w	#$80+320+64,d0				; has item moved beyond	$200 on	x-axis?
+	; Title Card offscreen display fix (To-Do: Credit who did this?)
+		bgt.s	.no_display					; if yes, branch
+		cmpi.w	#$80-64+16,d0				; has card moved beyond $50 on the x-axis (to the left)?
+		bgt.w	DisplaySprite				; if not, display card
+	; Title Card offscreen display fix end
+	endif
 ; ===========================================================================
 
 	.no_display:
-		rts	
+		rts									; don't display card
 ; ===========================================================================
 
 Card_ChangeArt:
