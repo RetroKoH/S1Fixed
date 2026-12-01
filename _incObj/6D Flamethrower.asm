@@ -35,7 +35,6 @@ Flame_Main:	; Routine 0
 		move.w	#priority1,obPriority(a0)		; RetroKoH/Devon S3K+ Priority Manager
 		move.b	#$C,obDispWid(a0)
 		move.w	#$180C,obColHeight(a0)			; Collision Hitbox (24x12)
-		bset	#shPropFlame,obColType(a0)		; Negated by Flame Shield
 
 		move.b	obSubtype(a0),d0
 		andi.w	#$F0,d0							; read high nybble of object subtype
@@ -56,9 +55,9 @@ Flame_Main:	; Routine 0
 Flame_On:	; Routine 2
 		lea		Ani_Flame(pc),a1
 		jsr		(AnimateSprite).w
-		cmpi.b	#$A,obAniFrame(a0)						; final frame is now hard-coded here
-		bne.s	.wait_anim								; branch if not at final animation frame
-		move.b	#colHarmful,obColType(a0)				; make flame harmful
+		cmpi.b	#$A,obAniFrame(a0)				; final frame is now hard-coded here
+		bne.s	.wait_anim						; branch if not at final animation frame
+		move.b	#mask2ndFShield|colHarmful,obColType(a0)	; make flame harmful
 
 	.wait_anim:
 		subq.w	#1,obFlame_WaitTime(a0)			; decrement timer
