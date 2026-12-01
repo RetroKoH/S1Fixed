@@ -405,6 +405,18 @@ Sonic_Water:
 		move.w	(v_waterpos_actual).w,d0
 		cmp.w	obY(a0),d0							; is Sonic above the water?
 		bge.s	.abovewater							; if yes, branch
+		
+	; MoDule Exit Water Jump Height fix
+	; Modified by RetroKoH to allow Water Splash to still occur
+		tst.w	obVelY(a0)							; check if player is moving upward (i.e. from jumping)
+		bpl.s	.setWaterFlag						; if not, handle normal entry
+		btst	#staWater,obStatus(a0)				; already underwater?
+		bne.s	.exit								; if yes, return
+		_move.l	#Spla_Wait,(v_splash+obAddr).w		; set up pending splash
+		rts
+	; Exit Water Jump Height fix end
+
+	.setWaterFlag:
 		bset	#staWater,obStatus(a0)				; set underwater status flag
 		bne.s	.exit								; branch if this was already set
 
