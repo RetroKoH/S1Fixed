@@ -30,8 +30,10 @@ Rings_Init:
 		addq.b	#2,(v_ringsroutine).w							; => RingsManager_Main
 
 	; perform initial setup
-		clearRAM	v_ringpos									; clear positions table
-		clearRAM	v_ringconsumedata,v_ringconsumedata+$40		; clear consumption table
+	; (This clear was incomplete, but it is redundant anyway, since it is called at the start of the Level screen anyhow.)
+	; Include a proper full clear only if you need a Rings Manager outside of the standard level screen mode.
+	;	clearRAM	v_ringpos									; clear positions table
+	;	clearRAM	v_ringconsumedata,v_ringconsumedata+$40		; clear consumption table
 
 	; load ring positions for this level
 		moveq	#0,d0
@@ -280,12 +282,14 @@ Touch_Rings:
 		moveq	#1,d0
 		bsr.w	CollectRing
 		lea		(v_ringconsumelist).w,a3
+		moveq	#(RingConsumeSlots-1),d0
 
 	.find:
 		tst.w	(a3)+						; is this slot free?
-		bne.s	.find						; if not, repeat until you find one
+		dbeq	d0,.find					; if not, repeat until you find one
+		bne.s	.nosparkle					; if no slots remain, exit loop
 		move.w	a4,-(a3)					; set ring address
-		addq.w	#1,(v_ringconsumedata).w	; increase count
+		addq.w	#1,(v_ringconsumecount).w	; increase count
 
 	.nextring:
 	; load next ring
@@ -296,6 +300,11 @@ Touch_Rings:
 
 	.done:
 		rts
+; ---------------------------------------------------------------------------
+
+	.nosparkle:
+		move.w	#-1,(a4)					; the newly collected ring disappears without a sparkle
+		bra.s	.nextring					; continue collision checks with the next ring
 ; ---------------------------------------------------------------------------
 
 	if ShieldsMode
