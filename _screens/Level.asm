@@ -19,7 +19,16 @@ GM_Level:
 
 		move.b	(v_lastbgmplayed).w,d0		; load the last BGM played?
 		cmp.b	(v_currentzonebgm).w,d0		; does it match this level's BGM?
-		beq.s	Level_NoMusicFade			; if yes, skip fading (To-Do: I'll edit this part next)
+		bne.s	.fade						; if no, fade out music
+
+	; if we aren't fading out music, run a quick clear to slow down music
+	; if it has been sped up by the Speed Shoes powerup.
+		SMPS_stopZ80
+		moveq	#0,d0
+		move.b	d0,(z80_ram+zTempoSpeedup).l
+		move.b	d0,(z80_ram+zTempoSpeedupSave).l
+		SMPS_startZ80						; slow down BGM
+		bra.s	Level_NoMusicFade			; don't do anything else, just continue
 	endif
 
 	.fade:
