@@ -2990,11 +2990,6 @@ GameOver:
 		move.w	#-$38,obVelY(a0)
 		addq.b	#2,obRoutine(a0)
 		clr.b	(f_timecount).w		; stop time counter
-
-	if QuickRestart
-		st.b	(f_deathflag).w		; set flag noting we are restarting the level from death
-	endif
-
 		_move.l	#GameOverCard,d1	; quick load object address
 
 	; Mercury Lives Over/Underflow Fix
@@ -3030,12 +3025,13 @@ GameOver:
 		moveq	#plcid_GameOver,d0
 		
 	if AmbienceMode
-		jmp		(AddPLC).w			; load game over patterns
+		jmp		(AddPLC).w				; load game over patterns
 	else
-		jsr		(AddPLC).w			; load game over patterns
+		jsr		(AddPLC).w				; load game over patterns
 
 		move.w	#bgm_GameOver,d0
-		jmp		(QueueSound1).w		; play game over music
+		move.b	d0,(v_lastbgmplayed).w	; store last played music
+		jmp		(QueueSound1).w			; play game over music
 	endif
 ; ===========================================================================
 
@@ -3053,6 +3049,10 @@ Sonic_ResetLevel:; Routine 8
 		beq.s	.exit
 		subq.b	#1,obRestartTimer(a0)	; subtract 1 from time delay
 		bne.s	.exit
+		
+	if QuickRestart
+		st.b	(f_deathflag).w			; set flag noting we are restarting the level from death
+	endif
 		move.b	#1,(f_restart).w		; restart the level
 
 	.exit:
