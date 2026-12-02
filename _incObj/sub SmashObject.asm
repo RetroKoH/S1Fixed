@@ -26,7 +26,6 @@ SmashObject:
 
 	; Here we begin what's replacing FindFreeObj/SingleObjLoad.
 	; Slight improvement by Malachi
-		moveq	#0,d3
 		lea		(v_lvlobjspace-object_size).w,a1
 		move.w	#v_lvlobjcount,d3
 

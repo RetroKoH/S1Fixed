@@ -136,17 +136,17 @@ LCon_Spawner:
 		subq	#1,d1						; decrement for the first platform created
 		bmi.s	.endloop					; if, somehow, only one platform is needed, skip
 
-		; Here we begin what's replacing FindFreeObj, in order to avoid resetting its d0 every time an object is created.
-		lea		(v_lvlobjspace).w,a1
+	; Here we begin what's replacing FindFreeObj/SingleObjLoad
+	; Slight improvement by Malachi
+		lea		(v_lvlobjspace-object_size).w,a1
 		move.w	#v_lvlobjcount,d2
 
 	.loop:
 		; REMOVE FindFreeObj. It's the routine that causes such slowdown
-		tst.l	obAddr(a1)					; is object RAM	slot empty?
-		beq.s	.makePtfms					; let's correct the branches. Here we can also skip the bne that was originally after bsr.w FindFreeObj because we already know there's a free object slot in memory.
 		lea		object_size(a1),a1
-		dbf		d2,.loop					; branch correction again.
-		bne.s	.endloop
+		tst.l	obAddr(a1)					; is object RAM	slot empty?
+		dbeq	d2,.loop					; branch correction again.
+		bne.s	.endloop					; we're moving this line here.
 
 	.makePtfms:
 		_move.l	#LabyrinthConvey,obAddr(a1)
@@ -154,6 +154,8 @@ LCon_Spawner:
 		move.w	(a2)+,obY(a1)				; set y-position
 		move.w	(a2)+,d0
 		move.b	d0,obSubtype(a1)			; set subtype, discarding upper byte
+		subq.w	#1,d2						; account for the slot just used
+		bmi.s	.endloop					; stop if there are no slots left to scan
 		dbf		d1,.loop					; repeat for number of platforms
 
 	.endloop:
