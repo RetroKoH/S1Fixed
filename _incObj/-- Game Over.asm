@@ -79,6 +79,11 @@ Over_ChgMode:
 
 Over_ResetLvl:
 		clr.l	(v_lamp_time).w				; reset lamp time
+
+	if QuickRestart
+		st.b	(f_deathflag).w				; set flag noting we are restarting the level from death
+	endif
 		move.b	#1,(f_restart).w			; restart level
+
 		bra.w	DisplaySprite
 ; ===========================================================================
