@@ -3158,8 +3158,8 @@ CollapseObject:
 		movea.l	obMap(a0),a3
 		adda.w	(a3,d0.w),a3
 		; S2 BuildSprites
-; This is actually where we set the number of fragments to be created.
-; The original game set it in the object code itself.
+	; This is actually where we set the number of fragments to be created.
+	; The original game set it in the object code itself.
 		move.w	(a3)+,d1						; amount of pieces the frame consists of
 		subq.w	#2,d1							; set iterator based on piece count, and decrement for the first part created
 		; S2 BuildSprites end
