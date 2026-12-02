@@ -61,6 +61,8 @@ SmashObject:
 		bsr.w	DisplaySprite1
 
 	.loc_D268:
+		subq.w	#1,d3							; account for the slot just used
+		bmi.s	.endloop						; stop if there are no slots left to scan
 		dbf		d1,.loop						; repeat for number of fragments (space permitting)
 
 	.endloop:
