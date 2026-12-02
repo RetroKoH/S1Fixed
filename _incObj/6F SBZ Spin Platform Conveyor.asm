@@ -156,7 +156,7 @@ SpinC_Spawner:
 		subq	#1,d1							; decrement for the first platform created
 		bmi.s	.endloop						; if, somehow, only one platform is needed, skip
 
-	; Here we begin what's replacing FindFreeObj, in order to avoid resetting its d0 every time an object is created.
+	; Here we begin what's replacing FindFreeObj/SingleObjLoad
 	; Slight improvement by Malachi
 		lea		(v_lvlobjspace-object_size).w,a1
 		move.w	#v_lvlobjcount,d2
@@ -182,6 +182,8 @@ SpinC_Spawner:
 	; Spinning Platform init fix end
 
 	.notLower2:
+		subq.w	#1,d2							; account for the slot just used
+		bmi.s	.endloop						; stop if there are no slots left to scan
 		dbf		d1,.loop						; repeat for number of platforms
 
 	.endloop:
