@@ -60,7 +60,7 @@ Smab_Solid:	; Routine 2
 
 	; REMOVE FindFreeObj. We can pick up with a1 and d3 where we left off
 		tst.b	d3								; have we already checked all object RAM?
-		ble.s	Smab_Points						; if yes, skip making points
+		bmi.s	Smab_Points						; if yes, skip making points (Changed from ble to bmi to avoid going past object RAM)
 		lea		object_size(a1),a1				; go to the next object space
 
 	.loop:
