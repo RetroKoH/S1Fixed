@@ -329,11 +329,6 @@ Level_TtlCardLoop:
 		jsr		(Hud_Base).l					; load basic HUD gfx
 
 Level_SkipTtlCard:
-
-	if QuickRestart
-		clr.b	(f_deathflag).w					; clear flag noting we are restarting the level from death
-	endif
-
 	if RandomMonitors
 		lea		Art_Mon_Rand,a0						; load random monitor patterns
 		move.l	#3,d0								; # of tiles
@@ -349,6 +344,11 @@ Level_SkipTtlCard:
 		bsr.w	DeformLayers
 		bset	#2,(v_fg_scroll_flags).w
 		bsr.w	LevelDataLoad					; load level art -- Clownacy Level Art Loading + load block mappings and palettes
+		
+	if QuickRestart
+		clr.b	(f_deathflag).w					; clear flag noting we are restarting the level from death
+	endif
+		
 		bsr.w	LoadTilesFromStart
 		jsr		(ConvertCollisionArray).l
 		bsr.w	ColIndexLoad

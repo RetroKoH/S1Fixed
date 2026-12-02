@@ -37,6 +37,7 @@ GM_Continue:
 
 	if ~~AmbienceMode
 		move.b	#bgm_Continue,d0
+		move.b	d0,(v_lastbgmplayed).w						; store last played music
 		bsr.w	QueueSound1									; play continue	music
 	endif
 
@@ -101,5 +102,9 @@ Cont_GotoLevel:
 		move.l	d0,(v_score).w				; clear score
 		move.b	d0,(v_lastlamp).w			; clear lamppost count
 		subq.b	#1,(v_continues).w			; subtract 1 from continues
+
+	if QuickRestart
+		st.b	(f_deathflag).w				; set flag noting we are restarting the level from death
+	endif
 		rts	
 ; ===========================================================================
