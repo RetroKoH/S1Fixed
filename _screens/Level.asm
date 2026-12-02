@@ -19,7 +19,23 @@ GM_Level:
 
 		move.b	(v_lastbgmplayed).w,d0		; load the last BGM played?
 		cmp.b	(v_currentzonebgm).w,d0		; does it match this level's BGM?
-		beq.s	Level_NoMusicFade			; if yes, skip fading (To-Do: I'll edit this part next)
+		bne.s	.fade						; if no, fade out music
+
+	; if we aren't fading out music, check for tempo increase from speed shoes
+	; and reset tempo to avoid erroneously restarting with faster music
+		lea		(v_snddriver_ram).w,a1
+		tst.b	SMPS_RAM.f_1up_playing(a1)		; is 1-Up playing?
+		beq.s	.checktempo						; if not, branch to check current tempo
+		lea		SMPS_RAM.v_1up_ram_copy(a1),a1	; if yes, direct a1 to the copy instead
+
+	.checktempo:
+		tst.b	SMPS_RAM.f_speedup(a1)		; is music sped up?
+		beq.s	Level_NoMusicFade			; if not, branch
+
+	.restoretempo:
+		move.w	#bgm_Slowdown,d0			; slow down BGM
+		bsr.w	QueueSound3
+		bra.s	Level_NoMusicFade			; don't do anything else, just continue
 	endif
 
 	.fade:
