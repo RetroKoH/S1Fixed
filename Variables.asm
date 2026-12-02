@@ -9,6 +9,7 @@ Max_Rings = 511 ; default. maximum number possible is 759
     endif
 
 Rings_Space = (Max_Rings+1)*2
+RingConsumeSlots = $3F
 ; S3K Rings Manager End
 
 ; Variables (v) and Flags (f)
@@ -38,7 +39,7 @@ v_ringstart_addr_RAM:	ds.w	1				; $9A08 (Ring_start_addr_RAM) address in the rin
 
 v_ringconsumedata:								; $9A0A (Ring_consumption_table) ; stores the addresses of all rings currently being consumed
 v_ringconsumecount:		ds.w	1				; the number of rings being consumed currently
-v_ringconsumelist:		ds.w	$3F				; the remaining part of the ring consumption table
+v_ringconsumelist:		ds.w	RingConsumeSlots	; the remaining part of the ring consumption table (63 / $3F slots)
 
 v_ringsroutine:			ds.b	1				; $9A8A (Rings_manager_routine)
 v_ringspace_end:								; using this to clearRAM seemingly doesn't work correctly.
