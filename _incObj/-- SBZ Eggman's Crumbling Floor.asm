@@ -51,7 +51,7 @@ FFloor_Main:	; Routine 0
 
 	.makefloor:
 		move.w	a1,(a2)+					; store the new object's address in the controller's memory (obFFloor_Children(a0) onward)
-		_move.l	d1,obAddr(a1)					; load block object
+		_move.l	d1,obAddr(a1)				; load block object
 		move.l	d2,obMap(a1)
 		move.w	d3,obGfx(a1)
 		move.b	#4,obRender(a1)
@@ -62,6 +62,8 @@ FFloor_Main:	; Routine 0
 		move.w	#boss_sbz2_y+$C0,obY(a1)
 		addi.w	#$20,d5						; add $20 for next X position
 		move.b	#8,obRoutine(a1)			; set floor panel's routine (wait to break)
+		subq.w	#1,d0						; account for the slot just used
+		bmi.s	.endloop					; stop if there are no slots left to scan
 		dbf		d6,.loop					; repeat sequence 7 more times
 
 	.endloop:
@@ -178,6 +180,8 @@ FFloor_Break:
 		add.w	d3,obY(a1)
 		move.b	d4,obFrame(a1)				; set frame
 		addq.w	#1,d4						; next frame
+		subq.w	#1,d0						; account for the slot just used
+		bmi.s	.endloop					; stop if there are no slots left to scan
 		dbf		d1,.findfreeobj				; repeat sequence 3 more times
 
 	.endloop:
