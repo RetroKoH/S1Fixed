@@ -19,7 +19,7 @@ GM_Level:
 
 		move.b	(v_lastbgmplayed).w,d0		; load the last BGM played?
 		cmp.b	(v_currentzonebgm).w,d0		; does it match this level's BGM?
-		beq.s	Level_NoMusicFade			; if yes, skip fading
+		beq.s	Level_NoMusicFade			; if yes, skip fading (To-Do: I'll edit this part next)
 	endif
 
 	.fade:
@@ -319,16 +319,27 @@ Level_TtlCardLoop:
 		cmp.w	(v_ttlcardact+obTCard_DisplayX).w,d0	; has title card sequence finished?
 		bne.s	Level_TtlCardLoop						; if not, branch
 	endif
-		tst.l	(v_plc_buffer).w				; are there any items in the pattern load cue?
-		bne.s	Level_TtlCardLoop				; if yes, branch
-		subq.b  #1,(v_carddelay).w				; substract 1 from timer
-		bne.s   Level_TtlCardLoop				; if timer is not 0, branch
+		tst.l	(v_plc_buffer).w						; are there any items in the pattern load cue?
+		bne.s	Level_TtlCardLoop						; if yes, branch
+		subq.b  #1,(v_carddelay).w						; substract 1 from timer
+		bne.s   Level_TtlCardLoop						; if timer is not 0, branch
 ; The v_carddelay timer is no longer needed for its original purpose, but it DOES help circumvent a minor bug
 ; that seems to happen in SLZ, where the Act number pauses for a moment before reaching its final destination.
 
-		jsr		(Hud_Base).l					; load basic HUD gfx
+		jsr		(Hud_Base).l							; load basic HUD gfx
 
 Level_SkipTtlCard:
+	if SkipTitleCard
+		tst.b	(f_deathflag).w							; are we immediately re-entering after death?
+		beq.s	.loadgraphics							; if not, branch
+		moveq	#plcid_GHZAnimals,d0
+		add.b	(v_zone).w,d0
+		bsr.w	AddPLC									; reload zone's animals
+	; ^^ This ensures that a Continue doesn't break animal graphics
+
+	.loadgraphics:
+	endif
+
 	if RandomMonitors
 		lea		Art_Mon_Rand,a0						; load random monitor patterns
 		move.l	#3,d0								; # of tiles
