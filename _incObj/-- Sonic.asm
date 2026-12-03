@@ -2636,8 +2636,8 @@ Sonic_PanCamera:
 ; ---------------------------------------------------------------------------
 
 ; A pre-emptive clear for Hurt, Death, and Drown routines to address minor bugs
-	if (S3KDoubleJump|DropDashEnabled)
 Sonic_ResetOnFloor_CancelAbility:
+	if (S3KDoubleJump|DropDashEnabled)
 		clr.w	obDoubleJumpFlag(a0)			; pre-emptively clear Flag and Property
 	endif
 

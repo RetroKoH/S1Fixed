@@ -2826,6 +2826,7 @@ LevelDataLoad_2:
 		cmpi.w	#(id_LZ<<8)+3,(v_zone).w	; is level SBZ3 (LZ4) ?
 		bne.s	.notSBZ3Pal					; if not, branch
 		moveq	#palid_SBZ3,d0				; use SBZ3 palette
+		bra.s	.loadpal					; load the exact SBZ3 palette ID
 
 .notSBZ3Pal:
 		cmpi.b	#id_SBZ,(v_zone).w			; is this Scrap Brain?
@@ -2836,20 +2837,18 @@ LevelDataLoad_2:
 		bne.s	.normalpal					; if not, branch
 
 .isSBZorFZ:
-
 	if DynamicPalettes
 		moveq	#palid_SBZ2,d0				; use SBZ2/FZ palette
-		bra.s	.nodynamic
+		bra.s	.loadpal
 
 .normalpal:
 		add.b	(v_act).w,d0				; set palette based on act
-
-.nodynamic:
 	else
 		moveq	#palid_SBZ2,d0				; use SBZ2/FZ palette
 .normalpal:
 	endif
 
+.loadpal:
 		bsr.w	PalLoad_Fade				; load palette (based on d0)
 		movea.l	(sp)+,a2
 		addq.w	#4,a2						; read number for 2nd PLC
