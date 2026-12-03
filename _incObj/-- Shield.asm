@@ -74,6 +74,10 @@ Shi_Main:	; Routine 0
 		rts
 	
 	else	; RetroKoH Shield Optimization
+	if InstashieldEnabled
+		bclr	#7,(v_player+obDoubleJumpProp).w	; clear instashield upon shield gain
+	endif
+
 		moveq	#0,d0
 		move.b	obSubtype(a0),d0
 		lsl.b	#1,d0
@@ -184,19 +188,17 @@ Shi_Insta:	; Routine 4
 			bne.s	.remove									; if yes, branch
 		endif
 
-		btst	#sta2ndInvinc,(v_player+obStatus2nd).w	; does Sonic have invincibility?
-		bne.s	.remove									; if yes, branch
+		btst	#sta2ndInvinc,(v_player+obStatus2nd).w		; does Sonic have invincibility?
+		bne.s	.remove										; if yes, branch
 		move.w	(v_player+obX).w,obX(a0)
 		move.w	(v_player+obY).w,obY(a0)
 		move.b	(v_player+obStatus).w,obStatus(a0)
-		andi.b	#maskFlipX,obStatus(a0)					; Copy first bit, so the Shield is always facing in the same direction as the player.
+		andi.b	#maskFlipX,obStatus(a0)						; Copy first bit, so the Shield is always facing in the same direction as the player.
 		lea		Ani_Shield(pc),a1
 		jsr		(AnimateSprite).w
-		cmpi.b	#7,obFrame(a0)
+		cmpi.b	#7,obFrame(a0)								; Instashield's 7th frame ends the ability's protection
 		bne.s	.chkframe
-		tst.b	(v_player+obDoubleJumpFlag).w
-		beq.s	.chkframe
-		move.b	#2,(v_player+obDoubleJumpFlag).w		; Advance flag (We can now rev the Drop Dash)
+		bclr	#7,(v_player+obDoubleJumpProp).w			; Instashield no longer active
 
 	.chkframe:
 		tst.b	obFrame(a0)
@@ -208,10 +210,12 @@ Shi_Insta:	; Routine 4
 		bsr.w	Shield_LoadGfx
 
 	.display:
-		move.w	#priority1,d0		; RetroKoH/Devon S3K+ Priority Manager
+		move.w	#priority1,d0								; RetroKoH/Devon S3K+ Priority Manager
 		jmp		(DisplaySprite2).l
 
 	.remove:
+		bclr	#7,(v_player+obDoubleJumpProp).w			; Instashield no longer active
+		move.b	#aniID_InstaIdle,obAnim(a0)
 		rts
 ; ===========================================================================
 	endif
