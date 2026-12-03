@@ -261,7 +261,7 @@ Drown_Countdown:; Routine $A
 		move.w	#$78,obDrown_RestartTime(a0)	; restart after 2 seconds
 		move.l	a0,-(sp)
 		movea.l	a2,a0							; instruction changed due to S2 optimization
-		bsr.w	Sonic_ResetOnFloor
+		bsr.w	Sonic_ResetOnFloor_CancelAbility
 		move.b	#aniID_Drown,obAnim(a0)			; use Sonic's drowning animation
 		bset	#staAir,obStatus(a0)
 		bset	#gfxPriority,obGfx(a0)			; set high priority bit

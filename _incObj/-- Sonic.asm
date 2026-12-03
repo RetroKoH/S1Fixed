@@ -1584,10 +1584,8 @@ Sonic_JumpHeight:
 ; ---------------------------------------------------------------------------
 
 Sonic_ChkDropDash:
-	if ~~ReusableDropDash
-		cmpi.b	#3,obDoubleJumpFlag(a0)		; was the Drop Dash cancelled?
-		beq.s	.exit						; if yes, branch
-	endif
+		cmpi.b	#2,obDoubleJumpFlag(a0)		; Are we in a drop dash?
+		blt.s	.exit						; if not, branch (rejects $00, $01, $FE, and $FF)
 
 		move.b	obStatus2nd(a0),d0
 		btst	#sta2ndInvinc,d0			; is Sonic invincible OR Super?
@@ -1599,24 +1597,28 @@ Sonic_ChkDropDash:
 		move.b	(v_jpadheld_dup).w,d0
 		andi.b	#btnABC,d0					; is A, B or C held down?
 		beq.s	.reset						; if no, branch
-		addq.b	#1,obDoubleJumpProp(a0)		; increment charge timer
-		cmpi.b	#$14,obDoubleJumpProp(a0)	; is the Drop Dash fully charged? (20 frames)
-		blt.s	.exit						; if not yet, exit
-		bgt.s	.skipsound					; if yes, and sound has played, skip ahead
+
+		btst	#0,obDoubleJumpProp(a0)		; is a drop dash fully charged atm?
+		bne.s	.exit						; if yes, branch, holding charge time at $16
+
+		addq.b	#1,obDoubleJumpFlag(a0)		; increment charge timer
+		cmpi.b	#$16,obDoubleJumpFlag(a0)	; is the Drop Dash fully charged? (20 frames)
+		blo.s	.exit						; if not yet, exit
+
+		bset	#0,obDoubleJumpProp(a0)		; note drop dash as fully charged
 		move.b	#aniID_DropDash,obAnim(a0)	; Set new animation
 		move.w	#sfx_DropDash,d0
-		jsr		(QueueSound2).w				; play charge sound
-
-	.skipsound:
-		move.b	#$15,obDoubleJumpProp(a0)	; set to cap + 1 so we only play the sound once
-		rts
+		jmp		(QueueSound2).w				; play charge sound
+; ---------------------------------------------------------------------------
 
 	.reset:
-	if ~~ReusableDropDash
-		move.b	#3,obDoubleJumpFlag(a0)		; disable attempting the Drop Dash
+	if ReusableDropDash
+		move.b	#2,obDoubleJumpFlag(a0)		; reset drop dash timer for re-use
+	else
+		move.b	#$FF,obDoubleJumpFlag(a0)	; lock out drop dash until landing
 	endif
 
-		clr.b	obDoubleJumpProp(a0)
+		bclr	#0,obDoubleJumpProp(a0)		; clear drop dash flag
 		move.b	#aniID_Roll,obAnim(a0)		; reset to rolling animation
 
 	.exit:
@@ -2633,6 +2635,12 @@ Sonic_PanCamera:
 ; Subroutine to	reset Sonic's mode when he lands on the floor
 ; ---------------------------------------------------------------------------
 
+; A pre-emptive clear for Hurt, Death, and Drown routines to address minor bugs
+	if (S3KDoubleJump|DropDashEnabled)
+Sonic_ResetOnFloor_CancelAbility:
+		clr.w	obDoubleJumpFlag(a0)			; pre-emptively clear Flag and Property
+	endif
+
 Sonic_ResetOnFloor:
 		tst.b	obAutoRollFlag(a0)
 		bne.s	.skippart
@@ -2660,10 +2668,8 @@ Sonic_ResetOnFloor:
 	if ~~ShieldsMode
 
 		if DropDashEnabled
-			tst.b	obDoubleJumpFlag(a0)
-			beq.s	.ret
-			cmpi.b	#$14,obDoubleJumpProp(a0)	; is it fully revved up?
-			blt.s	.noability					; if not, exit
+			btst	#0,obDoubleJumpProp(a0)		; is drop dash fully revved up?
+			beq.s	.noability					; if not, exit
 			bra.w	DropDash_Release
 
 		.noability:
@@ -2679,13 +2685,13 @@ Sonic_ResetOnFloor:
 ; ===========================================================================
 	else
 
-		tst.b	obDoubleJumpFlag(a0)
-		beq.s	.ret
 		move.b	obStatus2nd(a0),d0
-		btst	#sta2ndInvinc,d0		; is Sonic invincible OR Super?
-		bne.s	.nobubble				; if yes, don't bubble bounce
-		btst	#sta2ndBShield,d0		; does Sonic have a Bubble Shield?
-		beq.s	.nobubble
+		btst	#sta2ndInvinc,d0				; is Sonic invincible OR Super?
+		bne.s	.nobubble						; if yes, don't bubble bounce
+		btst	#sta2ndBShield,d0				; does Sonic have a Bubble Shield?
+		beq.s	.nobubble						; if not, branch
+		cmpi.b	#$FE,obDoubleJumpFlag(a0)		; is pending bubble bounce set?
+		bne.s	.nobubble						; if not, branch
 		bra.s	BubbleShield_Bounce
 
 		.nobubble:
@@ -2696,8 +2702,8 @@ Sonic_ResetOnFloor:
 			andi.b	#mask2ndChkElement,d0		; Check for any elemental shields
 			bne.s	.noability					; if he has, we will exit
 		.skipshieldcheck:
-			cmpi.b	#$14,obDoubleJumpProp(a0)	; is it fully revved up?
-			blt.s	.noability					; if not, exit
+			btst	#0,obDoubleJumpProp(a0)		; is drop dash fully revved up?
+			beq.s	.noability					; if not, exit
 			bra.w	DropDash_Release
 
 		.noability:
@@ -2751,7 +2757,7 @@ BubbleShield_Bounce:
 		bset	#staSpin,obStatus(a0)
 		addq.w	#5,obY(a0)
 		move.b	#aniID_BubbleBounceUp,(v_shieldobj+obAnim).w
-		clr.b	obDoubleJumpFlag(a0)
+		clr.w	obDoubleJumpFlag(a0)
 		move.w	#sfx_BShieldAtk,d0
 		jmp		(QueueSound2).w
 ; End of function BubbleShield_Bounce

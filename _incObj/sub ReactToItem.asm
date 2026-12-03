@@ -14,11 +14,13 @@ ReactToItem:
 
 	if S3KDoubleJump
 		move.b	obStatus2nd(a0),d0				; does the player have a Shield or Invincibility?
-		andi.b	#mask2ndChkShield,d0
+		andi.b	#(mask2ndChkShield|mask2ndInvinc),d0
 		bne.s	.noInstaShield					; if yes, branch
-; By this point, we're focusing purely on the Insta-Shield
-		cmpi.b	#1,obDoubleJumpFlag(a0)			; is the insta-shield active?
-		bne.s	.noInstaShield					; if not, branch
+
+	; By this point, we're focusing purely on the Insta-Shield
+		btst	#7,obDoubleJumpProp(a0)			; is the insta-shield active?
+		beq.s	.noInstaShield					; if not, branch
+
 		move.b	obStatus2nd(a0),d0				; store current invincibility status
 		move.w	d0,-(sp)						; store status to the stack
 		bset	#sta2ndInvinc,obStatus2nd(a0)	; Set invincibility
@@ -40,6 +42,7 @@ ReactToItem:
 
 	.noInstaShield:
 	endif
+
 		move.w	obX(a0),d2						; load Sonic's x-axis position
 		move.w	obY(a0),d3						; load Sonic's y-axis position
 		subq.w	#8,d2							; d2 = x pos of Sonic's left edge
@@ -397,8 +400,8 @@ React_Hurt:
 	.noelemental:
 		btst	#sta2ndShield,obStatus2nd(a0)	; does Sonic have a Blue Shield?
 		bne.s	.chkhurt						; if yes, branch to hurt Sonic
-		cmpi.b	#1,obDoubleJumpFlag(a0)			; is instashield active?
-		bne.s	.chkhurt						; if not, branch to hurt Sonic
+		btst	#7,obDoubleJumpProp(a0)			; is instashield active?
+		beq.s	.chkhurt						; if not, branch to hurt Sonic
 
 ; Elementals and Instashield reflect
 	.checkreflect:
@@ -478,9 +481,9 @@ HurtSonic:
 		move.w	obY(a0),obY(a1)
 
 	.hasshield:
-		bclr	#sta2ndShield,obStatus2nd(a0)		; remove shield
-		move.b	#4,obRoutine(a0)			; run hurt routine
-		jsr	(Sonic_ResetOnFloor).l
+		bclr	#sta2ndShield,obStatus2nd(a0)	; remove shield
+		move.b	#4,obRoutine(a0)				; run hurt routine
+		jsr		(Sonic_ResetOnFloor_CancelAbility).l
 		bset	#staAir,obStatus(a0)
 		move.l	#$FE00FC00,obVelX(a0)			; bounce player away (obVelX = -$200, obVelY = -$400)
 		btst	#staWater,obStatus(a0)			; is Sonic underwater?
@@ -556,7 +559,7 @@ KillSonic:
 
 		bclr	#sta2ndInvinc,obStatus2nd(a0)	; remove invincibility
 		move.b	#6,obRoutine(a0)				; run death routine
-		jsr		(Sonic_ResetOnFloor).l
+		jsr		(Sonic_ResetOnFloor_CancelAbility).l
 		bset	#staAir,obStatus(a0)
 		move.w	#-$700,obVelY(a0)				; move Sonic up
 		clr.w	obVelX(a0)

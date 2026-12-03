@@ -62,16 +62,26 @@ Sonic_NoSuper:
 ; at this point, we must have a Blue shield. Fall through to do nothing.
 
 Sonic_SetDoubleJumpFlag:
-		addq.b	#1,obDoubleJumpFlag(a0)			; Set flag. If Drop Dash is enabled, we can check for that.
+	if DropDashEnabled
+		move.b	#2,obDoubleJumpFlag(a0)			; Set flag. If Drop Dash is enabled, we can check for that.
+	else
+		move.b	#1,obDoubleJumpFlag(a0)			; Set flag noting ability use.
+	endif
 
 Sonic_ShieldDoNothing:
 		rts
 ; ===========================================================================
 	if InstashieldEnabled
 Sonic_InstaShieldAttack:
-		addq.b	#1,(v_shieldobj+obAnim).w				; Set animation to aniID_InstaActive
-		bclr	#7,(v_shieldobj+obAnim).w
-		move.b	#1,obDoubleJumpFlag(a0)					; Set to 1. Will be set to 2 when finished.
+		move.b	#aniID_InstaActive,(v_shieldobj+obAnim).w
+		bset	#7,obDoubleJumpProp(a0)			; set InstaShield flag
+
+	if DropDashEnabled
+		move.b	#2,obDoubleJumpFlag(a0)			; Set flag. If Drop Dash is enabled, we can check for that.
+	else
+		move.b	#1,obDoubleJumpFlag(a0)			; Set flag noting ability use.
+	endif
+
 		move.w	#sfx_InstaAtk,d0
 		jmp		(QueueSound2).w
 
@@ -103,7 +113,7 @@ Sonic_FlameShieldAttack:
 
 Sonic_BubbleShieldAttack:
 		move.b  #aniID_BubbleBounce,(v_shieldobj+obAnim).w
-		move.b	#1,obDoubleJumpFlag(a0)
+		move.b	#$FE,obDoubleJumpFlag(a0)				; set bubble rebound pending
 		clr.w	obVelX(a0)
 		clr.w	obInertia(a0)
 		move.w	#$800,obVelY(a0)						; send Sonic straight down, to bounce himself up

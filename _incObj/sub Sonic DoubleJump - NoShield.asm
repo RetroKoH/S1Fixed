@@ -28,7 +28,7 @@ Sonic_SetDoubleJumpFlag:
 Sonic_NoSuper:
 		endif
 
-			addq.b	#1,obDoubleJumpFlag(a0)			; Set flag so we can check for Drop Dash.
+			move.b	#2,obDoubleJumpFlag(a0)			; Set flag so we can check for Drop Dash.
 ; ---------------------------------------------------------------------------
 
 ; -- If Drop Dash is disabled -----------------------------------------------
