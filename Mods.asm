@@ -253,6 +253,11 @@ QuickRestart: = 1
 	SkipLevelArtLoad: = 1*QuickRestart		; if set, level art won't be reloaded on death (Not recommended if art changes mid-level)
 ; Perhaps rearrange PLCs so that Cue 1 loads art that'd overwrite EoL stuff (Signpost, Giant Ring, Hidden Points)
 
+; Name: Improved Squash Logic
+; Credit: Selbi
+; Function: If enabled, adds a small extension to the squash-kill logic to make it more fair to the player.
+ImprovedSquash: = 1
+
 ; ----- FLAIR MODS ---------------------------------------------------------------
 
 ; Name: Fade-In SEGA Screen
@@ -431,7 +436,7 @@ ChunksInROM: = 1						; if set to 1, frees RAM ($B000-$C7FF)
 ; Name: Water Surface Sprite Mod
 ; Credit: RetroKoH
 ; If enabled, LZ uses Water Surface sprites from Sonic 2's Aquatic Ruins Zone (albeit recolored to match LZ)
-AltWaterSurface: = 1
+AltWaterSurface: = 0
 ; Note that this mod is moot if the mod below is enabled
 
 ; Name: S3K Underwater Palette Handling
