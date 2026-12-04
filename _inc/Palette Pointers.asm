@@ -11,7 +11,7 @@ PalPointers:
 
 ; palette address, RAM address, colours
 
-	if FadeInSEGA = 0
+	if ~~FadeInSEGA
 ptr_Pal_SegaBG:		palp	0,Pal_SegaBG		; 0 - Sega logo palette
 	endif
 
@@ -44,7 +44,7 @@ ptr_Pal_LevSelIcon:	palp	2,Pal_LevSelIcons	; $14 (20) - S2 Level Select Icons
 	endif
 			even
 
-	if FadeInSEGA = 0
+	if ~~FadeInSEGA
 palid_SegaBG:		equ	(ptr_Pal_SegaBG-PalPointers)/8
 	endif
 

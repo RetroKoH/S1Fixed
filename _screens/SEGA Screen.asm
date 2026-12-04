@@ -36,7 +36,7 @@ GM_Sega:
 
 .loadpal:
 	; RetroKoH Fade In SEGA background
-	if FadeInSEGA=1
+	if FadeInSEGA
 		lea		(v_palette_fading).l,a3
 		moveq	#$3F,d7
 
