@@ -71,9 +71,13 @@ id_Credits:		equ ptr_GM_Credits-GameModeArray	; $1C
 	if NewLevelSelect
 id_MenuScreen:	equ ptr_GM_MenuScreen-GameModeArray	; $20
 	endif
+	
+	if SMSResults
+id_Results:		equ  ptr_GM_Results-GameModeArray	; $20/24
+	endif
 
 	if SaveProgressMod
-id_SRAMError:	equ ptr_GM_SRAMError-GameModeArray	; ($20/$24)
+id_SRAMError:	equ ptr_GM_SRAMError-GameModeArray	; $20/24/28
 	endif
 
 ; Levels

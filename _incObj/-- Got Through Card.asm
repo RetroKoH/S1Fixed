@@ -271,12 +271,15 @@ Got_Bonus:	; Routine 6
 		move.w	#sfx_Cash,d0
 		jsr		(QueueSound2).w				; play "ker-ching" sound
 		addq.b	#2,obRoutine(a0)			; goto Has_Wait next, and then Has_NextLevel
+
+	if ~~SMSResults
 		cmpi.w	#(id_SBZ<<8)+1,(v_zone).w	; is current level SBZ2?
 		bne.s	.not_sbz2					; if not, branch
 		addq.b	#4,obRoutine(a0)			; if yes, goto Has_Wait next, and then Has_MoveBack for SBZ2
 
 	.not_sbz2:
 		move.b	#180,obTimeFrame(a0)		; set time delay to 3 seconds
+	endif
 
 	.exit:
 		rts	

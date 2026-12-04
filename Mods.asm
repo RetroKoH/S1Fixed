@@ -336,6 +336,11 @@ AmbienceMode: = 0
 ; Function: Displays slots for the missing emeralds in the SS Results Screen
 SSResultsSlots: = 0
 
+; Name: S1 8-bit Results Screen
+; Credit: RetroKoH
+; Function: Displays a dedicated Results screen at the end of a level (Sonic 1: 8-bit)
+SMSResults: = 1
+
 ; ----- SPECIAL STAGES -----------------------------------------------------------
 
 ; Name: Dynamic Special Stage Walls

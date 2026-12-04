@@ -461,9 +461,13 @@ ptr_GM_Credits:		dc.l	GM_Credits		; Credits ($1C)
 	if NewLevelSelect
 ptr_GM_MenuScreen:	dc.l	GM_MenuScreen	; NEW Sonic 2 style Level Select ($20)
 	endif
+	
+	if SMSResults
+ptr_GM_Results:		dc.l	GM_Results		; NEW S1 8-bit style Results Screen ($20/$24)
+	endif
 
 	if SaveProgressMod
-ptr_GM_SRAMError:	dc.l	GM_SRAMError	; SRAM Error Screen ($20/$24)
+ptr_GM_SRAMError:	dc.l	GM_SRAMError	; SRAM Error Screen ($20/$24/$28)
 	endif
 ; ===========================================================================
 
@@ -1679,7 +1683,7 @@ __LABEL__:	binclude	path
 __LABEL___end:
 	endm
 
-	if FadeInSEGA=0
+	if ~~FadeInSEGA
 Pal_SegaBG:		bincludePalette	"palette/Sega Background.bin"
 	endif
 
@@ -1775,6 +1779,10 @@ WaitForVBla:
 
 		include "_screens/SEGA Screen.asm"
 		include "_screens/Title Screen.asm"
+	
+	if SMSResults
+		include "_screens/Results Screen.asm"
+	endif
 
 	if ~~AmbienceMode
 ; ---------------------------------------------------------------------------
