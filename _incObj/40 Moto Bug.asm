@@ -54,6 +54,39 @@ Moto_ChkFloor:
 Moto_Move:
 		lea		Ani_Moto(pc),a1
 		jsr		(AnimateSprite).w			; call this first so we can end the routine faster
+
+	if MotobugBehaviorMod
+		tst.b	obMoto_SpeedUpFlag(a0)		; is Motobug charging ahead?
+		bne.s	.moveAhead					; if yes, branch ahead
+	; Y-check
+		move.w	(v_player+obY).w,d0
+		sub.w	obY(a0),d0
+		bpl.s	.isabove
+		neg.w	d0
+
+	.isabove:
+		cmpi.w	#32,d0						; is Buzz Bomber within	32 ($20) pixels of Sonic?
+		bhs.s	.moveAhead					; if not, branch
+
+	; X-check
+		move.w	(v_player+obX).w,d0
+		sub.w	obX(a0),d0
+		bpl.s	.isleft
+		neg.w	d0
+
+	.isleft:
+		cmpi.w	#100,d0						; is Buzz Bomber within	100 ($64) pixels of Sonic?
+		bhs.s	.moveAhead
+
+		st.b	obMoto_SpeedUpFlag(a0)		; set charging flag
+		move.w	#-$200,obVelX(a0)			; move faster left
+		btst	#staFlipX,obStatus(a0)
+		beq.s	.moveAhead					; branch if facing left
+		neg.w	obVelX(a0)					; moves right
+
+	.moveAhead:
+	endif
+
 		bsr.w	SpeedToPos_XOnly
 		jsr		(ObjFloorDist).l			; d1 = distance to floor
 		cmpi.w	#-8,d1
@@ -92,6 +125,17 @@ Moto_Wait:
 		subq.w	#1,obMoto_TurnTime(a0)		; decrement wait timer
 		bpl.w	RememberState				; branch if time remains
 		obj_addr	#Moto_Move
+
+	if MotobugBehaviorMod
+		tst.b	obMoto_SpeedUpFlag(a0)		; was Motobug charging ahead?
+		beq.s	.notCharging				; if no, branch ahead
+
+		clr.b	obMoto_SpeedUpFlag(a0)		; clear charging flag
+		asr.w	#1,obVelX(a0)				; halve signed movement speed
+
+	.notCharging:
+	endif
+
 		bchg	#staFlipX,obRender(a0)
 		bchg	#staFlipX,obStatus(a0)		; change direction
 		neg.w	obVelX(a0)					; reverse movement direction
