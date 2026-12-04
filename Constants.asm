@@ -633,6 +633,9 @@ ArtTile_SS_Results_Emeralds:	equ $140
 ArtTile_Sonic_Team_Font:		equ $0A6
 ArtTile_Credits_Font:			equ $58C				; ✓
 
+; Special Stage Blocks and Items
+Special_BlockSize:				equ 24	; full width/height of each block/item in the special stage
+
 ; Special Stage Block IDs (Used in _incObj/09 Sonic in Special Stage.asm -- Obj09_ChkItems:)
 	phase $01
 
