@@ -9,18 +9,23 @@
 ; Clone Driver V2 by Clownacy; MegaPCM2 by Vladikcomper
 ; Sound Driver implementation by TheBlad768
 ; Additional Credits listed in README.md
+; ---------------------------------------------------------------------------
+; NOTE:
+; Set your editor's tab width to 4 characters wide for viewing this file.
+; s1disasm uses a tab width of 8 characters wide. I chose 4.
 ;
 ; ===========================================================================
 
-	cpu 68000
-	
 MSUMode	= 0	; if 1, enable MSU
 
-ZoneCount	  = 6	; discrete zones are: GHZ, MZ, SYZ, LZ, SLZ, and SBZ
 zeroOffsetOptimization = 1	; if 1, makes a handful of zero-offset instructions smaller
+
+ZoneCount	  = 6	; discrete zones are: GHZ, MZ, SYZ, LZ, SLZ, and SBZ
+;	| Used for the "zonewarning" macro. Do not change, unless more zones get added.
 
 	include "Mods.asm"				; S1Fixed Mod Variables (Sorted by Context)
 
+	cpu 68000
 	include "MacroSetup.asm"
 	include	"Constants.asm"
 	include	"Variables.asm"

@@ -29,21 +29,21 @@ Edge_Main:	; Routine 0
 Edge_Solid:	; Routine 2
 		moveq	#19,d1						; width; save 4 cycles -- Filter
 		moveq	#40,d2						; height; save 4 cycles -- Filter
-		bsr.s	Edge_SolidWall
+		bsr.s	EdgeWall_SolidWall
 
 Edge_Display:	; Routine 4
 		offscreen.w	DeleteObject			; ProjectFM S3K Object Manager
 		bra.w	DisplaySprite				; Clownacy DisplaySprite Fix
 ; ===========================================================================
 
-Edge_SolidWall:
-		bsr.w	Edge_ChkCollision
+EdgeWall_SolidWall:
+		bsr.w	EdgeWall_ChkCollision
 		beq.s	.no_collision				; branch if no collision
 		bmi.w	.topbottom					; branch if top/bottom collision
 
-	if WallJumpEnabled	; Mercury Wall Jump
+	if WallJumpEnabled
 		moveq	#0,d1
-	endif	; Wall Jump end	
+	endif	; WallJumpEnabled end
 
 		tst.w	d0							; where is Sonic?
 		beq.w	.center						; if inside the object, branch
@@ -51,9 +51,9 @@ Edge_SolidWall:
 		tst.w	obVelX(a1)					; is Sonic moving left?
 		bmi.s	.center						; if yes, branch
 
-	if WallJumpEnabled	; Mercury Wall Jump
+	if WallJumpEnabled
 		move.b	#btnR,d1
-	endif	; Wall Jump end	
+	endif	; WallJumpEnabled end	
 
 		bra.s	.left
 ; ===========================================================================
@@ -62,9 +62,9 @@ Edge_SolidWall:
 		tst.w	obVelX(a1)					; is Sonic moving right?
 		bpl.s	.center						; if yes, branch
 
-	if WallJumpEnabled	; Mercury Wall Jump
+	if WallJumpEnabled
 		move.b	#btnL,d1
-	endif	; Wall Jump end	
+	endif	; WallJumpEnabled end
 
 	.left:
 		sub.w	d0,obX(a1)
@@ -84,7 +84,7 @@ Edge_SolidWall:
 		beq.s	.exit						; if not, branch
 		; Removed line -- Mercury Walking In Air Fix
 
-	if WallJumpEnabled	; Mercury Wall Jump
+	if WallJumpEnabled
 		bra.s	.air_PushClear
 
 	.air:
@@ -94,12 +94,10 @@ Edge_SolidWall:
 		movea.l	(sp)+,a0
 
 	.air_PushClear:
-
-	else
+	else	; WallJumpEnabled else
 
 	.air:
-
-	endif	; Wall Jump end
+	endif	; WallJumpEnabled end
 
 		bclr	#staSonicPush,obStatus(a0)	; clear pushing flag
 		bclr	#staPush,obStatus(a1)		; clear Sonic's pushing flag
@@ -118,14 +116,14 @@ Edge_SolidWall:
 
 	.exit2:
 		rts	
-; End of function Edge_SolidWall
+; End of function EdgeWall_SolidWall
 ; ===========================================================================
 
 ; ---------------------------------------------------------------------------
 ; Subroutine to check for collision with EdgeWall
 ; ---------------------------------------------------------------------------
 
-Edge_ChkCollision:
+EdgeWall_ChkCollision:
 		lea		(v_player).w,a1
 		move.w	obX(a1),d0
 		sub.w	obX(a0),d0					; d0: positive if Sonic is right; negative if Sonic is left
@@ -201,5 +199,5 @@ Edge_ChkCollision:
 	.ignore:
 		moveq	#0,d4						; register no collision
 		rts	
-; End of function Edge_ChkCollision
+; End of function EdgeWall_ChkCollision
 ; ===========================================================================
