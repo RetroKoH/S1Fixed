@@ -282,23 +282,28 @@ Solid_Debug:
 ; ===========================================================================
 
 Solid_TopBottom:
-		tst.w	d3		; is Sonic below the object?
-		bmi.s	Solid_Below	; if yes, branch
-		cmpi.w	#$10,d3		; has Sonic landed on the object?
-		blo.s	Solid_Landed	; if yes, branch
+		tst.w	d3						; is Sonic below the object?
+		bmi.s	Solid_Below				; if yes, branch
+		cmpi.w	#$10,d3					; has Sonic landed on the object?
+		blo.s	Solid_Landed			; if yes, branch
 		bra.s	Solid_Ignore
 ; ===========================================================================
 
 Solid_Below:
-		tst.w	obVelY(a1)		; is Sonic moving vertically?
-		beq.s	Solid_Squash	; if not, branch
-		bpl.s	Solid_TopBtmAir	; if moving downwards, branch
-		tst.w	d3				; is Sonic above the object?
-		bpl.s	Solid_TopBtmAir	; if yes, branch
-		sub.w	d3,obY(a1)		; correct Sonic's position
-		clr.w	obVelY(a1)		; stop Sonic moving
+		tst.w	obVelY(a1)				; is Sonic moving vertically?
+		beq.s	Solid_Squash			; if not, branch
+		bpl.s	Solid_TopBtmAir			; if moving downwards, branch
+		tst.w	d3						; is Sonic above the object?
+		bpl.s	Solid_TopBtmAir			; if yes, branch
+		sub.w	d3,obY(a1)				; correct Sonic's position
+		clr.w	obVelY(a1)				; stop Sonic moving
 
 Solid_TopBtmAir:
+	if ImprovedSquash
+		clr.b	(v_squashbuffer).w		; no squash check was needed this frame, reset squash distance buffer
+
+Solid_TopBtmAir_2:
+	endif
 		moveq	#-1,d4
 		rts	
 ; ===========================================================================
@@ -306,6 +311,24 @@ Solid_TopBtmAir:
 Solid_Squash:
 		btst	#staAir,obStatus(a1)	; is Sonic in the air?
 		bne.s	Solid_TopBtmAir			; if yes, branch
+
+	if ImprovedSquash
+		; Sonic is supposed to get squashed now, here is where we will add the leeway check
+		cmpi.b	#-8,d3					; is squash distance greater than a tile (8px)?
+		blt.s	.kill					; if yes, kill Sonic anyway
+		tst.b	(v_squashbuffer).w		; is this the first frame Sonic would have been squashed?
+		beq.s	.buffer					; if yes, survive this frame and remember squash distance
+		cmp.b	(v_squashbuffer).w,d3	; is new squash distance bigger than the stored one?
+		blt.s	.kill					; if yes, do squash kill (object moved closer)
+.buffer:
+		move.b	d3,(v_squashbuffer).w	; remember squash distance for next frame
+		bra.s	Solid_TopBtmAir_2		; survive squash this frame
+; ===========================================================================
+
+.kill:
+		clr.b	(v_squashbuffer).w		; reset squash distance buffer
+	endif
+
 		move.l	a0,-(sp)
 		movea.l	a0,a2					; a2 is the object crushing Sonic
 		movea.l	a1,a0					; a0 now points to Sonic

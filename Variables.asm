@@ -336,7 +336,8 @@ v_bossstatus:			ds.b	1		; status of boss and prison capsule (01 = boss defeated;
 v_trackpos:				ds.w	1		; position tracking reference number
 v_trackbyte = 			v_trackpos+1	; low byte for position tracking
 f_lockscreen:			ds.b	1		; flag set to lock screen during bosses
-					ds.b	$D		; unused (13 bytes)
+					ds.b	$C		; unused (12 bytes)
+v_squashbuffer:		ds.b	1			; (ImprovedSquash) buffer Sonic's squash distance for one frame to prevent cheap deaths
 
 Anim_Counters:
 v_lani0_frame:			ds.b	1		; level graphics animation 0 - current frame
