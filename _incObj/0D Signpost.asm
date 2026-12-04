@@ -247,8 +247,11 @@ Sign_Exit:	; Routine 8 -- ; Moved this rts label to optimize some branches.
 ; ===========================================================================
 
 Sign_GotThrough:
-		addq.b	#2,obRoutine(a0)
-		bra.s	GotThroughAct		; Added a short branch so I could include the table below
+		clr.b	(f_timecount).w					; stop time counter
+		move.b	#id_Results,(v_gamemode).w
+		rts
+	;	addq.b	#2,obRoutine(a0)
+	;	bra.s	GotThroughAct		; Added a short branch so I could include the table below
 ; ===========================================================================
 
 GotThrough_UncList:
@@ -285,6 +288,9 @@ GotThroughAct:
 		move.w	(v_limitright).w,(v_limitleft).w
 		bclr	#sta2ndInvinc,(v_player+obStatus2nd).w	; disable invincibility
 		clr.b	(f_timecount).w							; stop time counter
+
+; Used for the SMSResults toggle
+GotThroughAct_SMS:
 		_move.l	#GotThroughCard,(v_endcard+obAddr).w	; load "Sonic Has Passed" title card
 
 	; TheBlad768/AURORA☆FIELDS/RetroKoH Title Card Optimization
@@ -304,9 +310,6 @@ GotThroughAct:
 		moveq	#0,d1
 		move.b	(v_timesec).w,d1
 		add.w	d1,d0									; add up your time in total seconds
-
-; Optimizing this is certainly possible, but it carries a significant enough margin of error
-; that it's not a change worth making, if you care about accuracy with bonuses
 		divu.w	#15,d0									; divide total seconds by 15
 
 		moveq	#$14,d1
