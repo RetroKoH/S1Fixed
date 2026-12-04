@@ -7,16 +7,23 @@
 ; Mods by RetroKoH, DeltaW, Hitaxas, Redhotsonic, and Mercury
 ; Additional Changes by RobiWanKenobi, Malachi, TomatoWave_0, et al.
 ; Additional Credits listed in README.md
+; ---------------------------------------------------------------------------
+; NOTE:
+; Set your editor's tab width to 4 characters wide for viewing this file.
+; s1disasm uses a tab width of 8 characters wide. I chose 4.
 ;
 ; ===========================================================================
 
-	cpu 68000
+
+
+zeroOffsetOptimization = 1	; if 1, makes a handful of zero-offset instructions smaller
 
 ZoneCount	  = 6	; discrete zones are: GHZ, MZ, SYZ, LZ, SLZ, and SBZ
-zeroOffsetOptimization = 1	; if 1, makes a handful of zero-offset instructions smaller
+;	| Used for the "zonewarning" macro. Do not change, unless more zones get added.
 
 	include "Mods.asm"					; S1Fixed Mod Variables (Sorted by Context)
 
+	cpu 68000
 	include "MacroSetup.asm"
 	include	"Constants.asm"
 	include "s1.sounddriver.ram.asm"	; Stock Driver Variables
