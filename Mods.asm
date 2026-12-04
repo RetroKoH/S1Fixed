@@ -153,6 +153,11 @@ GHZBossDelay: = 0						; if set to 1, the boss can't be hit until he lowers the 
 ; Function: Limits the rising speed of blocks in LZ so that Sonic can jump off them more comfortably.
 LimitLZBlockRisingSpeed: = 0			; if set to 1, LZ Rising platforms are speed-capped
 
+; Name: Motobug Behaviour Mod
+; Credit: RetroKoH
+; Function: Gives Motobug the charging behavior of the Snail from the Sonic 2 Prototype
+MotobugBehaviorMod: = 0
+
 ; Name: Chopper Animation Tweak
 ; Credit: RetroKoH
 ; Function: Makes Chopper flip over the bridge when jumping in the air, making the leap a little more realistic.
@@ -256,7 +261,7 @@ QuickRestart: = 1
 ; Name: Improved Squash Logic
 ; Credit: Selbi
 ; Function: If enabled, adds a small extension to the squash-kill logic to make it more fair to the player.
-ImprovedSquash: = 1
+ImprovedSquash: = 0
 
 ; ----- FLAIR MODS ---------------------------------------------------------------
 
@@ -404,7 +409,7 @@ ProtoZoneNames: = 0
 ; Function: Restores the victory leap Sonic performs at the end of a level.
 ProtoVictoryLeap: = 0
 ; Unlike the actual prototype, this triggers as soon as Sonic hits a Signpost.
-; NOTE: Need to fix Drop Dash bug
+; To-Do: Need to fix Drop Dash bug
 
 ; ----- UNDER-THE-HOOD -----------------------------------------------------------
 
