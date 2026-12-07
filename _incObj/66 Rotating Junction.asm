@@ -63,7 +63,7 @@ Jun_Action:	; Routine 2
 		moveq	#48,d2						; height (jumping); save 4 cycles - Filter
 		moveq	#49,d3						; height (walking); save 4 cycles - Filter
 		move.w	obX(a0),d4					; axis position
-		bsr.w	SolidObject
+		jsr		(SolidObject).l
 		btst	#staSonicPush,obStatus(a0)	; is Sonic pushing against the disc?
 		beq.w	Jun_Display					; if not, branch
 

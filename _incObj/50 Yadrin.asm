@@ -99,7 +99,7 @@ Yad_ChkWall:
 
 	.moving_left:
 		not.w	d3							; flip width
-		bsr.w	ObjHitWallLeft
+		jsr		(ObjHitWallLeft).l
 		tst.w	d1							; has yadrin hit wall to the left?
 		bmi.s	.collision					; if yes, branch
 
