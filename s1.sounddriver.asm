@@ -126,6 +126,7 @@ ptr_mus11:	dc.l Music11
 ptr_mus12:	dc.l Music12
 ptr_mus13:	dc.l Music13
 ptr_mus14:	dc.l Music14
+ptr_mus15:	dc.l Music15
 ptr_musend
 ; ---------------------------------------------------------------------------
 ; Priority of sound. New music or SFX must have a priority higher than or equal
@@ -2816,6 +2817,8 @@ Music12:	include	"sound/music/Mus12 - Drowning.asm"
 Music13:	include	"sound/music/Mus13 - Get Emerald.asm"
 		even
 Music14:	include	"sound/music/Mus14 - Options.asm"
+		even
+Music15:	include "sound/music/Mus15 - Super Sonic.asm"
 		even
 
 ; ---------------------------------------------------------------------------

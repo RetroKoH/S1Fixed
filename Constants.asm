@@ -429,6 +429,7 @@ bgm_Credits:	equ ((ptr_mus11-MusicIndex)/4)+bgm__First
 bgm_Drowning:	equ ((ptr_mus12-MusicIndex)/4)+bgm__First
 bgm_Emerald:	equ ((ptr_mus13-MusicIndex)/4)+bgm__First
 bgm_Options:	equ ((ptr_mus14-MusicIndex)/4)+bgm__First
+bgm_Super:		equ ((ptr_mus15-MusicIndex)/4)+bgm__First
 bgm__Last:		equ ((ptr_musend-MusicIndex-4)/4)+bgm__First
 
 ; Remaining BGM Slots Unused

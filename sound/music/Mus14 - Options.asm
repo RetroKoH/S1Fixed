@@ -1,93 +1,93 @@
-Options_Header:
+Mus14_Options_Header:
 	smpsHeaderStartSong 2, 1
-	smpsHeaderVoice     Options_Voices
+	smpsHeaderVoice     Mus14_Options_Voices
 	smpsHeaderChan      $06, $03
 	smpsHeaderTempo     $01, $87
 
-	smpsHeaderDAC       Options_DAC
-	smpsHeaderFM        Options_FM1,	$F4, $05
-	smpsHeaderFM        Options_FM2,	$00, $07
-	smpsHeaderFM        Options_FM3,	$E8, $0E
-	smpsHeaderFM        Options_FM4,	$00, $13
-	smpsHeaderFM        Options_FM5,	$00, $07
-	smpsHeaderPSG       Options_PSG1,	$E8, $06, $00, fTone_03
-	smpsHeaderPSG       Options_PSG2,	$DC, $05, $00, fTone_07
-	smpsHeaderPSG       Options_PSG3,	$DC, $06, $00, fTone_07
+	smpsHeaderDAC       Mus14_Options_DAC
+	smpsHeaderFM        Mus14_Options_FM1,	$F4, $05
+	smpsHeaderFM        Mus14_Options_FM2,	$00, $07
+	smpsHeaderFM        Mus14_Options_FM3,	$E8, $0E
+	smpsHeaderFM        Mus14_Options_FM4,	$00, $13
+	smpsHeaderFM        Mus14_Options_FM5,	$00, $07
+	smpsHeaderPSG       Mus14_Options_PSG1,	$E8, $06, $00, fTone_03
+	smpsHeaderPSG       Mus14_Options_PSG2,	$DC, $05, $00, fTone_07
+	smpsHeaderPSG       Mus14_Options_PSG3,	$DC, $06, $00, fTone_07
 
 ; FM4 Data
-Options_FM4:
+Mus14_Options_FM4:
 	smpsSetvoice        $03
 	smpsPan             panRight, $00
 	smpsNoteFill        $05
 
-Options_Loop00:
+Mus14_Options_Loop00:
 	dc.b	nC5, $06, nB4, nA4, nG4
-	smpsLoop            $00, $04, Options_Loop00
+	smpsLoop            $00, $04, Mus14_Options_Loop00
 	dc.b	nC5, nBb4, nAb4, nG4, nC5, nBb4, nAb4, nG4, nD5, nC5, nBb4, nAb4
 	dc.b	nD5, nC5, nBb4, nAb4
-	smpsJump            Options_Loop00
+	smpsJump            Mus14_Options_Loop00
 
 ; FM3 Data
-Options_FM3:
+Mus14_Options_FM3:
 	smpsSetvoice        $04
 
-Options_Jump01:
+Mus14_Options_Jump01:
 	dc.b	nRst, $0C, nC4, $06, nE4, nG4, $0C, nC4, $06, nE4, nG4, $18
 	dc.b	smpsNoAttack, $18, nRst, $0C, nAb3, $06, nC4, nEb4, $18, nRst, $0C, nBb3
 	dc.b	$06, nD4, nF4, $18
-	smpsJump            Options_Jump01
+	smpsJump            Mus14_Options_Jump01
 
 ; FM5 Data
-Options_FM5:
+Mus14_Options_FM5:
 	smpsSetvoice        $01
 	smpsPan             panRight, $00
 	smpsModSet          $02, $01, $02, $04
 	dc.b	nRst, $02
-	smpsJump            Options_Jump00
+	smpsJump            Mus14_Options_Jump00
 
 ; FM2 Data
-Options_FM2:
+Mus14_Options_FM2:
 	smpsSetvoice        $01
 	smpsPan             panLeft, $00
 	smpsModSet          $12, $01, $02, $04
 
-Options_Jump00:
+Mus14_Options_Jump00:
 	dc.b	nRst, $0C, nC5, $03, nRst, nC5, nRst, nC5, $0C, nD5, $03, nRst
 	dc.b	nF5, $0C, nRst, $06, nE5, nRst, nD5, nRst, nC5, nRst, nEb5, $0C
 	dc.b	nF5, $06, nC5, $06, smpsNoAttack, $18, smpsNoAttack, $18, smpsNoAttack, $18
-	smpsJump            Options_Jump00
+	smpsJump            Mus14_Options_Jump00
 
 ; FM1 Data
-Options_FM1:
+Mus14_Options_FM1:
 	smpsSetvoice        $02
 	dc.b	nC3, $06, nRst, $12, nC3, $06, nRst, $12, nC3, $06, nRst, $12
 	dc.b	nC3, $06, nRst, nG2, $0C, nAb2, $06, nRst, $12, nAb2, $06, nRst
 	dc.b	nF2, $0C, nBb2, $06, nRst, $12, nBb2, $06, nRst, nG2, $0C
-	smpsJump            Options_FM1
+	smpsJump            Mus14_Options_FM1
 
 ; PSG2 Data
-Options_PSG2:
+Mus14_Options_PSG2:
 	dc.b	nRst, $02
-	smpsJump            Options_Jump00
+	smpsJump            Mus14_Options_Jump00
 
 ; PSG3 Data
-Options_PSG3:
+Mus14_Options_PSG3:
 	smpsAlterNote       $01
 	dc.b	nRst, $03
-	smpsJump            Options_Jump00
+	smpsJump            Mus14_Options_Jump00
 
 ; PSG1 Data
-Options_PSG1:
+Mus14_Options_PSG1:
 	smpsAlterNote       $01
-	smpsJump            Options_Jump01
+	smpsJump            Mus14_Options_Jump01
 
 ; DAC Data
-Options_DAC:
+Mus14_Options_DAC:
 	dc.b	dSnare, $0C, $04, $04, $04, $0C, $04, $04, $04, $0C, $04, $04
 	dc.b	$04, dMidTimpani, $06, dVLowTimpani, dMidTimpani, dVLowTimpani
-	smpsJump            Options_DAC
+	smpsJump            Mus14_Options_DAC
 
-Options_Voices:
+Mus14_Options_Voices:
 ;	Voice $00
 ;	$35
 ;	$3F, $31, $58, $51, 	$1F, $9E, $1F, $9E, 	$0F, $11, $0E, $12

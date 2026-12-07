@@ -55,7 +55,7 @@ WallJumpEnabled: = 0					; if set to 1, the wall jump is enabled
 ; Name: 7th Emerald and Super Sonic (Incomplete: Minor Bugfixes)
 ; Credit: RetroKoH (Palette Credit: Clownacy)
 ; Function: Adds 7th Special Stage, 7th Emerald and Super Sonic Form
-SuperMod: = 0
+SuperMod: = 1
 	SevenEmeralds: = SuperMod*1			; if set to 1, a seventh emerald (and special stage) is available. Otherwise, Super Sonic is unlocked w/ 6 emeralds
 	SuperMusic: = SuperMod*0			; if set to 1, Super Sonic will use the Sonic 2 Super music
 	MultiButtonTransform: = SuperMod*0	; if set to 1, users must tap separate jump buttons to trigger transformation (but this means you can trigger if shielded)
