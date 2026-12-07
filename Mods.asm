@@ -56,14 +56,13 @@ WallJumpEnabled: = 0					; if set to 1, the wall jump is enabled
 ; Credit: RetroKoH (Palette Credit: Clownacy)
 ; Function: Adds 7th Special Stage, 7th Emerald and Super Sonic Form
 SuperMod: = 0
-; Add sub-toggles for the following:
-	; 7th emerald
-	; separate button transformation
-	; manual reversion
-	; jump dash ability
+	SevenEmeralds: = SuperMod*1			; if set to 1, a seventh emerald (and special stage) is available. Otherwise, Super Sonic is unlocked w/ 6 emeralds
+	SuperMusic: = SuperMod*0			; if set to 1, Super Sonic will use the Sonic 2 Super music
+	MultiButtonTransform: = SuperMod*0	; if set to 1, users must tap separate jump buttons to trigger transformation (but this means you can trigger if shielded)
+	SuperReversion: = SuperMod*1		; if set to 1, users can revert to normal by double jumping
+	SuperJumpDash: = SuperMod*0			; if set to 1, Super Sonic can perform the Hyper jump dash ability (SuperReversion is disabled unless MultiButton is on)
 ; NOTE: Super Sonic breaks some objects and foreground elements, visually, due to the changes to blues in Pal Line 0.
-; Adjustments will not be made in S1Fixed, as it's far too cumbersome to make a toggleable mod.
-; I might make a separate branch for this in the future.
+; Adjustments will not be made in S1Fixed, as it's far too cumbersome to make a toggleable mod. I might make a separate branch for this in the future.
 
 ; ----- GAMEPLAY TWEAKS ----------------------------------------------------------
 
