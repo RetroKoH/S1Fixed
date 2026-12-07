@@ -162,7 +162,7 @@ End_SlowFade:
 		moveq	#palid_Ending,d0
 		bsr.w	PalLoad_Fade					; load ending palette
 
-	if SuperMod
+	if SevenEmeralds
 		bsr.w	PalLoad_EndFlowers
 	endif
 

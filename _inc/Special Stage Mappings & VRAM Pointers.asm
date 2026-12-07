@@ -71,7 +71,7 @@ specialStageData: macro frame,mappings,palette,vram
 		specialStageData	0, Map_SS_Chaos5, 0, ArtTile_SS_Emerald
 		specialStageData	0, Map_SS_Chaos6, 0, ArtTile_SS_Emerald
 
-	if SuperMod
+	if SevenEmeralds
 		specialStageData	0, Map_SS_Chaos7, 0, ArtTile_SS_Emerald
 	endif
 

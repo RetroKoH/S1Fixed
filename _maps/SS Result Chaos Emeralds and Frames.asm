@@ -10,7 +10,7 @@ Map_SSRC:	mappingsTable
 	mappingsTableEntry.w	SSRC_3
 	mappingsTableEntry.w	SSRC_4
 	mappingsTableEntry.w	SSRC_5
-	if SuperMod
+	if SevenEmeralds
 	mappingsTableEntry.w	SSRC_6
 	endif
 
@@ -21,7 +21,7 @@ Map_SSRC:	mappingsTable
 	mappingsTableEntry.w	SSRC_Empty4
 	mappingsTableEntry.w	SSRC_Empty5
 	mappingsTableEntry.w	SSRC_Empty6
-	if SuperMod
+	if SevenEmeralds
 	mappingsTableEntry.w	SSRC_Empty7
 	endif
 
@@ -49,7 +49,7 @@ SSRC_5:	spriteHeader
 	spritePiece	-8, -8, 2, 2, $C, 0, 0, 1, 0
 SSRC_5_End
 
-	if SuperMod
+	if SevenEmeralds
 SSRC_6:	spriteHeader
 	spritePiece	-8, -8, 2, 2, 0, 0, 0, 2, 0
 SSRC_6_End
@@ -85,7 +85,7 @@ SSRC_Empty6:	spriteHeader
 	spritePiece -8, -8, 2, 2, $20, 0, 0, 1, 0
 SSRC_Empty6_End
 
-	if SuperMod
+	if SevenEmeralds
 SSRC_Empty7:	spriteHeader
 	spritePiece -8, -8, 2, 2, $14, 0, 0, 2, 0
 	spritePiece -8, -8, 2, 2, $20, 0, 0, 1, 0
