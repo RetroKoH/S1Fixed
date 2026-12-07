@@ -1,11 +1,8 @@
 ; ---------------------------------------------------------------------------
-; Subroutine enabling double jump techniques for Sonic
+; Double jump subroutine continuation
 ; This version has S3K Shields included, along with optional Drop Dash
 ; ---------------------------------------------------------------------------
 
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
-Sonic_DoubleJump:
 		tst.b	obDoubleJumpFlag(a0)			; is double jump flag set?
 
 	if DropDashEnabled
@@ -43,9 +40,9 @@ Sonic_DoubleJump:
 	endif
 
 ; if we don't have elementals, start checking for Super, then insta-shield.
-	if SuperMod
-		cmpi.b	#emldCount,(v_emeralds).w		; does Sonic have all Chaos Emeralds?
-		bcs.s	Sonic_NoSuper					; if not, branch
+	if (SuperMod & (~~MultiButtonTransform))
+	;	cmpi.b	#emldCount,(v_emeralds).w		; does Sonic have all Chaos Emeralds?
+	;	bcs.s	Sonic_NoSuper					; if not, branch
 		cmpi.w	#50,(v_rings).w					; does Sonic have 50 rings or more?
 		bcs.s	Sonic_NoSuper					; if not, branch
 		tst.b	(f_timecount).w					; is the timer currently running? (Prevent the S2 bug)

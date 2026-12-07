@@ -18,7 +18,7 @@ obJumping:				equ $3C				; 1 byte  | jumping flag
 obLRLock:				equ $3D				; 1 byte  | flag preventing left and right input
 obPlatformAddr:			equ $3E				; 2 bytes | address of object Sonic's on top of
 
-	if (S3KDoubleJump|DropDashEnabled)
+	if (S3KDoubleJump|DropDashEnabled|SuperReversion)
 obDoubleJumpFlag:		equ	$2E				; 1 byte  | Double jump status (0 - not triggered; 1 - triggered; 2 - post-instashield/drop dash revving; 3 - Drop Dash Cancelled)
 obDoubleJumpProp:		equ $2F				; 1 byte  | Counter for Sonic's Drop Dash (if enabled). Can also be utilized for remaining frames of flight / 2 for Tails, gliding-related for Knuckles.
 	endif
@@ -252,6 +252,9 @@ Sonic_Super:				; XREF: Obj01_MdNormal
 ; ===========================================================================
 
 Sonic_RevertToNormal:
+	if SuperReversion
+		bsr.w	Sonic_LockSuperChange
+	endif
 		move.b	#2,(f_super_palette).w			; Remove rotating palette
 		move.w	#$28,(v_palette_frame).w
 		bclr	#sta2ndSuper,obStatus2nd(a0)	; remove Super status
@@ -261,6 +264,24 @@ Sonic_RevertToNormal:
 		lea     (v_sonspeedmax).w,a2			; load Sonic's top speed into a2
 		bra.w   ApplySpeedSettings				; fetch Speed settings
 ; ===========================================================================
+
+	if SuperReversion
+; ---------------------------------------------------------------------------
+; Subroutine to lock Sonic into (or out of) Super form after triggering
+; ---------------------------------------------------------------------------
+
+Sonic_LockSuperChange:
+		btst	#staAir,obStatus(a0)		; is Sonic in air now?
+		beq.s	.return						; if not, branch
+
+		move.b	#$80,obDoubleJumpFlag(a0)	; lock out double jumps and transformations
+		clr.b	obDoubleJumpProp(a0)		; cancel a pending midair ability
+
+	.return:
+		rts
+; ===========================================================================
+	endif
+
 	endif
 
 ; ---------------------------------------------------------------------------
@@ -1443,7 +1464,6 @@ Sonic_Jump:
 
 	.notSuper:
 	endif
-
 		btst	#staWater,obStatus(a0)
 		beq.s	.notinwater
 		move.w	#$380,d2					; set lower jump strength if underwater
@@ -1462,7 +1482,16 @@ Sonic_Jump:
 		bset	#staAir,obStatus(a0)
 		bclr	#staPush,obStatus(a0)
 		addq.l	#4,sp
-		move.b	#1,obJumping(a0)
+
+	if MultiButtonTransform
+		moveq	#btnABC,d0
+		and.b	(v_jpadpressed_dup).w,d0
+		ori.b	#1,d0
+		move.b	d0,obJumping(a0)			; set jump flag, along with the button used to jump
+	else
+		move.b	#1,obJumping(a0)			; set jump flag
+	endif
+
 		clr.b	obOnWheel(a0)
 		clr.b	obLRLock(a0)				; Mercury Clear Control Lock When Jump
 		move.w	#sfx_Jump,d0
@@ -1506,16 +1535,20 @@ Sonic_Jump:
 ; ---------------------------------------------------------------------------
 
 Sonic_JumpHeight:
-
 	if WallJumpEnabled	; Mercury Wall Jump
-		tst.b	obWallJump(a0)			; is Sonic latched to a wall for a Wall Jump?
-		beq.s	.skip					; if not, branch
+		tst.b	obWallJump(a0)				; is Sonic latched to a wall for a Wall Jump?
+		beq.s	.skip						; if not, branch
 		move.b	(v_jpadpressed_dup).w,d0
-		andi.b	#btnABC,d0				; is A, B or C pressed?
-		beq.s	.skip					; if not, branch
-		clr.w	obWallJump(a0)			; clear Wall Jump data
-		move.b	#1,obJumping(a0)
-		move.b	#aniID_Roll,obAnim(a0) 	; use "jumping" animation
+		andi.b	#btnABC,d0					; is A, B or C pressed?
+		beq.s	.skip						; if not, branch
+		clr.w	obWallJump(a0)				; clear Wall Jump data
+	if MultiButtonTransform
+		ori.b	#1,d0
+		move.b	d0,obJumping(a0)			; set jump flag, along with the button used to jump
+	else
+		move.b	#1,obJumping(a0)			; set jump flag
+	endif
+		move.b	#aniID_Roll,obAnim(a0) 		; use "jumping" animation
 		move.w	#-$600,d0
 		btst	#bitUp,(v_jpadheld_dup).w
 		bne.s	.uponly
@@ -1579,6 +1612,9 @@ Sonic_JumpHeight:
 ; ---------------------------------------------------------------------------
 
 Sonic_CheckSuperReversion:
+		tst.b	obDoubleJumpFlag(a0)			; did Sonic transform in this jump ($80)?
+		bmi.s	.return							; if yes, branch
+
 		btst	#sta2ndSuper,obStatus2nd(a0)	; is Sonic in his Super form?
 		beq.s	Sonic_DoubleJump				; if not, branch
 
@@ -1588,20 +1624,98 @@ Sonic_CheckSuperReversion:
 		andi.b	#btnABC,d0						; was a fresh jump button pressed?
 		beq.s	Sonic_DoubleJump				; if not, branch
 
+	if MultiButtonTransform
+		move.b	obJumping(a0),d1
+		andi.b	#btnABC,d1						; get the buttons that started the jump
+		beq.s	Sonic_DoubleJump				; branch if no takeoff buttons were recorded
+	; The above scenario CAN happen with AirRollIntoDropDash and ReboundMod (rolling off a ledge)
+	; This check prevents multi-button reversion in either of these scenarios.
+	; Not sure whether or not I want reversion in these situations AT ALL or not, certainly not the latter.
+	; Gameplay testing is needed.
+
+		not.b	d1
+		and.b	d1,d0							; keep fresh presses outside the takeoff mask
+		beq.s	Sonic_DoubleJump				; a repeat press goes to the usual ability
+	endif
+
 		move.b	#aniID_Roll,obAnim(a0)			; set animation
 		st.b	(v_sonframenum).w				; force a frame change
 		bra.w	Sonic_RevertToNormal			; revert Sonic
+
+	.return:
+		rts
 ; End of function Sonic_CheckSuperReversion
 ; ===========================================================================
 	endif
 
-; Files for Double Jump Techniques; Isolated to keep things readable.
+; ---------------------------------------------------------------------------
+; Subroutine enabling double jump techniques for Sonic
+; ---------------------------------------------------------------------------
+
+Sonic_DoubleJump:
+	if MultiButtonTransform
+		btst	#sta2ndSuper,obStatus2nd(a0)	; is Snoic in his Super form?
+		bne.s	.air_ability					; if yes, branch
+		tst.b	(f_lockctrl).w					; are controls locked?
+		bne.s	.air_ability					; if yes, branch
+
+		move.b	(v_jpadpressed_dup).w,d0		; check for fresh jump button press (not previously held jump)
+		andi.b	#btnABC,d0						; was a fresh jump button pressed?
+		beq.s	.air_ability					; if not, branch
+
+		move.b	obJumping(a0),d1
+		andi.b	#btnABC,d1						; get the buttons that started the jump
+		beq.s	.air_ability					; branch if no takeoff buttons were recorded
+
+		not.b	d1
+		and.b	d1,d0							; keep fresh presses outside the takeoff mask
+		beq.s	.air_ability					; a repeat press goes to the usual ability
+
+		if S3KDoubleJump
+			btst	#sta2ndInvinc,obStatus2nd(a0)	; does Sonic have invincibility?
+			bne.s	.air_ability				; if yes, branch
+		endif
+
+	;	cmpi.b	#emldCount,(v_emeralds).w		; does Sonic have all emeralds?
+	;	blo.s	.air_ability					; if not, branch
+		cmpi.w	#50,(v_rings).w					; does Sonic have at least 50 rings?
+		blo.s	.air_ability					; if not, branch
+		tst.b	(f_timecount).w					; is timer active?
+		beq.s	.air_ability					; if not, branch
+
+		if (S3KDoubleJump|DropDashEnabled) & (~~SuperReversion)
+			bsr.w	Sonic_CancelAirAbility
+		endif
+
+		bclr	#staRollJump,obStatus(a0)		; clear roll jump flag
+		bra.w	Sonic_TurnSuper					; turn Super
+
+	.air_ability:
+	endif
+
+	; Files for Double Jump Techniques; Isolated to keep things readable.
 	if S3KDoubleJump
 		include "_incObj/sub Sonic DoubleJump - Shields.asm"	; Use if elemental shields and/or the Instashield are enabled
 	else
 		include "_incObj/sub Sonic DoubleJump - NoShield.asm"	; Use if elemental shields or the Instashield are disabled
 	endif
 
+	if MultiButtonTransform & (S3KDoubleJump|DropDashEnabled) & (~~SuperReversion)
+; ---------------------------------------------------------------------------
+; Subroutine for canceling double jump abilities w/ MultiButtonTransform
+; ---------------------------------------------------------------------------
+
+Sonic_CancelAirAbility:
+		clr.b	obDoubleJumpProp(a0)
+		tst.b	obDoubleJumpFlag(a0)
+		beq.s	.return
+		move.b	#1,obDoubleJumpFlag(a0)
+
+	.return:
+		rts
+; End of function Sonic_CancelAirAbility
+; ===========================================================================
+	endif
 
 	if DropDashEnabled
 ; ---------------------------------------------------------------------------
@@ -1660,6 +1774,7 @@ Sonic_ChkDropDash:
 Sonic_TurnSuper:
 	if SuperReversion
 		clr.w	(v_palette_frame).w					; start palette fade at first frame
+		bsr.w	Sonic_LockSuperChange
 	endif
 		move.b	#1,(f_super_palette).w
 		move.b	#$F,(v_palette_timer).w
@@ -1748,10 +1863,15 @@ Sonic_ChkAirRoll:
 		move.b	#aniID_Roll,obAnim(a0)	; enter rolling animation
 
 	if (S3KDoubleJump|AirRollIntoDropDash)
+		if SuperReversion
+			tst.b	obDoubleJumpFlag(a0)		; $80
+			bmi.s	.keep_double_jump_state		; if yes, branch
+		endif
 		move.b	#2,obDoubleJumpFlag(a0)	; disable shield abilities and/or enable Drop Dash transition
 
+	.keep_double_jump_state:
 	if AirRollIntoDropDash
-		; Drop Dash transition doesn't work with auto Air Roll
+		; To-Do: Drop Dash transition doesn't seem to work with auto Air Roll
 		move.b	#1,obJumping(a0)		; enable this for potential drop dash transition
 	endif
 
@@ -2590,6 +2710,10 @@ Sonic_WallJump:
 		move.b	#aniID_WallJump,obAnim(a0)	; set animation
 
 	if (DropDashEnabled & ~~ReusableDropDash)
+		if SuperReversion
+			tst.b	obDoubleJumpFlag(a0)	; $80
+			bmi.s	.return					; if yes, branch
+		endif
 		move.b	#3,obDoubleJumpFlag(a0)		; cancel out Drop Dash
 		clr.b	obDoubleJumpProp(a0)
 	endif
@@ -2670,7 +2794,7 @@ Sonic_PanCamera:
 
 ; A pre-emptive clear for Hurt, Death, and Drown routines to address minor bugs
 Sonic_ResetOnFloor_CancelAbility:
-	if (S3KDoubleJump|DropDashEnabled)
+	if (S3KDoubleJump|DropDashEnabled|SuperReversion)
 		clr.w	obDoubleJumpFlag(a0)			; pre-emptively clear Flag and Property
 	endif
 
@@ -2708,7 +2832,7 @@ Sonic_ResetOnFloor:
 		.noability:
 		endif
 
-		if (InstashieldEnabled|DropDashEnabled)
+		if (InstashieldEnabled|DropDashEnabled|SuperReversion)
 			clr.w	obDoubleJumpFlag(a0)		; clear Flag and Property
 		endif
 

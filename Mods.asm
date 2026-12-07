@@ -8,31 +8,31 @@
 ; Name: S2 Skid Dust
 ; Credit: Mercury
 ; Function: Enables Sonic 2 Skidding Dust
-SkidDustEnabled: = 0						; if set to 1, Skid dust will occur when coming to a stop.
+SkidDustEnabled: = 1						; if set to 1, Skid dust will occur when coming to a stop.
 
 ; Name: Spin Dash
 ; Credit: SCHG, DeltaW, Mercury
 ; Function: Enables the Sonic 2 Spin Dash
-SpinDashEnabled: = 0	; if set to 1, the standard Spindash is enabled. If set to 2, the CD variant is used.
+SpinDashEnabled: = 1	; if set to 1, the standard Spindash is enabled. If set to 2, the CD variant is used.
 	SpinDashCancel: = SpinDashEnabled*0		; if set to 1, Spin Dash can be cancelled by not pressing ABC (usable with Standard Spindash).
 	SpinDashNoRevDown: = SpinDashEnabled*0	; if set to 1, Spin Dash will not rev down so long as ABC is held down (usable with Standard Spindash).
 
 ; Name: Peelout
 ; Credit: DeltaW, Mercury
 ; Function: Enables the Sonic CD Peelout. Also enables the dashing animation while running.
-PeeloutEnabled: = 0
+PeeloutEnabled: = 1
 ; I do NOT recommend enabling this unless you disable the Ground Speed Cap.
 
 ; Name: Air Roll
 ; Credit: RetroKoH (Inspired by a guide by Inferno Gear)
 ; Function: Enables the Air Roll from Sonic Triple Trouble
-AirRollEnabled: = 0						; if set to 1, Sonic can curl into a ball in mid-air by pressing Jump while not rolling
+AirRollEnabled: = 1						; if set to 1, Sonic can curl into a ball in mid-air by pressing Jump while not rolling
 	AutoAirRoll: = AirRollEnabled*0				; if set to 1, air roll will occur automatically when moving downward
 
 ; Name: Drop Dash (Incomplete: Need to reset animation if Drop Dash is cancelled)
 ; Credit: DeltaW, giovanni.gen, Hitaxas, RetroKoH
 ; Function: Enables the Drop Dash from Sonic Mania & Origins
-DropDashEnabled: = 0
+DropDashEnabled: = 1
 	DropDustEnabled: = DropDashEnabled*SkidDustEnabled*1	; if set to 1, dust will emanate when drop-dashing
 	ReusableDropDash: = DropDashEnabled*0					; if set to 1, you can try drop dashing again after cancelling (original behavior doesn't allow this)
 	AirRollIntoDropDash: = AirRollEnabled*DropDashEnabled*1	; if set to 1, you can transition from Air Roll into Drop Dash by holding the jump button.
@@ -42,7 +42,7 @@ DropDashEnabled: = 0
 ; Credit: RetroKoH, DeltaW
 ; Function: Enables the usage of S3K Shields and abilities.
 InstashieldEnabled: = 0					; if set to 1, instashield is now enabled (Now split from Elemental Shields toggle).
-ShieldsMode: = 0						; 0 - Blue Shield only, 1 - Blue + Elementals, 2 - Elementals only.
+ShieldsMode: = 2						; 0 - Blue Shield only, 1 - Blue + Elementals, 2 - Elementals only.
 S3KDoubleJump: = (InstashieldEnabled|ShieldsMode)>0
 	RingMagnetRange: = $40				; The range of the lightning shield's ring magnetism
 
@@ -54,13 +54,14 @@ WallJumpEnabled: = 0					; if set to 1, the wall jump is enabled
 
 ; Name: 7th Emerald and Super Sonic (Incomplete: Minor Bugfixes)
 ; Credit: RetroKoH (Palette Credit: Clownacy)
-; Function: Adds 7th Special Stage, 7th Emerald and Super Sonic Form
+; Function: Adds Super Sonic Form. Sub-mods add more aspects, and tweak existing ones.
+; The sub-mods make things quite convoluted. I'll try to simplify things if possible.
+; For this reason, I'm not adding Jump Dash to Super Sonic.
 SuperMod: = 1
 	SevenEmeralds: = SuperMod*1			; if set to 1, a seventh emerald (and special stage) is available. Otherwise, Super Sonic is unlocked w/ 6 emeralds
 	SuperMusic: = SuperMod*1			; if set to 1, Super Sonic will use the Sonic 2 Super music
-	MultiButtonTransform: = SuperMod*0	; if set to 1, users must tap separate jump buttons to trigger transformation (but this means you can trigger if shielded)
+	MultiButtonTransform: = SuperMod*1	; if set to 1, users must tap separate jump buttons to trigger transformation (but this means you can trigger if shielded)
 	SuperReversion: = SuperMod*1		; if set to 1, users can revert to normal by double jumping
-	SuperJumpDash: = SuperMod*0			; if set to 1, Super Sonic can perform the Hyper jump dash ability (SuperReversion is disabled unless MultiButton is on)
 ; NOTE: Super Sonic breaks some objects and foreground elements, visually, due to the changes to blues in Pal Line 0.
 ; Adjustments will not be made in S1Fixed, as it's far too cumbersome to make a toggleable mod. I might make a separate branch for this in the future.
 

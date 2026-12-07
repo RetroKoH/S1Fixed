@@ -65,7 +65,7 @@ Spin_Action:
 		moveq	#7,d2						; height (jumping); save 4 cycles - Filter
 		moveq	#8,d3						; height (walking); save 4 cycles - Filter
 		move.w	obX(a0),d4					; axis position
-		bsr.w	SolidObject
+		jsr		(SolidObject).l
 		jmp		(RememberState_DisplayOnly).l
 ; ===========================================================================
 
