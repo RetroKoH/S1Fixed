@@ -20,7 +20,7 @@ ECha_CreateEms:
 		movea.l	a0,a1
 		moveq	#0,d3
 		moveq	#1,d2
-		moveq	#emldCount-1,d1				; 5 (or 6 if SuperMod is on).
+		moveq	#emldCount-1,d1				; 5 (or 6 if SevenEmeralds is on).
 
 	.loop:
 		_move.l	#ECha_Move,obAddr(a1)		; load chaos emerald object

@@ -1571,7 +1571,6 @@ loc_20BC:
 		moveq	#1,d0
 		rts	
 ; End of function PalCycle_Sega
-
 ; ===========================================================================
 
 Pal_Sega1:	binclude	"palette/Sega1.bin"
@@ -1583,8 +1582,6 @@ Pal_Sega2:	binclude	"palette/Sega2.bin"
 ; input:
 ;	d0 = index number for palette
 ; ---------------------------------------------------------------------------
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
 
 ; PalLoad1:
 PalLoad_Fade:
@@ -1601,9 +1598,7 @@ PalLoad_Fade:
 		dbf		d7,.loop
 		rts	
 ; End of function PalLoad_Fade
-
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
+; ===========================================================================
 
 ; PalLoad2:
 PalLoad:
@@ -1619,10 +1614,12 @@ PalLoad:
 		dbf		d7,.loop
 		rts	
 ; End of function PalLoad
+; ===========================================================================
 
-	if SuperMod
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-; Used to load in proper flower colors to overwrite the cyan emerald colors.
+	if SevenEmeralds
+; ---------------------------------------------------------------------------
+; Subroutine to load in proper flower colors to overwrite the 7th emerald's cyan colors.
+; ---------------------------------------------------------------------------
 
 PalLoad_EndFlowers:
 		lea		Pal_EndFlowers,a2		; get palette data address
@@ -1631,13 +1628,12 @@ PalLoad_EndFlowers:
 		move.l	(a2)+,(a3)+				; don't need to loop for two moves
 		rts	
 ; End of function PalLoad_EndFlowers
+; ===========================================================================
 	endif
 
 ; ---------------------------------------------------------------------------
 ; Underwater palette loading subroutine
 ; ---------------------------------------------------------------------------
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
 
 ; PalLoad3_Water:
 PalLoad_Fade_Water:
@@ -1654,9 +1650,7 @@ PalLoad_Fade_Water:
 		dbf		d7,.loop
 		rts	
 ; End of function PalLoad_Fade_Water
-
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
+; ===========================================================================
 
 ; PalLoad4_Water:
 PalLoad_Water:
@@ -1673,7 +1667,6 @@ PalLoad_Water:
 		dbf		d7,.loop
 		rts	
 ; End of function PalLoad_Water
-
 ; ===========================================================================
 
 	if DynamicPalettes
@@ -1742,9 +1735,8 @@ Pal_SSResult:	bincludePalette	"palette/Special Stage Results.bin"
 Pal_Continue:	bincludePalette	"palette/Special Stage Continue Bonus.bin"
 
 
-; Ending palettes
-
-	if SuperMod
+; Ending palettes (Use alt palettes if 7th emerald is present)
+	if SevenEmeralds
 ; ---------------------------------------------------------------------------
 	if GHZForeverPal
 Pal_Ending:		bincludePalette	"palette/Ending - SuperMod - Forever.bin"
@@ -4512,7 +4504,7 @@ SS_AniWallsRings:
 		move.b	d0,$1F0(a1)								; id_SS_Item_Em4
 		move.b	d0,$1F8(a1)								; id_SS_Item_Em5
 		move.b	d0,$200(a1)								; id_SS_Item_Em6
-	if SuperMod
+	if SevenEmeralds
 		move.b	d0,$208(a1)								; id_SS_Item_Em7
 	endif
 
@@ -4839,7 +4831,7 @@ SS_LayoutIndex:
 		dc.l SS_4
 		dc.l SS_5
 		dc.l SS_6
-	if SuperMod
+	if SevenEmeralds
 		dc.l SS_7
 	endif
 		even
@@ -4856,7 +4848,7 @@ SS_StartLoc:	include	"_inc/Start Location Array - Special Stages.asm"
 ; Subroutine to	load special stage layout
 ; ---------------------------------------------------------------------------
 
-	if SuperMod
+	if SevenEmeralds
 emldCount: = 7
 	else
 emldCount: = 6
@@ -5734,7 +5726,7 @@ Col_SBZ_2:	binclude	"collide/SBZ2.kos"	; SBZ index 2
 ; ---------------------------------------------------------------------------
 ; Special Stage layouts
 ; ---------------------------------------------------------------------------
-	if SuperMod
+	if SevenEmeralds
 SS_1:		binclude	"sslayout/Super Mod/1.eni"
 		even
 SS_2:		binclude	"sslayout/Super Mod/2.eni"
@@ -6019,7 +6011,7 @@ Art_SbzSmoke:	binclude	"artunc/SBZ Background Smoke.unc"
 		include	"_maps/SS Chaos Emerald 5.asm"
 		include	"_maps/SS Chaos Emerald 6.asm"
 	
-	if SuperMod
+	if SevenEmeralds
 		include	"_maps/SS Chaos Emerald 7.asm"
 	endif
 

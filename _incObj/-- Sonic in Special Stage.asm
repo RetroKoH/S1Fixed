@@ -526,7 +526,7 @@ SpSon_ChkForSolids: ;sub_1BD30:
 ; output:
 ;	d4 = -1 if item is a ghost block; 0 otherwise
 ;
-; See Constants.asm for Special Stage block IDs (Adjusted for SuperMod)
+; See Constants.asm for Special Stage block IDs (Adjusted for SevenEmeralds)
 ; TO-DO: Rework this in a similar manner to the Monitor Icon (Object 2E)???
 ; ---------------------------------------------------------------------------
 

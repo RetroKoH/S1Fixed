@@ -809,7 +809,7 @@ SSBlock_Emld4:					ds.b 1	; $3E
 SSBlock_Emld5:					ds.b 1	; $3F
 SSBlock_Emld6:					ds.b 1	; $40
 
-	if SuperMod
+	if SevenEmeralds
 SSBlock_Emld7:					ds.b 1	; $41
 SSBlock_EmldLast:				equ SSBlock_Emld7
 	else
