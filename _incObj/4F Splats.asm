@@ -58,7 +58,7 @@ Splats_Move:	; Routine 4
 		tst.w	obVelY(a0)
 		bmi.s	.chk_walls				; branch if Splats is moving up
 		move.b	#0,obFrame(a0)
-		bsr.w	ObjFloorDist
+		jsr		(ObjFloorDist).l
 		tst.w	d1
 		bpl.s	.chk_walls				; branch if Splats is above the floor
 		move.w	(a1),d0

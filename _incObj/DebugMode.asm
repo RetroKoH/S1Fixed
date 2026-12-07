@@ -319,14 +319,23 @@ Debug_RestartMusic:
 
 	if SuperMod
 		btst	#sta2ndSuper,(v_player+obStatus2nd).w	; is player in Super Form?
-		bne.s	.playinvinc								; if yes, branch
+		bne.s	.playsuper								; if yes, branch
 	endif
 
 		btst	#sta2ndInvinc,(v_player+obStatus2nd).w	; is Sonic invincible?
 		beq.s	.notinvinc								; if not, branch
 
+	if SuperMusic
+	.playsuper:
+		move.w	#bgm_Super,d0
+		bra.s	.notinvinc
 	.playinvinc:
 		move.w	#bgm_Invincible,d0
+	else
+	.playsuper:
+	.playinvinc:
+		move.w	#bgm_Invincible,d0
+	endif
 
 	.notinvinc:
 		cmpi.w	#(id_SBZ<<8)+2,(v_zone).w		; check if level is FZ

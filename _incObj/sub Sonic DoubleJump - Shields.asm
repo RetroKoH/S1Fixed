@@ -24,19 +24,22 @@
 	if SuperMod
 		btst	#sta2ndSuper,d0					; is Sonic currently in his Super form?
 		bne.s	Sonic_SetDoubleJumpFlag			; if yes, branch towards the exit
+	
+	; I COULD do the Hyper jump here...
 	endif
-
-		btst	#sta2ndInvinc,d0				; first, does Sonic have invincibility?
-		bne.s	Sonic_SetDoubleJumpFlag			; if so, no shield ability is uaable.
 
 ; Check for elemental shields first, as we cannot turn super or insta-shield with these.
 	if ShieldsMode
+		btst	#sta2ndInvinc,d0				; first, does Sonic have invincibility?
+		bne.s	.skip_elemental_shields			; if so, no shield ability is uaable.
 		btst	#sta2ndFShield,d0				; does Sonic have a Flame Shield?
 		bne		Sonic_FlameShieldAttack			; if yes, branch
 		btst	#sta2ndBShield,d0				; does Sonic have a Bubble Shield?
 		bne		Sonic_BubbleShieldAttack		; if yes, branch
 		btst	#sta2ndLShield,d0				; does Sonic have a Lightning Shield?
 		bne		Sonic_LightningShieldAttack		; if yes, branch
+
+	.skip_elemental_shields:
 	endif
 
 ; if we don't have elementals, start checking for Super, then insta-shield.
@@ -52,6 +55,8 @@ Sonic_NoSuper:
 	endif
 
 	if InstashieldEnabled
+		btst	#sta2ndInvinc,d0				; we do need to check twice (because of mods)
+		bne.s	Sonic_SetDoubleJumpFlag			; if invincible, don't use the Insta-Shield
 		btst	#sta2ndShield,d0				; does Sonic have any Shield?
 		beq.s	Sonic_InstaShieldAttack			; if not, branch to the Insta-Shield.
 	endif

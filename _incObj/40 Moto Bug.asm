@@ -40,7 +40,7 @@ MotoBug:
 
 Moto_ChkFloor:
 		bsr.w	ObjectFall_YOnly			; immediately make motobug fall
-		bsr.w	ObjFloorDist				; find floor
+		jsr		(ObjFloorDist).l			; find floor
 		tst.w	d1							; has motobug hit floor?
 		bpl.s	.floornotfound				; if not, branch (repeat until floor is found)
 		add.w	d1,obY(a0)					; align to floor
