@@ -1547,7 +1547,11 @@ Sonic_JumpHeight:
 
 	.not_underwater:
 		cmp.w	obVelY(a0),d1
+	if SuperReversion
+		ble.s	Sonic_CheckSuperReversion
+	else
 		ble.s	Sonic_DoubleJump
+	endif
 		move.b	(v_jpadheld_dup).w,d0
 		andi.b	#btnABC,d0				; is A, B or C pressed/held?
 		bne.s	.keep_speed				; if yes, branch
@@ -1569,6 +1573,27 @@ Sonic_JumpHeight:
 ; End of function Sonic_JumpHeight
 ; ===========================================================================
 
+	if SuperReversion
+; ---------------------------------------------------------------------------
+; Subroutine enabling Sonic to manually revert back from Super Sonic
+; ---------------------------------------------------------------------------
+
+Sonic_CheckSuperReversion:
+		btst	#sta2ndSuper,obStatus2nd(a0)	; is Sonic in his Super form?
+		beq.s	Sonic_DoubleJump				; if not, branch
+
+		tst.b	(f_lockctrl).w					; are controls locked?
+		bne.s	Sonic_DoubleJump				; if yes, branch
+		move.b	(v_jpadpressed_dup).w,d0		; check for fresh jump button press (not previously held jump)
+		andi.b	#btnABC,d0						; was a fresh jump button pressed?
+		beq.s	Sonic_DoubleJump				; if not, branch
+
+		move.b	#aniID_Roll,obAnim(a0)			; set animation
+		st.b	(v_sonframenum).w				; force a frame change
+		bra.w	Sonic_RevertToNormal			; revert Sonic
+; End of function Sonic_CheckSuperReversion
+; ===========================================================================
+	endif
 
 ; Files for Double Jump Techniques; Isolated to keep things readable.
 	if S3KDoubleJump
@@ -1633,6 +1658,9 @@ Sonic_ChkDropDash:
 ; ---------------------------------------------------------------------------
 
 Sonic_TurnSuper:
+	if SuperReversion
+		clr.w	(v_palette_frame).w					; start palette fade at first frame
+	endif
 		move.b	#1,(f_super_palette).w
 		move.b	#$F,(v_palette_timer).w
 		bset	#sta2ndSuper,obStatus2nd(a0)

@@ -15,7 +15,7 @@ Sonic_DoubleJump:
 			bclr	#staRollJump,obStatus(a0)
 
 		if SuperMod
-			btst	#sta2ndSuper,d0					; is Sonic currently in his Super form?
+			btst	#sta2ndSuper,obStatus2nd(a0)	; is Sonic currently in his Super form?
 			bne.s	Sonic_SetDoubleJumpFlag			; if yes, branch towards the exit
 			cmpi.b	#emldCount,(v_emeralds).w		; does Sonic have all Chaos Emeralds?
 			bcs.s	Sonic_NoSuper					; if not, branch
@@ -38,7 +38,7 @@ Sonic_NoSuper:
 			move.b	(v_jpadpressed_dup).w,d0
 			andi.b	#btnABC,d0						; are buttons A, B, or C being pressed?
 			beq.s	Sonic_ShieldDoNothing			; if not, branch
-			btst	#sta2ndSuper,d0					; is Sonic currently in his Super form?
+			btst	#sta2ndSuper,obStatus2nd(a0)	; is Sonic currently in his Super form?
 			bne.s	Sonic_NoSuper					; if yes, branch towards the exit
 			cmpi.b	#emldCount,(v_emeralds).w		; does Sonic have all Chaos Emeralds?
 			bcs.s	Sonic_NoSuper					; if not, branch
