@@ -1671,11 +1671,6 @@ Sonic_DoubleJump:
 		and.b	d1,d0							; keep fresh presses outside the takeoff mask
 		beq.s	.air_ability					; a repeat press goes to the usual ability
 
-		if S3KDoubleJump
-			btst	#sta2ndInvinc,obStatus2nd(a0)	; does Sonic have invincibility?
-			bne.s	.air_ability				; if yes, branch
-		endif
-
 	;	cmpi.b	#emldCount,(v_emeralds).w		; does Sonic have all emeralds?
 	;	blo.s	.air_ability					; if not, branch
 		cmpi.w	#50,(v_rings).w					; does Sonic have at least 50 rings?
