@@ -300,7 +300,7 @@ SSR_Config:
 ; X-axis positions for chaos emeralds
 ; ---------------------------------------------------------------------------
 
-	if ~~SuperMod
+	if ~~SevenEmeralds
 SSRC_PosData:
 	; 6 emeralds
 		dc.w $110	; blue
@@ -331,7 +331,7 @@ SSRChaos:
 		lea		SSRC_PosData(pc),a2
 
 	if SSResultsSlots
-		moveq	#emldCount-1,d1				; 5 (or 6 if SuperMod is on).
+		moveq	#emldCount-1,d1				; 5 (or 6 if SevenEmeralds is on).
 	else
 		moveq	#0,d1
 		move.b	(v_emeralds).w,d1			; d1 is number of emeralds
