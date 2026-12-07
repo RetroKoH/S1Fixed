@@ -18,8 +18,7 @@
 
 ; Here we check for Shield status to determine which ability to use.
 ; Unlike w/ S3K, we will only branch IF we meet the conditions.
-		moveq	#0,d0
-		move.b	(v_player+obStatus2nd).w,d0
+		move.b	obStatus2nd(a0),d0
 
 	if SuperMod
 		btst	#sta2ndSuper,d0					; is Sonic currently in his Super form?
@@ -55,10 +54,8 @@ Sonic_NoSuper:
 	endif
 
 	if InstashieldEnabled
-		btst	#sta2ndInvinc,d0				; we do need to check twice (because of mods)
-		bne.s	Sonic_SetDoubleJumpFlag			; if invincible, don't use the Insta-Shield
-		btst	#sta2ndShield,d0				; does Sonic have any Shield?
-		beq.s	Sonic_InstaShieldAttack			; if not, branch to the Insta-Shield.
+		andi.b	#(mask2ndInvinc|mask2ndShield),d0	; does Sonic have a shield, or invincibility?
+		beq.s	Sonic_InstaShieldAttack				; if no to both, branch to the Insta-Shield.
 	endif
 
 ; at this point, we must have a Blue shield. Fall through to do nothing.
@@ -74,19 +71,13 @@ Sonic_ShieldDoNothing:
 		rts
 ; ===========================================================================
 	if InstashieldEnabled
+
 Sonic_InstaShieldAttack:
 		move.b	#aniID_InstaActive,(v_shieldobj+obAnim).w
 		bset	#7,obDoubleJumpProp(a0)			; set InstaShield flag
-
-	if DropDashEnabled
-		move.b	#2,obDoubleJumpFlag(a0)			; Set flag. If Drop Dash is enabled, we can check for that.
-	else
-		move.b	#1,obDoubleJumpFlag(a0)			; Set flag noting ability use.
-	endif
-
+		bsr.s	Sonic_SetDoubleJumpFlag
 		move.w	#sfx_InstaAtk,d0
 		jmp		(QueueSound2).w
-
 ; ===========================================================================
 	endif
 
