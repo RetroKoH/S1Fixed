@@ -32,7 +32,7 @@ Trap_Wait:
 		moveq	#12,d2						; height (jumping); save 4 cycles - Filter
 		moveq	#13,d3						; height (walking); save 4 cycles - Filter
 		move.w	obX(a0),d4					; axis position
-		bsr.w	SolidObject
+		jsr		(SolidObject).l
 		jmp		(RememberState_DisplayOnly).l
 ; ===========================================================================
 

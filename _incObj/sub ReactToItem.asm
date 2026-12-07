@@ -243,7 +243,12 @@ React_Enemy:
 		tst.b	obJumping(a0)
 		bne.s	.isjumping
 		move.b	#1,obJumping(a0)
+
 		if (S3KDoubleJump|DropDashEnabled)
+			if SuperReversion
+				tst.b	obDoubleJumpFlag(a0)	; $80
+				bmi.s	.isjumping				; if yes, branch
+			endif
 			move.b	#3,obDoubleJumpFlag(a0)		; disable double jumps if we didn't jump
 		endif
 

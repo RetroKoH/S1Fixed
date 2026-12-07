@@ -108,7 +108,7 @@ Splats_ChkWalls:
 		move.b	obDispWid(a0),d3
 		tst.w	obVelX(a0)
 		bmi.s	.moving_left
-		bsr.w	ObjHitWallRight
+		jsr		(ObjHitWallRight).l
 		tst.w	d1
 		bpl.s	.no_wall				; branch if Splats hasn't hit wall
 
@@ -119,7 +119,7 @@ Splats_ChkWalls:
 
 	.moving_left:
 		not.w	d3
-		bsr.w	ObjHitWallLeft
+		jsr		(ObjHitWallLeft).l
 		tst.w	d1
 		bmi.s	.found_wall
 

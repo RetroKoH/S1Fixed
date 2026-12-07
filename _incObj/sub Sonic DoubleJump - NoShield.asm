@@ -1,9 +1,7 @@
 ; ---------------------------------------------------------------------------
-; Subroutine enabling double jump techniques for Sonic
+; Double jump subroutine continuation
 ; This version only enables an optional drop dash
 ; ---------------------------------------------------------------------------
-
-Sonic_DoubleJump:
 
 ; -- If Drop Dash is enabled ------------------------------------------------
 	if DropDashEnabled
@@ -14,11 +12,11 @@ Sonic_DoubleJump:
 			beq.s	Sonic_ShieldDoNothing			; if not, branch
 			bclr	#staRollJump,obStatus(a0)
 
-		if SuperMod
+		if (SuperMod & (~~MultiButtonTransform))
 			btst	#sta2ndSuper,obStatus2nd(a0)	; is Sonic currently in his Super form?
 			bne.s	Sonic_SetDoubleJumpFlag			; if yes, branch towards the exit
-			cmpi.b	#emldCount,(v_emeralds).w		; does Sonic have all Chaos Emeralds?
-			bcs.s	Sonic_NoSuper					; if not, branch
+		;	cmpi.b	#emldCount,(v_emeralds).w		; does Sonic have all Chaos Emeralds?
+		;	bcs.s	Sonic_NoSuper					; if not, branch
 			cmpi.w	#50,(v_rings).w					; does Sonic have 50 rings or more?
 			bcs.s	Sonic_NoSuper					; if not, branch
 			tst.b	(f_timecount).w					; is the timer currently running? (Prevent the S2 bug)
@@ -34,14 +32,14 @@ Sonic_NoSuper:
 ; -- If Drop Dash is disabled -----------------------------------------------
 	else
 
-		if SuperMod
+		if (SuperMod & (~~MultiButtonTransform))
 			move.b	(v_jpadpressed_dup).w,d0
 			andi.b	#btnABC,d0						; are buttons A, B, or C being pressed?
 			beq.s	Sonic_ShieldDoNothing			; if not, branch
 			btst	#sta2ndSuper,obStatus2nd(a0)	; is Sonic currently in his Super form?
 			bne.s	Sonic_NoSuper					; if yes, branch towards the exit
-			cmpi.b	#emldCount,(v_emeralds).w		; does Sonic have all Chaos Emeralds?
-			bcs.s	Sonic_NoSuper					; if not, branch
+		;	cmpi.b	#emldCount,(v_emeralds).w		; does Sonic have all Chaos Emeralds?
+		;	bcs.s	Sonic_NoSuper					; if not, branch
 			cmpi.w	#50,(v_rings).w					; does Sonic have 50 rings or more?
 			bcs.s	Sonic_NoSuper					; if not, branch
 			tst.b	(f_timecount).w					; is the timer currently running? (Prevent the S2 bug)
