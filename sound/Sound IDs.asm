@@ -55,6 +55,7 @@ bgm_Credits =		SMPS_id(ptr_mus11)
 bgm_Drowning =		SMPS_id(ptr_mus12)
 bgm_Emerald =		SMPS_id(ptr_mus13)
 bgm_Options =		SMPS_id(ptr_mus14)
+bgm_Super =			SMPS_id(ptr_mus15)
 
 bgm__Last =			SMPS_id(ptr_musend)-1
 

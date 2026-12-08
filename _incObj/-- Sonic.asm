@@ -1651,7 +1651,12 @@ Sonic_TurnSuper:
 		jmp		(QueueSound2).w						; play giant ring sound
 	else
 		jsr		(QueueSound2).w						; play giant ring sound first
+
+	if SuperMusic
+		move.w	#bgm_Super,d0
+	else
 		move.w	#bgm_Invincible,d0
+	endif
 		move.b	d0,(v_lastbgmplayed).w				; store last played music
 		jmp		(QueueSound1).w						; play invincibility music
 	endif
