@@ -520,7 +520,13 @@ VBla_Index:		offsetTable
 		offsetTableEntry.w	VBlank_Level			; $08
 		offsetTableEntry.w	VBlank_Special			; $0A
 		offsetTableEntry.w	VBlank_TitleCard		; $0C
-		offsetTableEntry.w	VBlank_Unused2			; $0E ???
+
+	if NewLevelSelect
+		offsetTableEntry.w	VBlank_LevelSelect		; $0E -- S2 Level Select Redraw Fix
+    else
+		offsetTableEntry.w	VBlank_Unused2			; $0E
+    endif
+
 		offsetTableEntry.w	VBlank_Pause			; $10
 		offsetTableEntry.w	VBlank_Fade				; $12
 		offsetTableEntry.w	VBlank_Sega_SkipLoad	; $14
@@ -648,6 +654,7 @@ VBlank_Level:
 		move.b	#1,(f_hblank_run_snd).w		; set flag to run sound driver on HBlank
 		addq.l	#4,sp
 		bra.w	VBla_Exit
+; ===========================================================================
 
 ; ---------------------------------------------------------------------------
 ; Subroutine to	run a demo for an amount of time
@@ -740,10 +747,23 @@ VBlank_TitleCard:
 		bra.w	Process_PLC						; decompress up to 9 cells of Nemesis gfx
 ; ===========================================================================
 
+	if NewLevelSelect
+; $E - S2 Level Select (formerly in LevelSelect_MainLoop after interrupts disabled)
+VBlank_LevelSelect:
+		bsr.w	VBlank_Continue				; read input and upload video buffers
+		moveq	#0,d3						; palette line << 13
+		bsr.w	LevelSelect_MarkFields		; unhighlight previous selection
+		bsr.w	LevSelControls				; check to change between items
+		move.w	#$6000,d3					; palette line << 13
+        bsr.w   LevelSelect_MarkFields		; highlight current selection
+        bra.w   LevelSelect_DrawIcon
+; ===========================================================================
+	else
 ; $E - unused
 VBlank_Unused2:
 		rts	
 ; ===========================================================================
+	endif
 
 ; $12 - PaletteWhiteIn, PaletteWhiteOut, PaletteFadeIn, PaletteFadeOut
 VBlank_Fade:

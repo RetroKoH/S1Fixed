@@ -68,7 +68,7 @@ GM_MenuScreen:
 
 	if ~~AmbienceMode
 		move.b	#bgm_Options,d0
-		bsr.w	QueueSound1				; play Level Select Menu sound
+		bsr.w	QueueSound1					; play Level Select Menu sound
 	endif
 
 		move.b	#$16,(v_vbla_routine).w
@@ -81,24 +81,17 @@ GM_MenuScreen:
 	if SaveProgressMod=1
 		move.b	#1,(f_levsel_active).w
 	endif
-		
+
 LevelSelect_MainLoop:
-		move.b	#$16,(v_vbla_routine).w
+        move.b  #$0E,(v_vbla_routine).w		; was $16 (Level Select Redraw fix)
 		bsr.w	WaitForVBla
-		disable_ints
-		moveq	#0,d3					; palette line << 13
-		bsr.w	LevelSelect_MarkFields	; unmark fields
-		bsr.w	LevSelControls			; Check to change between items
-		move.w	#$6000,d3				; palette line << 13
-		bsr.w	LevelSelect_MarkFields	; mark fields
-		bsr.w	LevelSelect_DrawIcon
-		enable_ints
 		lea		(Anim_SonicMilesBG).l,a2
-		jsr		Dynamic_Menu	; background
+		jsr		Dynamic_Menu				; background
 		move.b	(v_jpadpressed_actual).w,d0
-		andi.b	#btnStart,d0	; start pressed?
-		bne.s	LevelSelect_PressStart	; yes
-		bra.w	LevelSelect_MainLoop	; no
+		andi.b	#btnStart,d0				; start pressed?
+		bne.s	LevelSelect_PressStart		; yes
+		bra.w	LevelSelect_MainLoop		; no
+; ===========================================================================
 
 LevelSelect_PressStart:
 		move.w	(v_levselzone).w,d0
@@ -120,14 +113,18 @@ LevelSelect_PressStart:
 		move.w	d0,(v_zone).w				; also clear current zone (start at GHZ 1 after the Special Stage)
 		rts
 ; ===========================================================================
+
 LevelSelect_Return:
 		move.b	#id_Sega,(v_gamemode).w ; => SegaScreen
 		rts
 ; ===========================================================================
+
 LevelSelect_Ending:
 		move.b	#id_Ending,(v_gamemode).w
 		move.w	d0,(v_zone).w	; set level to 0600 (Ending)
 		rts
+; ===========================================================================
+
 ; ---------------------------------------------------------------------------
 ; Level	select - level pointers
 ; ---------------------------------------------------------------------------
