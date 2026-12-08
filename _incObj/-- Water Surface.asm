@@ -24,30 +24,37 @@ WaterSurface:
 
 Surf_Action:
 		move.w	(v_screenposx).w,d1					; get camera x position
-		andi.w	#$FFC0,d1							; round down to $20 (Change to FFC0?)
-		addi.w	#$60,d1								; add initial position (Change to #$60?)
 	; LuigiXHero Water Surface Fix
-	;	btst	#bitStart,(v_jpadpressed_actual).w	; is Start button pressed?
-	;	bne.s	.even								; if yes, branch
+		btst	#bitStart,(v_jpadpressed_actual).w	; is Start button pressed?
+		beq.s	.no_start							; if not, branch
+		andi.w	#$FFE0,d1							; round down to $20
+		bra.s	.even								; skip flicker shift
 	; Water Surface Fix End
+
+	.no_start:
+		andi.w	#$FFC0,d1							; round down to $40
 		btst	#0,(v_framebyte).w
 		beq.s	.even								; branch on even frames
-		addi.w	#$20,d1								; add $20 every other frame to create flicker
+		addi.w	#$20,d1								; add $20 every odd frame to create flicker
 
 	.even:
+		addi.w	#$60,d1								; add initial position
 		move.w	d1,obX(a0)							; match	obj x-position to screen position
 		move.w	(v_waterpos_actual).w,d1
 		move.w	d1,obY(a0)							; match	obj y-position to water	height
+
 	; S1SC LZ3 Water Surface Fix
 		cmpi.w	#LevelYWrapSize,d1					; is water surface above max level height?
 		bgt.s	.norender							; if not, branch (Should prevent y-wrap issue)
 	; S1SC LZ3 Water Surface Fix end
+
 	; TomatoWave Subsprite Mod
 		lea		subspr_posdata(a0),a2				; starting address for subsprite position data
 		move.w	obX(a0),(a2)
 		addi.w	#$C0,(a2)+
 		move.w	obY(a0),(a2)
 	; Subsprite Mod end
+
 		moveq	#0,d2
 		move.b	mainspr_mapframe(a0),d2				; for quick edits and copying
 
@@ -55,7 +62,7 @@ Surf_Action:
 		bne.s	.stopped
 		btst	#bitStart,(v_jpadpressed_actual).w	; is Start button pressed?
 		beq.s	.animate							; if not, branch
-		addq.b	#3,d2								; use different	frames
+		addq.b	#3,d2								; use solid pause mapping
 		move.b	#1,obSurf_Freeze(a0)				; stop animation
 		bra.s	.display
 
