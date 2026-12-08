@@ -77,6 +77,7 @@ bgm_Credits				ds.b 1		; $11/1D
 bgm_Drowning			ds.b 1		; $12/1E
 bgm_Emerald				ds.b 1		; $13/1F
 bgm_Options				ds.b 1		; $14/20
+bgm_Super				ds.b 1		; $15/21
 
 bgm__End =				*			; next ID after last music
 
