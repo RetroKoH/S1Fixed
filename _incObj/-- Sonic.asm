@@ -1799,7 +1799,6 @@ Sonic_TurnSuper:
 	else
 		jsr		(QueueSound2).w						; play giant ring sound first
 
-	.playsupermusic:
 	if SuperMusic
 		move.w	#bgm_Super,d0
 	else
