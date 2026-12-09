@@ -3591,11 +3591,13 @@ dplcTiles := 0					; 128k Boundary Check for DPLCs End
 		include	"_anim/Drowning Countdown.asm"
 		include	"_incObj/-- Drowning Countdown.asm"
 
+		include "_inc/Apply Music.asm"					; NEW -- Handles setting Invinc/Super track, as well as music reset
+
 		include	"_incObj/-- Shield.asm"
-		include	"_incObj/-- Invincibility.asm"						; Split from Shields (RetroKoH)
+		include	"_incObj/-- Invincibility.asm"			; Split from Shields (RetroKoH)
 
 		include	"_incObj/03 Collision Switcher.asm"
-		include "_incObj/04 Auto Roll Tag.asm"						; Backported from Sonic 2
+		include "_incObj/04 Auto Roll Tag.asm"			; Backported from Sonic 2
 
 		include	"_incObj/-- Water Splash.asm"
 		include	"_anim/Water Splash.asm"

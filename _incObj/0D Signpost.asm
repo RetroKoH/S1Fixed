@@ -247,11 +247,14 @@ Sign_Exit:	; Routine 8 -- ; Moved this rts label to optimize some branches.
 ; ===========================================================================
 
 Sign_GotThrough:
+	if SMSResults
 		clr.b	(f_timecount).w					; stop time counter
 		move.b	#id_Results,(v_gamemode).w
 		rts
-	;	addq.b	#2,obRoutine(a0)
-	;	bra.s	GotThroughAct		; Added a short branch so I could include the table below
+	else
+		addq.b	#2,obRoutine(a0)
+		bra.s	GotThroughAct		; Added a short branch so I could include the table below
+	endif
 ; ===========================================================================
 
 GotThrough_UncList:
