@@ -302,14 +302,15 @@ RLoss_Bounce:	; Routine 2
 		; Ring Timers Fix End
 		; RHS Accidental Ring Deletion Fix
 		cmpi.w	#LevelYWrapTop,(v_limittop).w	; is vertical wrapping enabled?
-		beq.w	.chkflash					; if so, branch
+		beq.w	.no_wrap						; if so, branch
 		; Accidental Ring Deletion Fix End
 		move.w	(v_limitbtm).w,d0
 		addi.w	#$E0,d0
 		cmp.w	obY(a0),d0					; has object moved below level boundary?
-		blo.w	DeleteObject				; if yes, branch
+		blt.w	DeleteObject				; if yes, branch (change to signed to avoid losing them at the top boundary)
 		; Mercury Ring Flashing Effect
 
+	.no_wrap:
 	; RetroKoH/DeltaW Enemies Drop Rings Mod
 	; Lost Rings Attract code originally from ReadySonic (Mercury)
 	if EnemyRingsAttract
@@ -416,16 +417,16 @@ RAttract_Main:
 		move.b  d0,obRLoss_Timer(a0)	; Move d0 to new timer
 		move.b  d0,(v_ani3_time).w		; Move d0 to old timer (for animation purposes)
 
-.hasshield:
+	.hasshield:
 		; Fix accidental deletion of scattered rings - REV C EDIT
-		cmpi.w  #LevelYWrapTop,(v_limittop).w	; is vertical wrapping enabled?
-		beq.s   .display				; if so, branch
+;		cmpi.w  #LevelYWrapTop,(v_limittop).w	; is vertical wrapping enabled?
+;		beq.s   .display				; if so, branch
 		; End of fix
 
-		move.w	(v_limitbtm).w,d0
-		addi.w	#$E0,d0
-		cmp.w	obY(a0),d0				; has object moved below level boundary?
-		bcs.w	DeleteObject			; if yes, branch
+;		move.w	(v_limitbtm).w,d0
+;		addi.w	#$E0,d0
+;		cmp.w	obY(a0),d0				; has object moved below level boundary?
+;		bcs.w	DeleteObject			; if yes, branch
 
 .display:	
 		jmp		(DisplayAndCollision).l	; S3K TouchResponse
@@ -438,7 +439,8 @@ AttractedRing_Move:
 		moveq	#$30,d1
 		move.w	(v_player+obX).w,d0
 		cmp.w	obX(a0),d0
-		bcc.s	.branch1
+		bge.s	.branch1				; Sonic is at or to the right of the ring (signed)
+
 		neg.w	d1
 		tst.w	obVelX(a0)
 		bmi.s	.branch2
@@ -455,10 +457,19 @@ AttractedRing_Move:
 
 .branch2:
 		add.w	d1,obVelX(a0)
+
 		moveq	#$30,d1
 		move.w	(v_player+obY).w,d0
-		cmp.w	obY(a0),d0
-		bcc.s	.branch3
+		sub.w	obY(a0),d0				; signed distance from ring to Sonic
+
+		cmpi.w	#LevelYWrapTop,(v_limittop).w
+		bne.s	.y_ready
+		wrap_y_distance d0
+	
+	.y_ready:
+		tst.w	d0
+		bpl.s	.branch3				; Sonic is at or below the ring (signed)
+
 		neg.w	d1
 		tst.w	obVelY(a0)
 		bmi.s	.branch4
