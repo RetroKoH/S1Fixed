@@ -504,7 +504,7 @@ Level_StartGame:
 .notCredits:
 		move.b	d0,(f_levelstarted).w
 
-	if HUDCentiseconds=1	;Mercury HUD Centiseconds
+	if HUDCentiseconds	;Mercury HUD Centiseconds
 		move.b	#1,(f_timecount).w ; update time counter
 	endif	;end HUD Centiseconds
 
@@ -540,7 +540,6 @@ Level_SkipDeform:
 		if HUDScrollOut
 				tst.b	(f_timecount).w				; has the level ended?
 				bne.s	.notEnded					; if not, branch
-				
 
 				tst.b	(v_hudscrollpos).w			; has the HUD scrolled out?
 				beq.s	.skipHUDScroll				; if yes, branch
@@ -557,6 +556,21 @@ Level_SkipDeform:
 		.skipHUDScroll:
 	endif
 
+	; KoH Water Surface Fix
+	; Applying this fix here, instead of within the object itself.
+	; DeformLayers will offset the Water Surface sprite slightly, so proper screen alignment
+	; should happen AFTER that, before BuildSprites is run.
+		tst.b	(v_watersurface1+obSurf_Freeze).w
+		beq.s	.draw_sprites
+
+		move.w	(v_screenposx).w,d0
+		addi.w	#$60,d0
+		move.w	d0,(v_watersurface1+obX).w
+		addi.w	#$C0,d0
+		move.w	d0,(v_watersurface1+sub2_x_pos).w
+
+	.draw_sprites:
+	; KoH Water Surface Fix End
 		jsr		(BuildSprites).l
 		jsr		(ObjPosLoad).l
 		bsr.w	PaletteCycle

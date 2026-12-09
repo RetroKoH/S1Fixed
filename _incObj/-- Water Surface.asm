@@ -24,21 +24,13 @@ WaterSurface:
 
 Surf_Action:
 		move.w	(v_screenposx).w,d1					; get camera x position
-	; LuigiXHero Water Surface Fix
-		btst	#bitStart,(v_jpadpressed_actual).w	; is Start button pressed?
-		beq.s	.no_start							; if not, branch
-		andi.w	#$FFE0,d1							; round down to $20
-		bra.s	.even								; skip flicker shift
-	; Water Surface Fix End
-
-	.no_start:
 		andi.w	#$FFC0,d1							; round down to $40
+		addi.w	#$60,d1								; add initial position
 		btst	#0,(v_framebyte).w
 		beq.s	.even								; branch on even frames
 		addi.w	#$20,d1								; add $20 every odd frame to create flicker
 
 	.even:
-		addi.w	#$60,d1								; add initial position
 		move.w	d1,obX(a0)							; match	obj x-position to screen position
 		move.w	(v_waterpos_actual).w,d1
 		move.w	d1,obY(a0)							; match	obj y-position to water	height
