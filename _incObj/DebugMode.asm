@@ -283,7 +283,7 @@ Debug_ShowItem:
 		move.b	5(a2,d0.w),obFrame(a0)	; load frame number for item
 		rts	
 ; End of function Debug_ShowItem
-
+; ===========================================================================
 
 ; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
 
@@ -318,23 +318,43 @@ Debug_RestartMusic:
 	endif
 
 	if SuperMod
+; -----------------------------------------------------------------------
+; If SuperMod is enabled, check for SuperMusic
+	if SuperMusic
 		btst	#sta2ndSuper,(v_player+obStatus2nd).w	; is player in Super Form?
 		bne.s	.playsuper								; if yes, branch
-	endif
 
 		btst	#sta2ndInvinc,(v_player+obStatus2nd).w	; is Sonic invincible?
-		beq.s	.notinvinc								; if not, branch
-
-	if SuperMusic
+		bne.s	.playinvinc								; if yes, branch
+		bra.s	.notinvinc								; if both are not, skip ahead
+		
 	.playsuper:
 		move.w	#bgm_Super,d0
 		bra.s	.notinvinc
 	.playinvinc:
 		move.w	#bgm_Invincible,d0
+; ------------------------
 	else
-	.playsuper:
+; ------------------------
+		btst	#sta2ndSuper,(v_player+obStatus2nd).w	; is player in Super Form?
+		bne.s	.playinvinc								; if yes, branch
+
+		btst	#sta2ndInvinc,(v_player+obStatus2nd).w	; is Sonic invincible?
+		beq.s	.notinvinc								; if not, branch
+
+		.playinvinc:
+			move.w	#bgm_Invincible,d0
+	endif
+; -----------------------------------------------------------------------
+	else
+; -----------------------------------------------------------------------
+; If SuperMod is disabled, only check for invincibility
+		btst	#sta2ndInvinc,(v_player+obStatus2nd).w	; is Sonic invincible?
+		beq.s	.notinvinc								; if not, branch
+		
 	.playinvinc:
 		move.w	#bgm_Invincible,d0
+; -----------------------------------------------------------------------
 	endif
 
 	.notinvinc:
@@ -346,6 +366,13 @@ Debug_RestartMusic:
 	.notfinalzone:
 		tst.b	(f_lockscreen).w				; is Sonic at a boss?
 		beq.s	.finalcheck						; if not, branch
+	
+		cmpi.w	#(id_SBZ<<8)+1,(v_zone).w		; check if in the SBZ2 cutscene
+		beq.s	.dontrestart					; if yes, branch and don't reset music
+
+		tst.b	(v_bossstatus).w				; has the boss been defeated?
+		bne.s	.dontrestart
+
 		move.w	#bgm_Boss,d0
 
 	.finalcheck:
@@ -362,6 +389,7 @@ Debug_RestartMusic:
 	.dontrestart:
 		rts
 ; End of function Debug_RestartMusic
+; ===========================================================================
 
 DebugMode_SS:
 	; LavaGaming Object Routine Optimization
