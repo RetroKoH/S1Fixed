@@ -339,7 +339,7 @@ SSResultsSlots: = 0
 ; Name: S1 8-bit Results Screen
 ; Credit: RetroKoH
 ; Function: Displays a dedicated Results screen at the end of a level (Sonic 1: 8-bit)
-SMSResults: = 1
+SMSResults: = 0
 
 ; ----- SPECIAL STAGES -----------------------------------------------------------
 

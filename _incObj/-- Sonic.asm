@@ -324,6 +324,15 @@ Sonic_Display:
 	if ~~AmbienceMode
 		tst.b	(f_lockscreen).w
 		bne.s	.removeinvincible
+
+		; Preserve the Final Zone cue during SBZ2's lead-in (in-case of debug mode, or if the
+		; user modifies the cutscene to allow Invincibility or Super for some reason)
+		cmpi.w	#(id_SBZ<<8)+1,(v_zone).w
+		bne.s	.checkair
+		cmpi.b	#bgm_FZ,(v_lastbgmplayed).w
+		beq.s	.removeinvincible
+
+	.checkair:
 		cmpi.b	#$C,(v_air).w
 		blo.s	.removeinvincible
 
@@ -1795,8 +1804,8 @@ Sonic_TurnSuper:
 	else
 		move.w	#bgm_Invincible,d0
 	endif
-		move.b	d0,(v_lastbgmplayed).w				; store last played music
-		jmp		(QueueSound1).w						; play invincibility music
+
+		bra.w	ApplySpecialMusic					; play special music if able
 	endif
 ; End of function Sonic_TurnSuper
 ; ===========================================================================

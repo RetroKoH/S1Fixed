@@ -156,22 +156,17 @@ Pow_Invinc:
 		_move.l	#StarsItem,(v_starsobj+obAddr).w		; load stars object (Leads to a crash at the bottom of SYZ3)
 
 	.skip_loading:
-		tst.b	(f_lockscreen).w						; is boss mode on?
-		bne.s	.nomusic								; if yes, branch
-		cmpi.b	#$C,(v_air).w
-		bls.s	.nomusic
 
 	if AmbienceMode
+	.nomusic:
 		rts
 	else
 		move.w	#bgm_Invincible,d0
-		move.b	d0,(v_lastbgmplayed).w					; store last played music
-		jmp		(QueueSound1).w							; play invincibility music
-	endif
-; ===========================================================================
+		jmp		(ApplySpecialMusic).l						; play special music if able
 
-.nomusic:
-		rts	
+	.nomusic:
+		rts
+	endif
 ; ===========================================================================
 
 Pow_Rings:

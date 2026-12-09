@@ -377,27 +377,46 @@ ResumeMusic:
 			move.w	#bgm_SBZ,d0					; play SBZ music
 		endif
 
-
 	.notsbz:
 		if SuperMod
+	; -----------------------------------------------------------------------
+	; If SuperMod is enabled, check for SuperMusic
+		if SuperMusic
 			btst	#sta2ndSuper,(v_player+obStatus2nd).w	; is player in Super Form?
 			bne.s	.playsuper								; if yes, branch
-		endif
+
+			btst	#sta2ndInvinc,(v_player+obStatus2nd).w	; is Sonic invincible?
+			bne.s	.playinvinc								; if yes, branch
+			bra.s	.notinvinc								; if both are not, skip ahead
+			
+		.playsuper:
+			move.w	#bgm_Super,d0
+			bra.s	.notinvinc
+		.playinvinc:
+			move.w	#bgm_Invincible,d0
+	; ------------------------
+		else
+	; ------------------------
+			btst	#sta2ndSuper,(v_player+obStatus2nd).w	; is player in Super Form?
+			bne.s	.playinvinc								; if yes, branch
 
 			btst	#sta2ndInvinc,(v_player+obStatus2nd).w	; is Sonic invincible?
 			beq.s	.notinvinc								; if not, branch
 
-	if SuperMusic
-	.playsuper:
-		move.w	#bgm_Super,d0
-		bra.s	.notinvinc
-	.playinvinc:
-		move.w	#bgm_Invincible,d0
-	else
-	.playsuper:
-	.playinvinc:
-		move.w	#bgm_Invincible,d0
-	endif
+			.playinvinc:
+				move.w	#bgm_Invincible,d0
+		endif
+	; -----------------------------------------------------------------------
+		else
+	; -----------------------------------------------------------------------
+	; If SuperMod is disabled, only check for invincibility
+			btst	#sta2ndInvinc,(v_player+obStatus2nd).w	; is Sonic invincible?
+			beq.s	.notinvinc								; if not, branch
+			
+		.playinvinc:
+			move.w	#bgm_Invincible,d0
+	; -----------------------------------------------------------------------
+		endif
 
 	.notinvinc:
 			tst.b	(f_lockscreen).w			; is Sonic at a boss?
