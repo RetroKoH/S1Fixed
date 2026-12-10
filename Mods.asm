@@ -447,12 +447,6 @@ SaveProgressMod: = EnableSRAM*1
 ; Function: Replaces the Sonic 1 Level Select with a Sonic 2-inspired Level Select
 NewLevelSelect:	= 1
 
-; Name: Chunks In ROM
-; Credit: Mercury/FraGag
-; Loads Chunks (256x256)/Blocks (16x16) directly from ROM, freeing a huge amount of RAM.
-BlocksInROM: = 1						; if set to 1, frees RAM ($0000-$A3FF)
-ChunksInROM: = 1						; if set to 1, frees RAM ($B000-$C7FF)
-
 ; Name: Water Surface Sprite Mod
 ; Credit: RetroKoH
 ; If enabled, LZ uses Water Surface sprites from Sonic 2's Aquatic Ruins Zone (albeit recolored to match LZ)
