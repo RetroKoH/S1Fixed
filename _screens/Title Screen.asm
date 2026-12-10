@@ -87,22 +87,11 @@ Tit_LoadText:
 		bsr.w	LevelSizeLoad
 		bsr.w	DeformLayers
 
-	if BlocksInROM	;Mercury Blocks In ROM
+	; Mercury Blocks In ROM
 		move.l	#Blk16_GHZ,(v_16x16).l		; store the ROM address for the block mappings
-	else
-		lea		(v_16x16).w,a1				; address to load decompressed blocks to
-		lea		(Blk16_GHZ).l,a0			; load GHZ 16x16 mappings
-		move.w	#make_art_tile(ArtTile_Level,0,FALSE),d0
-		bsr.w	EniDec
-	endif
 
-	if ChunksInROM	;Mercury Chunks In ROM
+	; Mercury Chunks In ROM
 		move.l	#Blk128_GHZ,(v_128x128).l	; store the ROM address for the chunk mappings
-	else
-		lea		(Blk128_GHZ).l,a0			; load GHZ 128x128 mappings
-		lea		(v_128x128&$FFFFFF).l,a1	; address to load decompressed chunks to
-		bsr.w	KosDec
-	endif
 
 		bsr.w	LevelLayoutLoad
 		bsr.w	PaletteFadeOut
@@ -115,16 +104,8 @@ Tit_LoadText:
 		move.w	#$6000,d2
 		bsr.w	DrawChunks
 
-	if ChunksInROM	;Mercury Chunks In ROM
+	; Mercury Chunks In ROM
 		copyTilemap	Eni_Title,vram_fg+$208,34,22			; RetroKoH Title Screen Adjustment
-	else
-		lea		(v_128x128&$FFFFFF).l,a1					; address to load decompressed chunks to
-		lea		(Eni_Title).l,a0							; load title screen mappings
-		clr.w	d0
-		bsr.w	EniDec
-
-		copyTilemap	v_128x128&$FFFFFF,vram_fg+$208,34,22	; RetroKoH Title Screen Adjustment
-	endif
 
 		locVRAM	ArtTile_Level*tile_size
 		lea		(Nem_Title).l,a0						; load Title Screen patterns -- Clownacy S2 Level Art Loading

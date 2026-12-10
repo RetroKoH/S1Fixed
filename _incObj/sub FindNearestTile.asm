@@ -12,9 +12,6 @@
 ; Optimized by RetroKoH, based on Sonic 2's Floor_ChkTile
 ; ---------------------------------------------------------------------------
 
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
-
 FindNearestTile:
 		move.w	d2,d0				; MJ: load Y position
 		andi.w	#$780,d0			; MJ: get within 780 (E00 pixels) in multiples of 80
@@ -24,23 +21,15 @@ FindNearestTile:
 		andi.w	#$7F,d1				; MJ: get within 7F
 		add.w	d1,d0				; MJ: add calc'd Y to calc'd X
 
-	if ChunksInROM=1	;Mercury Chunks In ROM
-		moveq	#0,d1
-	else
-		moveq	#-1,d1
-	endif	;Chunks In ROM
+		moveq	#0,d1				; Mercury Chunks In ROM
 
 		lea		(v_lvllayout).w,a1	; MJ: load address of Layout to a1
 		move.b	(a1,d0.w),d1		; MJ: collect correct chunk ID based on the X and Y position
 
 ; Credit to IsoKilo
-	if ChunksInROM=1	; Mercury Chunks in ROM
+	; Mercury Chunks in ROM
 		add.w	d1,d1
 		move.w	word_1E5D0(pc,d1.w),d1
-	else
-		andi.w	#$FF,d1				; MJ: keep within FF
-		lsl.w	#7,d1				; MJ: multiply by 80
-	endif
 
 		move.w	d2,d0				; MJ: load Y position
 		andi.w	#$70,d0				; MJ: keep Y within 80 pixels
@@ -50,9 +39,7 @@ FindNearestTile:
 		andi.w	#$E,d0				; MJ: keep X within 10 pixels
 		add.w	d0,d1				; MJ: add to ror'd chunk ID
 
-	if ChunksInROM=1	;Mercury Chunks In ROM
-		add.l	(v_128x128).l,d1
-	endif	;Chunks In ROM
+		add.l	(v_128x128).l,d1	; Mercury Chunks In ROM
 
 		movea.l	d1,a1				; MJ: set address (Chunk to read)
 		rts							; MJ: return

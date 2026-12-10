@@ -2555,11 +2555,7 @@ DrawFlipXY:
 		move.l	d5,(a6)
 		rts	
 ; End of function DrawBlocks
-
 ; ===========================================================================
-
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
 
 ; Gets address of block at a certain coordinate
 ; Parameters:
@@ -2572,14 +2568,11 @@ DrawFlipXY:
 ; DrawBlocks:
 GetBlockData:
 		add.w	(a3),d5		; MJ: load X position to d5
+
 GetBlockData_2:
 		add.w	4(a3),d4	; MJ: load Y position to d4
 
-	if BlocksInROM=1	;Mercury Blocks In ROM
-		movea.l	(v_16x16).l,a1
-	else
-		lea	(v_16x16).w,a1	; MJ: load Block's location
-	endif	;end Blocks In ROM
+		movea.l	(v_16x16).l,a1	; Mercury Blocks In ROM
 
 		; Turn Y coordinate into index into level layout
 		move.w	d4,d3		; MJ: copy Y position to d3
@@ -2593,11 +2586,7 @@ GetBlockData_2:
 		lsl.w	#1,d3		; MJ: multiply by 2 (So it skips the BG)
 		add.w	d3,d0		; MJ: add calc'd Y pos
 
-	if ChunksInROM=1	;Mercury Chunks In ROM
-		moveq	#0,d3
-	else
-		moveq	#-1,d3		; MJ: prepare FFFF in d3
-	endif	;Chunks In ROM
+		moveq	#0,d3		; Mercury Chunks In ROM
 
 		move.b	(a4,d0.w),d3	; MJ: collect correct chunk ID from layout
 		; Turn chunk ID into index into chunk table
@@ -2611,9 +2600,7 @@ GetBlockData_2:
 		add.w	d4,d3		; MJ: add calc'd Y pos to ror'd d3
 		add.w	d5,d3		; MJ: add calc'd X pos to ror'd d3
 
-	if ChunksInROM=1	;Mercury Chunks In ROM
-		add.l	(v_128x128).l,d3
-	endif	;Chunks In ROM
+		add.l	(v_128x128).l,d3	; Mercury Chunks In ROM
 
 		movea.l	d3,a0		; MJ: set address (Chunk to read)
 		move.w	(a0),d3
@@ -2625,9 +2612,7 @@ GetBlockData_2:
 locret_6C1E:
 		rts	
 ; End of function GetBlockData
-
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
+; ===========================================================================
 
 ; Produces a VRAM plane access command from coordinates
 ; Parameters:
@@ -2825,24 +2810,12 @@ LevelDataLoad:
 ; fallthrough (We keep the next label purely for the QuickRestart mod)
 
 LevelDataLoad_2:
-	if BlocksInROM	;Mercury Blocks In ROM
+	; Mercury Blocks In ROM
 		move.l	(a2)+,(v_16x16).l			; store the ROM address for the block mappings
 		andi.l	#$FFFFFF,(v_16x16).l
-	else
-		movea.l	(a2)+,a0
-		lea		(v_16x16).w,a1				; RAM address for 16x16 mappings
-		clr.w	d0
-		bsr.w	EniDec
-	endif
 
-	if ChunksInROM	;Mercury Chunks In ROM
+	; Mercury Chunks In ROM
 		move.l	(a2)+,(v_128x128).l			; store the ROM address for the chunk mappings
-	else
-		movea.l	(a2)+,a0
-		lea		(v_128x128&$FFFFFF).l,a1	; RAM address for 128x128 mappings
-		bsr.w	KosDec
-	endif
-
 		bsr.w	LevelLayoutLoad
 
 	; Load Level Palette
@@ -5114,14 +5087,9 @@ Nem_SegaLogo:	binclude	"artnem/Sega Logo.nem" ; large Sega logo
 Eni_SegaLogo:	binclude	"tilemaps/Sega Logo.eni" ; large Sega logo (mappings)
 			even
 
-	if ChunksInROM=1	;Mercury Chunks In ROM
-Eni_Title:	binclude	"tilemaps_u/Title Screen.bin" ; title screen foreground (mappings)
+	; Mercury Chunks In ROM
+Eni_Title:	binclude	"tilemaps/Title Screen.unc" ; title screen foreground (uncompressed mappings)
 		even
-	else
-Eni_Title:	binclude	"tilemaps/Title Screen.eni" ; title screen foreground (mappings)
-		even
-	endif	;Chunks In ROM
-
 
 	if SaveProgressMod=1
 Nem_TitleFg:	binclude	"artnem/Title Screen Foreground (Menu).nem"

@@ -17,13 +17,8 @@ RingConsumeSlots = $3F
 	phase ramaddr ( $FFFF0000 )
 v_ram_start:
 
-	if ChunksInROM=0
-v_128x128:				ds.b	$8000			; 128x128 chunk mappings ($100 chunks * $80 bytes)
-v_128x128_end:
-	else
-v_128x128:				ds.l	1				; address location of 128x128 chunk mappings
+v_128x128:				ds.l	1				; address location of 128x128 chunk mappings (ChunksInROM)
 					ds.l	$1FFF	; unused ($8000 - 4) bytes
-	endif
 
 v_lvllayout:			ds.b	$1000			; level and background layouts
 v_collision1:			ds.b	$300
@@ -60,12 +55,8 @@ v_ngfx_buffer:			ds.b	$200			; Nemesis graphics decompression buffer
 v_ngfx_buffer_end:
 v_spritequeue:			ds.b	$400			; sprite display queue, in order of priority
 
-	if BlocksInROM=0
-v_16x16:				ds.b	$1800			; 16x16 tile mappings
-	else
-v_16x16:				ds.l	1				; address location of 16x16 block mappings
+v_16x16:				ds.l	1				; address location of 16x16 block mappings (BlocksInROM)
 					ds.l	$5FF	; unused ($1800 - 4) bytes
-	endif
 
 ; Flamewing/MarkeyJester improved DMA Queue
 v_vdp_comm_buffer:		ds.b	$FC				; buffer for DMA Queue replacing the old art buffer.
