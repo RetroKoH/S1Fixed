@@ -88,7 +88,7 @@ Yad_ChkWall:
 		move.b	obDispWid(a0),d3
 		tst.w	obVelX(a0)					; is yadrin moving to the left?
 		bmi.s	.moving_left				; if yes, branch
-		bsr.w	ObjHitWallRight
+		jsr		(ObjHitWallRight).l
 		tst.w	d1							; has yadrin hit wall to the right?
 		bpl.s	.no_collision				; if not, branch
 

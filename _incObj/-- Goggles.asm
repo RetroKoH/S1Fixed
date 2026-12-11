@@ -2,7 +2,8 @@
 ; Object - Goggles
 ; ---------------------------------------------------------------------------
 ; OST Constants
-obGoggle_PrevFrame:		equ objoff_3F		; 1 byte  | stored frame for DPLC handling
+obGoggle_PrevFrame:	equ objoff_3D		; 
+obGoggle_Parent:	equ objoff_3E		; 2 bytes | OST address of Sonic (or character wearing the Goggles)
 ; ---------------------------------------------------------------------------
 
 GogglesItem:
@@ -19,10 +20,15 @@ GogglesItem:
 Goggles_Display:
 		btst	#sta2ndGoggles,(v_player+obStatus2nd).w	; does Sonic have Goggles?
 		beq.s	.delete									; if not, branch
-		move.w	(v_player+obX).w,obX(a0)
-		move.w	(v_player+obY).w,obY(a0)
-		move.b	(v_player+obStatus).w,obStatus(a0)
-		andi.b	#maskFlipX,obStatus(a0)					; Copy first bit, so the Shield is always facing in the same direction as the player.
+		
+		movea.w	obGoggle_Parent(a0),a1					; a1 = player
+		move.w	obX(a1),obX(a0)
+		move.w	obY(a1),obY(a0)
+		move.b	obFrame(a1),obFrame(a0)
+		moveq	#(maskFlipX+maskFlipY),d0
+		and.b	obRender(a1),d0							; get Sonic's X/Y flips
+		andi.b	#$FC,obRender(a0)						; clear Goggles' x/y flips
+		or.b	d0,obRender(a0)							; combine Sonic's x/yflip bits to Goggles' obRender
 		bsr.s	Goggles_LoadGfx							; RetroKoH VRAM Overhaul
 		jmp		(DisplaySprite).l
 ; ===========================================================================
@@ -67,6 +73,6 @@ Goggles_LoadGfx:
 		jsr		(QueueDMATransfer).w
 		dbf		d5,.readentry	; repeat for number of entries
 
-.nochange:
+	.nochange:
 		rts
 ; ===========================================================================
