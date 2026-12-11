@@ -207,10 +207,15 @@ Pow_S:
 ; ===========================================================================
 
 Pow_Goggles:
-		bset	#sta2ndGoggles,(v_player+obStatus2nd).w		; give Sonic goggles
-		_move.l	#GogglesItem,(v_gogglesobj+obAddr).w		; load goggles object ($8F)
+		movem.l a0-a1,-(sp)								; Move a0, a1 and a2 onto stack
+		lea		(v_player).w,a0
+		lea		(v_gogglesobj).w,a1
+		bset	#sta2ndGoggles,obStatus2nd(a0)			; give Sonic goggles
+		_move.l	#GogglesItem,obAddr(a1)					; load goggles object
+		move.w	a0,obGoggle_Parent(a1)					; set player as the parent
+		movem.l (sp)+,a0-a1								; Move a0, a1 and a2 from stack
 		move.w	#sfx_A2,d0
-		jmp		(QueueSound1).w								; play sound
+		jmp		(QueueSound1).w							; play sound
 ; ===========================================================================
 
 	if ShieldsMode
