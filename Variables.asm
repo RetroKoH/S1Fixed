@@ -561,19 +561,22 @@ v_ram_end:
 	dephase
 
 ; Special stage
-v_ssbuffer1			= v_128x128
-
-v_ssblockbuffer		= v_ssbuffer1+$1020			; ($2000 bytes)
-v_ssblockbuffer_end	= v_ssblockbuffer+$80*$40
-
-v_ssbuffer2			= v_128x128+$4000
-v_ssblocktypes		= v_ssbuffer2
-
-v_ssitembuffer		= v_ssbuffer2+$400			; ($100 bytes)
-v_ssitembuffer_end	= v_ssitembuffer+$100
-
-v_ssbuffer3			= v_ssitembuffer_end
-v_ssscroll_buffer	= v_ngfx_buffer+$100
+	phase	$FF0000
+v_sslayout_base:	ds.b	(ss_layout_rowlength*ss_layout_padding)+ss_layout_padding ; SS layout start, with top and left padding ($20 cells each)
+v_sslayout_actual:	ds.b	ss_layout_rowlength*ss_layout_rows ; actual SS layout, after padding
+v_sslayout_end:							; end of SS layout buffer
+			ds.b	$FE0				; unused in SS
+v_ss_spritesettings:	ds.b	8*$4F				; sprite mappings/VRAM settings loaded from SS_MapIndex (total $278 bytes)
+v_sslayout_decompress:	equ	v_ss_spritesettings		; temporary buffer when decompressing the Enigma-compressed SS layout ($1000 bytes)
+			ds.b	$188				; unused in SS
+v_ss_animations:	ds.b	8*$20				; animation update queue (8 bytes per entry, $20 entries total)
+v_ss_animations_end:						; end of animation update queue
+	org	$FFFF8000					; (need 32-bit addressing starting at FFFF8000)
+			ds.b	$2A00				; unused in SS
+v_ss_scroll_bubbles:	ds.b	$28				; buffer to store scroll positions for SS background bubbles
+			ds.b	$D8				; unused in SS
+v_ss_scroll_clouds:	ds.b	$1C				; buffer to store scroll positions for SS background clouds
+	dephase
 
 ; Error handler
 	phase v_objstate

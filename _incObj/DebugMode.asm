@@ -520,7 +520,7 @@ Debug_SpecialControl:
 ; place new block at our current location
 		move.b	(v_debugitem).w,d0
 		lsl.b	#3,d0						; multiply by 8
-		lea		(v_ssbuffer1&$FFFFFF).l,a1
+		lea		(v_ram_start).l,a1
 		moveq	#0,d2
 		move.w	obY(a0),d2
 		addi.w	#$50,d2
