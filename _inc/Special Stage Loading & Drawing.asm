@@ -204,7 +204,7 @@ SS_AnimateBlocks:
 		move.b	d0,8*SSBlock_Emld5(a1)				; animate emerald 5 (red)
 		move.b	d0,8*SSBlock_Emld6(a1)				; animate emerald 6 (grey)
 	if SevenEmeralds
-		move.b	d0,SSBlock_Emld7(a1)				; animate emerald 6 (cyan)
+		move.b	d0,8*SSBlock_Emld7(a1)				; animate emerald 7 (cyan)
 	endif
 
 	; --- Animate glass blocks (8 frames) ---
