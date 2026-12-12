@@ -12,11 +12,10 @@ emldCount: = 6
 SS_ShowLayout:
 		move.w	d7,-(sp)						; backup remaining sprites from BuildSprites_Objects (which is called before SS_ShowLayout)
 		bsr.w	SS_AnimateBlocks				; animate walls, rings, and other blocks
-		bsr.w	SS_AniItems						; animate queued events for touched blocks
+		bsr.w	SS_ExecuteAnimationQueue		; animate queued events for touched blocks
 ; ---------------------------------------------------------------------------
 
 	; --- Calculate the rotated position of the layout grid ---
-		lea		(v_ssbuffer3&$FFFFFF).l,a1		; address to write grid coords
 		move.b	(v_ssangle).w,d0				; get current angle of the special stage rotation
 
 	if ~~SmoothSpecialStages	; Cinossu Smooth Special Stages
@@ -28,6 +27,21 @@ SS_ShowLayout:
 		move.w	d1,d5							; backup cosine result
 		muls.w	#ss_blocksize,d4				; d4 = X-rotation delta after each cell
 		muls.w	#ss_blocksize,d5				; d5 = Y-rotation delta after each cell
+	asl.l	#8,d4					; shift up a byte
+	asl.l	#8,d5					; shift up a byte
+	movea.l	d5,a2					; backup cosine delta
+	movea.l	d4,a3					; backup sine delta
+
+	move.w	d1,d2					; backup cosine result
+	muls.w	#-ss_blocksize*ss_matrixsize,d2		; multiply by negative row width
+	asl.l	#8,d2					; shift up a byte
+	sub.l	d4,d2					; d2 = X-position delta after each row
+	move.w	d0,d3					; backup sine result
+	muls.w	#-ss_blocksize*ss_matrixsize,d3		; multiply by negative row width
+	asl.l	#8,d3					; shift up a byte
+	add.l	d5,d3					; d3 = Y-position delta after each row
+	move.w	(sp)+,d7				; restore number of remaining sprites
+	movem.l	d2-d3,-(sp)				; backup row deltas
 
 		moveq	#0,d2
 		move.w	(v_screenposx).w,d2				; get current camera X-position
@@ -43,9 +57,6 @@ SS_ShowLayout:
 		neg.w	d3								; make remainder negative
 		addi.w	#-(ss_matrixsize-1)*ss_blocksize/2,d3	; d3 = base Y-offset for all cells (-$B4)
 
-		move.w	#ss_matrixsize-1,d7				; calculate rotated positions for all rows
-	.loop_gridrow:
-		movem.w	d0-d2,-(sp)						; backup sine, cosine, and X offset per row
 		movem.w	d0-d1,-(sp)						; backup sine and cosine a second time
 		neg.w	d0								; negate sine for X-rotation term
 		muls.w	d2,d1							; X * cos
@@ -56,29 +67,15 @@ SS_ShowLayout:
 		muls.w	d2,d0							; X * sin
 		muls.w	d3,d1							; Y * cos
 		add.l	d0,d1							; d1 = rotated Y-position
-		move.l	d6,d2							; d2 = rotated X-position
-
-		move.w	#ss_matrixsize-1,d6				; calculate rotated positions for all cells in this row
-	.loop_gridcell:
-		move.l	d2,d0							; get X-position
-		asr.l	#8,d0							; shift down a byte
-		move.w	d0,(a1)+						; write rotated X-position for cell
-		move.l	d1,d0							; get Y-position
-		asr.l	#8,d0							; shift down a byte
-		move.w	d0,(a1)+						; write rotated Y-position for cell
-		add.l	d5,d2							; increase Y-position by cosine Y-delta for next cell
-		add.l	d4,d1							; increase Y-position by sine X-delta for next cell
-		dbf		d6,.loop_gridcell				; loop until all cells for this row have been calculated
-
-		movem.w	(sp)+,d0-d2						; restore sine, cosine, and X offset for next row
-
-		addi.w	#ss_blocksize,d3				; increase base Y-position by block height
-		dbf		d7,.loop_gridrow				; loop until all rows have been calculated
-
-		move.w	(sp)+,d7						; restore number of remaining sprites
+	move.l	d6,d3					; d3 = rotated X-position
+	move.l	d1,d6					; d6 = rotated Y-position
+	asl.l	#8,d3					; shift up a byte
+	asl.l	#8,d6					; shift up a byte
+	addi.l	#(128+(screen_width/2))<<16,d3	; convert to sprite X-position
+	addi.l	#(128+(screen_height/2))<<16,d6	; convert to sprite Y-position
 
 	; --- Insert block types into rotated grid and render them as sprites ---
-		lea		(v_ssbuffer1&$FFFFFF).l,a0		; v_ss_layout
+		lea		(v_ram_start).l,a0				; v_ss_layout
 
 		moveq	#0,d0
 		move.w	(v_screenposy).w,d0				; get current camera Y-position
@@ -91,28 +88,28 @@ SS_ShowLayout:
 		divu.w	#ss_blocksize,d0				; divide camera X-position by block size
 		adda.w	d0,a0							; a0 = first row and cell to be rendered
 
-		lea		(v_ssbuffer3&$FFFFFF).l,a4		; transformation grid (v_ss_sprite_grid_plot)
-		move.w	#ss_matrixsize-1,d3				; render 16 rows
+	lea	-(ss_layout_rowlength+1)*2(a0),a0	; start two rows and cells earlier
+	lea	(v_ss_spritesettings).l,a5			; load block definitions array
+	move.w	#ss_matrixsize-1,-(sp)			; render 16 rows
 
 	.loopAllRows:
-		move.w	#ss_matrixsize-1,d6				; render 16 blocks per row
+	lea	ss_matrixsize(a0),a4				; render 16 blocks per row
 
 	.loopRow:
-		moveq	#0,d2
 		move.b	(a0)+,d2						; get next block ID
 		beq.s	.nextblock						; if it's a blank block, branch
 		cmpi.b	#SSBlock_GlassAni4,d2			; is block ID greater than the last possible one?
 		bhi.s	.nextblock						; if yes, the ID is invalid. Render empty block instead
 
-		move.w	(a4),d0							; get rotated X-position for this cell
-		addi.w	#128+(screen_width/2),d0		; d0 = sprite X-position
+	move.l	d3,d0							; get rotated X-position for this cell
+	swap	d0								; d0 = sprite X-position
 		cmpi.w	#128-16,d0						; is sprite offscreen to the left?
 		blo.s	.nextblock						; if yes, skip drawing
 		cmpi.w	#128+screen_width+16,d0			; is sprite offscreen to the right?
 		bhs.s	.nextblock						; if yes, skip drawing
 
-		move.w	2(a4),d1						; get rotated Y-position for this cell
-		addi.w	#128+(screen_height/2),d1		; d1 = sprite Y-position
+	move.l	d6,d1							; get rotated Y-position for this cell
+	swap	d1								; d1 = sprite Y-position
 		cmpi.w	#128-16,d1						; is sprite offscreen to the top?
 		blo.s	.nextblock						; if yes, skip drawing
 		cmpi.w	#128+screen_height+16,d1		; is sprite offscreen to the bottom?
@@ -120,16 +117,15 @@ SS_ShowLayout:
 
 ; .drawBlock:
 		tst.w	d7								; check sprite limit (Mega Drive can only handle 80 at a time)
-		bmi.s	.nextblock						; if all sprite slots are taken up, skip drawing (need to change this to skip to end)
+	bmi.s	.end							; if all sprite slots are taken up, skip drawing
 
-		lea		(v_ssblocktypes&$FFFFFF).l,a5	; load block definitions array
+	ext.w	d2								; extend block ID to word
 		lsl.w	#3,d2							; multiply by 8 bytes per entry
-		lea		(a5,d2.w),a5					; get data for block ID
-		movea.l	(a5)+,a1						; load mappings (the block's equivalent of an object's obMap)
-		move.w	(a5)+,d4						; get frame ID (the block's equivalent of an object's obFrame)
+	movea.l	(a5,d2.w),a1					; get mappings pointer (the block's equivalent of an object's obMap)
+	move.w	4(a5,d2.w),d4					; get frame ID (the block's equivalent of an object's obFrame)
 		add.w	d4,d4							; double for word-based indexing
 		adda.w	(a1,d4.w),a1					; get mappings for current frame
-		move.w	(a5)+,d5						; get art tile / VRAM settings
+	move.w	6(a5,d2.w),d5					; get art tile / VRAM settings
 		; S2 BuildSprites Change
 		move.w	(a1)+,d4						; number of sprite pieces (S3K BuildSprites: loading .w, so no need to clear d4)
 		subq.w	#1,d4							; subtract 1 for dbf (S2 BuildSprites Change .b > .w)
@@ -138,12 +134,19 @@ SS_ShowLayout:
 		jsr		(BuildSpr_Normal).l				; write data from sprite pieces to buffer (never flipped)
 
 	.nextblock:
-		addq.w	#4,a4							; advance to the next block in the row
-		dbf		d6,.loopRow						; loop until all blocks in row have been rendered
+	add.l	a2,d3							; increase Y-position by cosine Y-delta for next cell
+	add.l	a3,d6							; increase Y-position by sine X-delta for next cell
+	cmpa.l	a4,a0							; has the end of the row been reached?
+	bne.s	.loopRow						; loop until all blocks in row have been rendered
+	add.l	2(sp),d3						; add X-position delta for next row
+	add.l	6(sp),d6						; add Y-position delta for next row
 
-		lea		spritelayer_size-ss_matrixsize(a0),a0	; advance to the next row in the layout
-		dbf		d3,.loopAllRows					; loop until all rows were rendered
+		lea		ss_layout_rowlength-ss_matrixsize(a0),a0	; advance to the next row in the layout
+	subq.w	#1,(sp)							; decrement row counter
+	bpl.s	.loopAllRows					; loop until all rows were rendered
 
+	.end:
+	lea	10(sp),sp							; restore stack pointer
 		jmp		(BuildSprites_Finish).l
 ; End of function SS_ShowLayout
 ; ===========================================================================
@@ -156,7 +159,7 @@ SS_ShowLayout:
 SS_AnimateBlocks:
 	if ~~DynamicSpecialStageWalls
 	; --- Rotate square walls ---
-		lea		((v_ssblocktypes+$C)&$FFFFFF).l,a1	; load sprite settings array, skip blank and target frame ID (word, +5-1)
+		lea		((v_ss_spritesettings+$C)&$FFFFFF).l,a1	; load sprite settings array, skip blank and target frame ID (word, +5-1)
 		moveq	#0,d0
 		move.b	(v_ssangle).w,d0					; get current rotation angle
 		lsr.b	#2,d0								; divide by 4 (walls are snapped to multiples of 4 degrees)
@@ -174,7 +177,7 @@ SS_AnimateBlocks:
 	endif	; DynamicSpecialStageWalls end
 
 	; --- Animate rings (8 frames) ---
-		lea		((v_ssblocktypes+5)&$FFFFFF).l,a1	; frame id of first sprite (it's blank, but that doesn't matter)
+		lea		((v_ss_spritesettings+5)&$FFFFFF).l,a1	; frame id of first sprite (it's blank, but that doesn't matter)
 		subq.b	#1,(v_ani1_time).w					; decrement delay until ring animation needs to update
 		bpl.s	.updateRingFrame					; if time remains, branch
 		move.b	#3,(v_ani1_time).w					; reset timer (Smooth Rings: #7 -> #3)
@@ -229,7 +232,7 @@ SS_AnimateBlocks:
 		andi.b	#7,(v_ani0_frame).w					; wrap around every 8 frames
 
 	.updateWallPalettes:
-		lea		((v_ssblocktypes+$16)&$FFFFFF).l,a1	; start with tile id of 2nd wall sprite
+		lea		((v_ss_spritesettings+$16)&$FFFFFF).l,a1	; start with tile id of 2nd wall sprite
 		lea		SS_Wall_Palettes_VRAM(pc),a0		; load wall VRAM settings, containing the palette line bits
 		moveq	#0,d0
 		move.b	(v_ani0_frame).w,d0					; get current frame
@@ -287,8 +290,8 @@ SS_Wall_Palettes_VRAM:
 
 ; SS_RemoveCollectedItem: <-- old misnomer
 SS_FindFreeAnimationSlot:
-		lea		(v_ssitembuffer&$FFFFFF).l,a2		; address of sprite update list
-		move.w	#(v_ssitembuffer_end-v_ssitembuffer)/8-1,d0	; up to $20 slots
+		lea		(v_ss_animations&$FFFFFF).l,a2		; address of sprite update list
+		move.w	#(v_ss_animations_end-v_ss_animations)/8-1,d0	; up to $20 slots
 
 	.loop:
 		tst.b	(a2)						; is slot free?
@@ -319,9 +322,10 @@ ss_ani_frame:	equ 3
 ss_ani_block:	equ 4
 ; ---------------------------------------------------------------------------
 
-SS_AniItems:
-		lea		(v_ssitembuffer&$FFFFFF).l,a0		; address of sprite update list
-		move.w	#(v_ssitembuffer_end-v_ssitembuffer)/8-1,d7	; up to $20 slots
+; SS_AniItems:
+SS_ExecuteAnimationQueue:
+		lea		(v_ss_animations&$FFFFFF).l,a0		; address of sprite update list
+		move.w	#(v_ss_animations_end-v_ss_animations)/8-1,d7	; up to $20 slots
 
 	.loop:
 		moveq	#0,d0
@@ -336,7 +340,7 @@ SS_AniItems:
 		dbf		d7,.loop					; loop until all event slots were checked
 
 		rts
-; End of function SS_AniItems
+; End of function SS_ExecuteAnimationQueue
 ; ===========================================================================
 
 SS_AniIndex:
@@ -604,22 +608,22 @@ SS_LoadData:
 
 	; --- Decompress Enigma-compressed special stage layout to a temporary buffer ---
 		movea.l	SS_LayoutIndex(pc,d0.w),a0		; load compressed special stage layout
-		lea		(v_ssbuffer2&$FFFFFF).l,a1		; set decompression buffer for layout
+		lea		(v_sslayout_decompress).l,a1	; set decompression buffer for layout
 		move.w	#make_art_tile(ArtTile_SS_Background_Clouds,0,FALSE),d0	; no added art tile settings
 		jsr		(EniDec).l						; decompress special stage layout to buffer
 
 	; --- Fully clear target layout buffer ---
-		lea		(v_ssbuffer1&$FFFFFF).l,a1		; set start address of layout RAM
-		move.w	#(v_ssbuffer2-v_ssbuffer1)/4-1,d0 ; clear the entire layout buffer
+		lea		(v_ram_start).l,a1				; set start address of layout RAM
+		move.w	#(v_sslayout_decompress-v_sslayout_base)/4-1,d0 ; clear the entire layout buffer
 
 	.clear_layout:
 		clr.l	(a1)+							; clear four bytes
 		dbf		d0,.clear_layout				; loop until buffer has been cleared (0-$3FFF)
 
 	; --- Copy decompressed layout to the final buffer, inserting $40 bytes of padding per row ($1000 bytes) ---
-		lea		(v_ssblockbuffer&$FFFFFF).l,a1	; set target layout destination after padding
-		lea		(v_ssbuffer2&$FFFFFF).l,a0		; load decompressed layout data
-		moveq	#(v_ssblockbuffer_end-v_ssblockbuffer)/$80-1,d1 ; transfer the full layout ($40)
+		lea		(v_sslayout_actual).l,a1		; set target layout destination after padding
+		lea		(v_sslayout_decompress).l,a0	; load decompressed layout data
+		moveq	#(v_sslayout_end-v_sslayout_actual)/ss_layout_rowlength-1,d1 ; transfer the full layout ($40)
 
 	.loop_row:
 		moveq	#$40-1,d2						; set to transfer one row ($40 bytes of actual data)
@@ -669,11 +673,11 @@ SS_LoadData:
 
 		dbf		d2,.loop_bytes					; loop until row has been transferred
 
-		lea		$40(a1),a1						; advance to next row (skip $40 bytes of padding)
+		lea		ss_layout_rowlength/2(a1),a1	; advance to next row (skip $40 bytes of padding)
 		dbf		d1,.loop_row					; loop for all rows in the layout
 
 	; --- Load all sprite settings from SS_MapIndex into v_ss_spritesettings ---
-		lea		((v_ssblocktypes+8)&$FFFFFF).l,a1		; skip first entry (for block $00 / blank)
+		lea		(v_ss_spritesettings+8).l,a1		; skip first entry (for block $00 / blank)
 		lea		(SS_MapIndex).l,a0						; load block sprite info definitions
 		moveq	#(SS_MapIndex_End-SS_MapIndex)/6-1,d1	; load all entries in definitions list
 
@@ -685,8 +689,8 @@ SS_LoadData:
 		dbf		d1,.loop_map_ptrs				; loop until all sprite settings have been loaded
 
 	; --- Fully clear animations processing queue ---
-		lea		(v_ssitembuffer&$FFFFFF).l,a1	; set start address of animations queue
-		move.w	#(v_ssitembuffer_end-v_ssitembuffer)/4-1,d1 ; clear the entire queue
+		lea		(v_ss_animations).l,a1			; set start address of animations queue
+		move.w	#(v_ss_animations_end-v_ss_animations)/4-1,d1 ; clear the entire queue
 
 	.loop_update_list:
 		clr.l	(a1)+							; clear four bytes
