@@ -448,7 +448,7 @@ SpSon_FindWalls:
 		move.w	d2,d4							; d4 = y pos (whole pixel only)
 		swap	d2								; d2 = Y-pos and Y-sub again
 		addi.w	#$50-Special_WallRadius,d4		; default radius = 12px
-		divu.w	#Special_BlockSize,d4			; divide by height of SS blocks (default = 24px)
+		divu.w	#ss_blocksize,d4			; divide by height of SS blocks (default = 24px)
 	; d4 low (quotient) = row; high (remainder) = pixels remaining
 		move.l	d4,d6							; ++ keep the Y remainder in the high word
 		mulu.w	#$80,d4							; multiply row index by bytes per SS row ($80)
@@ -459,7 +459,7 @@ SpSon_FindWalls:
 		move.w	d3,d4							; d4 = x pos (whole pixel only)
 		swap	d3								; d3 = X-pos and X-sub again
 		addi.w	#$20-Special_WallRadius,d4		; default radius = 12px
-		divu.w	#Special_BlockSize,d4			; divide by width of SS blocks (default = 24px)
+		divu.w	#ss_blocksize,d4			; divide by width of SS blocks (default = 24px)
 	; d4 low (quotient) = column; high (remainder) = pixels remaining
 		adda.w	d4,a1							; jump to column (and exact cell position) in layout
 		swap	d4								; ++ move the remainder
@@ -472,14 +472,14 @@ SpSon_FindWalls:
 		bsr.s	SpSon_ChkForSolids				; get id of wall/item
 
 	; Test the adjacent cell once the right or bottom edge reaches it.
-		cmpi.w	#Special_BlockSize-(2*Special_WallRadius),d6	; ++
+		cmpi.w	#ss_blocksize-(2*Special_WallRadius),d6	; ++
 		blo.s	.check_bottom					; ++
 		move.b	(a1)+,d4						; top-right cell
 		bsr.s	SpSon_ChkForSolids				; get id of adjacent wall/item
 
 	.check_bottom:
 		swap	d6								; ++
-		cmpi.w	#Special_BlockSize-(2*Special_WallRadius),d6	; ++
+		cmpi.w	#ss_blocksize-(2*Special_WallRadius),d6	; ++
 		blo.s	.done							; ++
 
 		movea.l	a2,a1							; ~~ next row
@@ -487,7 +487,7 @@ SpSon_FindWalls:
 		bsr.s	SpSon_ChkForSolids				; get id of adjacent wall/item
 
 		swap	d6								; ++
-		cmpi.w	#Special_BlockSize-(2*Special_WallRadius),d6	; ++
+		cmpi.w	#ss_blocksize-(2*Special_WallRadius),d6	; ++
 		blo.s	.done							; ++
 
 		move.b	(a1)+,d4						; bottom-right cell
@@ -535,14 +535,14 @@ SpSon_ChkItems_Nonsolid:
 		moveq	#0,d4
 		move.w	obY(a0),d4						; d4 = Sonic's y pos
 		addi.w	#$50,d4							; not subtracting radius here
-		divu.w	#Special_BlockSize,d4			; divide by height of SS blocks (default = 24px)
+		divu.w	#ss_blocksize,d4			; divide by height of SS blocks (default = 24px)
 		move.l	d4,d5							; ++ keep the Y remainder in the high word
 		mulu.w	#$80,d4							; multiply by bytes per SS row ($80)
 		adda.l	d4,a1							; jump to row in layout
 		moveq	#0,d4
 		move.w	obX(a0),d4						; d4 = Sonic's x pos
 		addi.w	#$20,d4							; not subtracting radius here
-		divu.w	#Special_BlockSize,d4			; divide by width of SS blocks (default = 24px)
+		divu.w	#ss_blocksize,d4			; divide by width of SS blocks (default = 24px)
 		adda.w	d4,a1							; jump to exact position in layout
 		swap	d4								; ++ move the remainder
 		move.w	d4,d5							; ++ keep the X remainder in the low word
@@ -562,11 +562,11 @@ SpSon_NoPickup:
 
 SpSon_ChkPickupRange:
 		subi.w	#Special_PickupInset,d5
-		cmpi.w	#Special_BlockSize-(2*Special_PickupInset),d5
+		cmpi.w	#ss_blocksize-(2*Special_PickupInset),d5
 		bhs.s	.done
 		swap	d5
 		subi.w	#Special_PickupInset,d5
-		cmpi.w	#Special_BlockSize-(2*Special_PickupInset),d5
+		cmpi.w	#ss_blocksize-(2*Special_PickupInset),d5
 
 	.done:
 		rts
@@ -577,7 +577,7 @@ SpSon_ChkRing:
 		bne.s	SpSon_Chk1Up					; if not, branch
 		bsr.w	SpSon_ChkPickupRange			; ++
 		bhs.w	SpSon_NoPickup					; ++
-		bsr.w	SS_RemoveCollectedItem			; find free item update slot
+		bsr.w	SS_FindFreeAnimationSlot			; find free item update slot
 		bne.s	.no_slot
 		move.b	#1,(a2)							; item sparkles and vanishes
 		move.l	a1,4(a2)						; address within layout to be updated
@@ -620,7 +620,7 @@ SpSon_Chk1Up:
 		bne.s	SpSon_ChkEmerald
 		bsr.w	SpSon_ChkPickupRange			; ++
 		bhs.w	SpSon_NoPickup					; ++
-		bsr.w	SS_RemoveCollectedItem			; find free item update slot
+		bsr.w	SS_FindFreeAnimationSlot			; find free item update slot
 		bne.s	.no_slot
 		move.b	#3,(a2)							; item sparkles and vanishes
 		move.l	a1,4(a2)						; address within layout to be updated
@@ -664,7 +664,7 @@ SpSon_ChkEmerald:
 		bhi.s	SpSon_ChkGhost
 		bsr.w	SpSon_ChkPickupRange			; ++
 		bhs.w	SpSon_NoPickup					; ++
-		bsr.w	SS_RemoveCollectedItem			; find free item update slot
+		bsr.w	SS_FindFreeAnimationSlot			; find free item update slot
 		bne.s	.no_slot
 		move.b	#5,(a2)							; item sparkles and vanishes
 		move.l	a1,4(a2)						; address within layout to be updated
@@ -783,7 +783,7 @@ SpSon_ChkBumper:
 		move.w	d0,obVelY(a0)
 		bset	#staAir,obStatus(a0)			; set Sonic's air flag
 		bclr	#staSSJump,obStatus(a0)			; clear "Sonic has jumped" flag -- Mercury Fixed SS Jumping Physics
-		bsr.w	SS_RemoveCollectedItem
+		bsr.w	SS_FindFreeAnimationSlot
 		bne.s	.no_slot						; branch if not found
 		move.b	#2,(a2)							; set update type
 		lea		(SpSon_ItemAddrBase).l,a1
@@ -850,7 +850,7 @@ SpSon_Rblock:
 		tst.b	obSSSonic_ReverseTime(a0)		; check R cooldown
 		bne.w	SpSon_EndChecks					; branch if time remains
 		move.b	#$1E,obSSSonic_ReverseTime(a0)	; set R cooldown to half a second
-		bsr.w	SS_RemoveCollectedItem
+		bsr.w	SS_FindFreeAnimationSlot
 		bne.s	.no_slot						; branch if not found
 		move.b	#4,(a2)
 		lea		(SpSon_ItemAddrBase).l,a1
@@ -871,7 +871,7 @@ SpSon_ChkGlass:
 		bhi.s	SpSon_EndChecks					; if not, branch
 
 	;.glass:
-		bsr.w	SS_RemoveCollectedItem
+		bsr.w	SS_FindFreeAnimationSlot
 		bne.s	.no_slot
 		move.b	#6,(a2)
 		lea		(SpSon_ItemAddrBase).l,a1
