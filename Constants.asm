@@ -84,6 +84,17 @@ id_Results:		equ  ptr_GM_Results-GameModeArray	; $20/24
 id_SRAMError:	equ ptr_GM_SRAMError-GameModeArray	; $20/24/28
 	endif
 
+; Sprite data
+sprites_max:			equ 80							; maximum number of sprites the Mega Drive can handle
+spritelayer_num:		equ 1<<3						; =8 sprite priority layers (must be a power of 2)
+spritelayer_size_bits:	equ 7							; layer size must be a power of 2
+spritelayer_size:		equ 1<<spritelayer_size_bits	; =$80 (2 bytes entry counter + $7E bytes to store entries)
+spritetable_entrysize:	equ 8							; 8 bytes per linked sprite table entry (2 y-pos + 1 size + 1 link + 2 VRAM + 2 x-pos)
+
+; Sizes
+screen_width:			equ 320							; horizontal size of screen
+screen_height:			equ 224							; vertical size of screen
+
 ; Levels
 id_GHZ:		equ 0
 id_LZ:		equ 1
@@ -770,8 +781,15 @@ ArtTile_SS_Results_Emeralds:	equ $140
 ArtTile_Sonic_Team_Font:		equ $0A6
 ArtTile_Credits_Font:			equ $58C				; ✓
 
-; Special Stage Blocks and Items
-Special_BlockSize:				equ 24	; full width/height of each block/item in the special stage
+; Special Stage
+ss_layout_padding:				equ $20
+ss_layout_rowlength:			equ $80
+ss_layout_rows:					equ $40
+ss_matrixsize:					equ 16
+
+ss_rotatespeed:					equ $40					; base special stage rotation speed
+ss_timeout:						equ 30					; delay after touching an UP/DOWN or R block
+ss_blocksize:					equ 24					; logical size of each block/item in the special stage
 
 ; Special Stage Block IDs (Used in _incObj/09 Sonic in Special Stage.asm -- Obj09_ChkItems:)
 	phase $01

@@ -346,7 +346,7 @@ SMSResults: = 0
 ; Name: Dynamic Special Stage Walls
 ; Credit: Mercury
 ; Function: Dynamically loads the wall art in the Special Stages to free VRAM (for things like the HUD)
-DynamicSpecialStageWalls: = 0
+DynamicSpecialStageWalls: = 1
 
 ; Name: Smooth Special Stage Rotation and Jumping
 ; Credit: Cinossu and Devon
@@ -360,7 +360,7 @@ SmallerSpecialObjects: = 1
 	; To use this mod, set the above to 1 and edit the inset values (by default, they are set to 2)
 	; It is recommended to ONLY use 2 as an inset value, though you are welcome to use other values.
 	Special_WallInset:		equ 2*SmallerSpecialObjects					; pixels inset from each edge of a solid block
-	Special_WallRadius:		equ (Special_BlockSize/2)-Special_WallInset	; half-width of the wall collision box (minus the inset)
+	Special_WallRadius:		equ (ss_blocksize/2)-Special_WallInset	; half-width of the wall collision box (minus the inset)
 	Special_PickupInset:	equ 1*SmallerSpecialObjects					; pixels inset from each edge of a pickup cell
 
 ; Name: Special Stage Index Increases Only If Won
