@@ -1975,8 +1975,9 @@ Demo_SS:	binclude	"demodata/Intro - Special Stage.bin"
 ; ===========================================================================
 
 		include "_screens/Special Stage.asm"
-		include "_screens/Continue Screen.asm"
+		include "_inc/Special Stage Background & Palette Cycle.asm"
 
+		include "_screens/Continue Screen.asm"
 		include	"_incObj/-- Continue Screen Elements.asm"
 		include	"_anim/Continue Screen Sonic.asm"
 
