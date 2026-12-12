@@ -10,7 +10,7 @@ obSSSonic_SSItemID:		equ objoff_33		; 1 byte  | item id Sonic is touching
 obSSSonic_SSItemAddr:	equ objoff_3A		; 2 bytes | RAM address of item in layout Sonic is touching
 
 ; Non-OST
-SpSon_ItemAddrBase:	equ (v_ssbuffer1&$FF0000)-1	; RAM bank base minus the collision scan's post-increment
+SpSon_ItemAddrBase:	equ (v_sslayout_base&$FF0000)-1	; RAM bank base minus the collision scan's post-increment
 ; ---------------------------------------------------------------------------
 
 SonicSpecial:
@@ -442,13 +442,13 @@ SpSon_Fall:
 ; ---------------------------------------------------------------------------
 
 SpSon_FindWalls:
-		lea		(v_ssbuffer1&$FFFFFF).l,a1		; get layout address
+		lea		(v_ram_start).l,a1				; get layout address
 		moveq	#0,d4
 		swap	d2								; swap Y-pos into low word (omit subpixel)
 		move.w	d2,d4							; d4 = y pos (whole pixel only)
 		swap	d2								; d2 = Y-pos and Y-sub again
 		addi.w	#$50-Special_WallRadius,d4		; default radius = 12px
-		divu.w	#ss_blocksize,d4			; divide by height of SS blocks (default = 24px)
+		divu.w	#ss_blocksize,d4				; divide by height of SS blocks (default = 24px)
 	; d4 low (quotient) = row; high (remainder) = pixels remaining
 		move.l	d4,d6							; ++ keep the Y remainder in the high word
 		mulu.w	#$80,d4							; multiply row index by bytes per SS row ($80)
@@ -459,7 +459,7 @@ SpSon_FindWalls:
 		move.w	d3,d4							; d4 = x pos (whole pixel only)
 		swap	d3								; d3 = X-pos and X-sub again
 		addi.w	#$20-Special_WallRadius,d4		; default radius = 12px
-		divu.w	#ss_blocksize,d4			; divide by width of SS blocks (default = 24px)
+		divu.w	#ss_blocksize,d4				; divide by width of SS blocks (default = 24px)
 	; d4 low (quotient) = column; high (remainder) = pixels remaining
 		adda.w	d4,a1							; jump to column (and exact cell position) in layout
 		swap	d4								; ++ move the remainder
@@ -531,18 +531,18 @@ SpSon_ChkForSolids: ;sub_1BD30:
 ; ---------------------------------------------------------------------------
 
 SpSon_ChkItems_Nonsolid:
-		lea		(v_ssbuffer1&$FFFFFF).l,a1		; get layout address
+		lea		(v_ram_start).l,a1				; get layout address
 		moveq	#0,d4
 		move.w	obY(a0),d4						; d4 = Sonic's y pos
 		addi.w	#$50,d4							; not subtracting radius here
-		divu.w	#ss_blocksize,d4			; divide by height of SS blocks (default = 24px)
+		divu.w	#ss_blocksize,d4				; divide by height of SS blocks (default = 24px)
 		move.l	d4,d5							; ++ keep the Y remainder in the high word
 		mulu.w	#$80,d4							; multiply by bytes per SS row ($80)
 		adda.l	d4,a1							; jump to row in layout
 		moveq	#0,d4
 		move.w	obX(a0),d4						; d4 = Sonic's x pos
 		addi.w	#$20,d4							; not subtracting radius here
-		divu.w	#ss_blocksize,d4			; divide by width of SS blocks (default = 24px)
+		divu.w	#ss_blocksize,d4				; divide by width of SS blocks (default = 24px)
 		adda.w	d4,a1							; jump to exact position in layout
 		swap	d4								; ++ move the remainder
 		move.w	d4,d5							; ++ keep the X remainder in the low word
@@ -714,8 +714,8 @@ SpSon_ChkGhost:
 SpSon_MakeGhostSolid:
 		cmpi.b	#2,obSSSonic_GhostStatus(a0)	; is the ghost marked as "solid"?
 		bne.s	.not_solid						; if not, branch
-		lea		(v_ssblockbuffer&$FFFFFF).l,a1	; get layout address (blocks before $1020 are blank)
-		moveq	#(v_ssblockbuffer_end-v_ssblockbuffer)/$80-1,d1
+		lea		(v_sslayout_actual).l,a1		; get layout address (blocks before $1020 are blank)
+		moveq	#(v_sslayout_end-v_sslayout_actual)/ss_layout_rowlength-1,d1
 
 	.loop_row:
 		moveq	#$40-1,d2

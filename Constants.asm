@@ -648,7 +648,7 @@ ArtTile_Credits_Font:			equ $58C				; ✓
 ss_layout_padding:				equ $20
 ss_layout_rowlength:			equ $80
 ss_layout_rows:					equ $40
-ss_matrixsize:					equ 16
+ss_matrixsize:					equ 20					; was 16
 
 ss_rotatespeed:					equ $40					; base special stage rotation speed
 ss_timeout:						equ 30					; delay after touching an UP/DOWN or R block

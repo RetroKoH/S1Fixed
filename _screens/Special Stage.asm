@@ -6,6 +6,9 @@ GM_Special:
 		move.w	#sfx_EnterSS,d0
 		bsr.w	QueueSound2							; play special stage entry sound
 		bsr.w	PaletteWhiteOut						; fade to white from previous gamemode
+; ---------------------------------------------------------------------------
+
+	; load special stage patterns
 		disable_ints
 		lea		(vdp_control_port).l,a6
 		move.w	#$8B03,(a6)							; 1-pixel line scroll mode
@@ -318,13 +321,13 @@ fish_height:	equ 8
 sizeof_fish:	equ fish_width*fish_height*2
 
 SS_BGLoad:
-		lea		(v_ssbuffer1&$FFFFFF).l,a1			; buffer
+		lea		(v_ram_start).l,a1					; buffer
 		lea		(Eni_SSBg1).l,a0					; load mappings for the birds and fish
 		move.w	#make_art_tile(ArtTile_SS_Background_Fish,2,0),d0	; add this to each tile
 		bsr.w	EniDec								; decompress fish/bird mappings to RAM
 
 		locVRAM	ArtTile_SS_Plane_1*tile_size+plane_size_64x32,d3	; d3 = VDP address in VRAM
-		lea		((v_ssbuffer1+$80)&$FFFFFF).l,a2
+		lea		((v_ram_start+$80)).l,a2
 		moveq	#7-1,d7								; $5000, $6000, $7000, $8000, $9000, $A000, $B000
 
 ; Each frame of bird/fish animation is stored as a canvas in VRAM. The game switches between them by changing the bg nametable register.
@@ -346,7 +349,7 @@ SS_BGLoad:
 		cmpi.w	#6,d7
 		bne.s	.skip_birdfish						; branch if not first frame
 
-		lea		(v_ssbuffer1&$FFFFFF).l,a1			; use tilemap for checkerboard pattern
+		lea		(v_ram_start).l,a1					; use tilemap for checkerboard pattern
 
 	.is_birdfish:
 		movem.l	d0-d4,-(sp)
@@ -373,16 +376,16 @@ SS_BGLoad:
 		adda.w	#sizeof_fish,a2						; read from next tilemap
 		dbf		d7,.loop_canvas						; repeat for all canvases
 
-		lea		(v_ssbuffer1&$FFFFFF).l,a1
+		lea		(v_ram_start).l,a1
 		lea		(Eni_SSBg2).l,a0					; load mappings for clouds/bubbles
 		move.w	#make_art_tile(ArtTile_SS_Background_Clouds,2,0),d0
 		bsr.w	EniDec								; decompress to buffer in RAM
 
 		; copy tilemap for bubbles to VRAM
-		copyTilemap	v_ssbuffer1&$FFFFFF,ArtTile_SS_Plane_5*tile_size,64,32
+		copyTilemap	v_ram_start,ArtTile_SS_Plane_5*tile_size,64,32
 
 		; copy tilemap for clouds to VRAM
-		copyTilemap	v_ssbuffer1&$FFFFFF,ArtTile_SS_Plane_5*tile_size+plane_size_64x32,64,64
+		copyTilemap	v_ram_start,ArtTile_SS_Plane_5*tile_size+plane_size_64x32,64,64
 		rts	
 ; End of function SS_BGLoad
 ; ===========================================================================
@@ -610,7 +613,7 @@ SS_BGBirdCloud:
 		cmpi.w	#$C,d0
 		bne.s	.not_C								; branch if d0 isn't $C
 		subq.w	#1,(v_bg3screenposx).w
-		lea		(v_ssscroll_buffer).w,a3			; v_ss_cloud_x_pos
+		lea		(v_ss_scroll_clouds).w,a3
 		move.l	#$18000,d2
 		moveq	#7-1,d1
 
@@ -622,7 +625,7 @@ SS_BGBirdCloud:
 		dbf		d1,.loop
 
 	.not_C:
-		lea		(v_ssscroll_buffer).w,a3			; v_ss_cloud_x_pos
+		lea		(v_ss_scroll_clouds).w,a3
 		lea		(SS_Cloud_ScrollBlocks).l,a2
 
 SS_Scroll_CloudsBubbles:
