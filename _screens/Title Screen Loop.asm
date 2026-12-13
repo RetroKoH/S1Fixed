@@ -6,7 +6,7 @@
 
 Tit_MainLoop:
 		move.b	#4,(v_vbla_routine).w
-		bsr.w	WaitForVBla
+		bsr.w	WaitForVBlank
 		jsr		(ExecuteObjects).l
 		bsr.w	DeformLayers
 		jsr		(BuildSprites).l
@@ -109,7 +109,7 @@ Tit_ChkLevSel:
 
 Tit_MainLoop:
 		move.b	#4,(v_vbla_routine).w
-		bsr.w	WaitForVBla
+		bsr.w	WaitForVBlank
 		jsr		(ExecuteObjects).l
 		bsr.w	DeformLayers
 		jsr		(BuildSprites).l

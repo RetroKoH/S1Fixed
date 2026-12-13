@@ -18,7 +18,8 @@ RingConsumeSlots = $3F
 v_ram_start:
 
 v_128x128:				ds.l	1				; address location of 128x128 chunk mappings (ChunksInROM)
-					ds.l	$1FFF	; unused ($8000 - 4) bytes
+v_16x16:				ds.l	1				; address location of 16x16 block mappings (BlocksInROM)
+					ds.l	$1FFE	; unused ($8000 - 8) bytes
 
 v_lvllayout:			ds.b	$1000			; level and background layouts
 v_collision1:			ds.b	$300
@@ -40,14 +41,14 @@ v_ringsroutine:			ds.b	1				; $9A8A (Rings_manager_routine)
 v_ringspace_end:								; using this to clearRAM seemingly doesn't work correctly.
 ; S3K Rings Manager End
 
-					ds.b	1	; unused
+					ds.b	1		; unused (Sole purpose is to put objstate on an even address)
 
 v_objstate:				ds.w	$C0				; object state list (Moved and Expanded -- ProjectFM/MoDule S3K Objects Manager)
 v_objstate_end:
 
 v_col_response_list		ds.b	$70				; $9C0C
 
-						ds.b	$B04			; unused -- $9C7C
+						ds.b	$B00			; unused -- $9C7C
 v_palette_water_fading:	ds.b	$80				; duplicate underwater palette, used for transitions ($80 bytes)
 
 v_bgscroll_buffer:		ds.b	$200			; $A800 - background scroll buffer
@@ -55,8 +56,9 @@ v_ngfx_buffer:			ds.b	$200			; Nemesis graphics decompression buffer
 v_ngfx_buffer_end:
 v_spritequeue:			ds.b	$400			; sprite display queue, in order of priority
 
-v_16x16:				ds.l	1				; address location of 16x16 block mappings (BlocksInROM)
-					ds.l	$5FF	; unused ($1800 - 4) bytes
+Art_Buffer:				ds.b	$1000			; art decompression buffer used for PLCs (KosPMod)
+Art_Buffer_End:									; end of decompression buffer
+					ds.b	$800	; unused
 
 ; Flamewing/MarkeyJester improved DMA Queue
 v_vdp_comm_buffer:		ds.b	$FC				; buffer for DMA Queue replacing the old art buffer.
@@ -233,18 +235,19 @@ v_pal_buffer:		ds.b	$30		; palette data buffer (used for palette cycling)
 v_vbla_variables_end:
 ; =====================================================================================
 
-v_plc_buffer:		ds.b	6*16		; pattern load cues buffer (maximum $10 PLCs)
+; PLC buffer space (124 bytes total)
+v_plc_buffer:		ds.b	6*19	; KosPMod PLCs buffer (maximum 19 PLCs)
 v_plc_buffer_only_end:
-v_plc_ptrnemcode:	ds.l	1		; pointer for nemesis decompression code ($1502 or $150C)
-v_plc_repeatcount:	ds.l	1
-v_plc_paletteindex:	ds.l	1
-v_plc_previousrow:	ds.l	1
-v_plc_dataword:		ds.l	1
-v_plc_shiftvalue:	ds.l	1
-v_plc_patternsleft:	ds.w	1
-v_plc_framepatternsleft:ds.w	1
+
+v_plc_bufferptr:	ds.w	1		; pointer to decompression buffer location
+v_plc_vramaddr:		ds.w	1		; VRAM destination address
+v_plc_artptr:		ds.l	1		; pointer within compressed art (for multi-module art)
+v_plc_modules:		ds.b	1		; number of remaining modules (for multi-module art)
+v_plc_busyflag:		ds.b	1		; flag set while PLC is being executed
+
 			ds.b	4		; unused
 v_plc_buffer_end:
+; =====================================================================================
 
 ; -------------------------------------------------------------------------------------
 ; Level-related variables; cleared by GM_Level, GM_Special, GM_Ending

@@ -6,7 +6,7 @@
 Tit_LevSel:
 ; (MarkeyJester) https://info.sonicretro.org/SCHG_How-to:Fix_the_Level_Select_graphics_bug
 		move.b	#4,(v_vbla_routine).w		; This should fix the Level Select strip glitch
-		bsr.w	WaitForVBla
+		bsr.w	WaitForVBlank
 ; I go with this, instead of the "proper" fix, because I plan to add an option to change the backgrounds on the title screen
 
 		moveq	#palid_LevelSel,d0
@@ -32,7 +32,7 @@ Tit_ClrScroll2:
 
 LevelSelect:
 		move.b	#4,(v_vbla_routine).w
-		bsr.w	WaitForVBla
+		bsr.w	WaitForVBlank
 		bsr.w	LevSelControls
 		bsr.w	RunPLC
 		tst.l	(v_plc_buffer).w

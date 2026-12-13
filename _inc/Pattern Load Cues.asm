@@ -30,6 +30,17 @@ ptr_PLC_TryAgain:		offsetTableEntry.w PLC_TryAgain
 ptr_PLC_EggmanSBZ2:		offsetTableEntry.w PLC_EggmanSBZ2
 ptr_PLC_FZBoss:			offsetTableEntry.w PLC_FZBoss
 
+ptr_PLC_Sega:				offsetTableEntry.w PLC_Sega
+ptr_PLC_TitleSonicTeam:		offsetTableEntry.w PLC_TitleSonicTeam
+ptr_PLC_TitleForeground:	offsetTableEntry.w PLC_TitleForeground
+ptr_PLC_TitleBackground:	offsetTableEntry.w PLC_TitleBackground
+ptr_PLC_Continue:			offsetTableEntry.w PLC_Continue
+ptr_PLC_Credits:			offsetTableEntry.w PLC_Credits
+
+	if NewLevelSelect
+ptr_PLC_LevelSelect:		offsetTableEntry.w PLC_LevelSelect
+	endif
+
 plcm:	macro gfx,vram
 	dc.l gfx
 	dc.w (vram)*$20
@@ -39,217 +50,273 @@ plcm:	macro gfx,vram
 ; Pattern load cues - standard block 1
 ; ---------------------------------------------------------------------------
 PLC_Main:	dc.w ((PLC_Mainend-PLC_Main-2)/6)-1
-		plcm	Nem_Hud,			ArtTile_HUD						; HUD
-		plcm	Nem_Lives,			ArtTile_Lives_Counter			; lives counter
+		plcm	KosPM_Hud,			ArtTile_HUD						; HUD
+		plcm	KosPM_Lives,		ArtTile_Lives_Counter			; lives counter
 PLC_Mainend:
 
 ; ---------------------------------------------------------------------------
 ; Pattern load cues - standard block 2
 ; ---------------------------------------------------------------------------
 PLC_Main2:	dc.w ((PLC_Main2end-PLC_Main2-2)/6)-1
-		plcm	Nem_Lamp,			ArtTile_Lamppost				; lamppost
-		plcm	Nem_Sparkles,		ArtTile_RingSparkles			; ring sparkles
-		plcm	Nem_Monitors,		ArtTile_Monitor					; monitors
-		plcm	Nem_Points,			ArtTile_Points					; points from enemies
+		plcm	KosPM_Lamp,			ArtTile_Lamppost				; lamppost
+		plcm	KosPM_Sparkles,		ArtTile_RingSparkles			; ring sparkles
+		plcm	KosPM_Monitors,		ArtTile_Monitor					; monitors
+		plcm	KosPM_Points,		ArtTile_Points					; points from enemies
 PLC_Main2end:
 
 ; ---------------------------------------------------------------------------
 ; Pattern load cues - explosion
 ; ---------------------------------------------------------------------------
 PLC_Explode:	dc.w ((PLC_Explodeend-PLC_Explode-2)/6)-1
-		plcm	Nem_Explode,		ArtTile_Explosion				; explosion
+		plcm	KosPM_Explode,		ArtTile_Explosion				; explosion
 PLC_Explodeend:
 
 ; ---------------------------------------------------------------------------
 ; Pattern load cues - game over
 ; ---------------------------------------------------------------------------
 PLC_GameOver:	dc.w ((PLC_GameOverend-PLC_GameOver-2)/6)-1
-		plcm	Nem_GameOver,		ArtTile_Game_Over				; game over
+		plcm	KosPM_GameOver,		ArtTile_Game_Over				; game over
 PLC_GameOverend:
 
 ; ---------------------------------------------------------------------------
 ; Pattern load cues - LZ act 3 boss -- RetroKoH VRAM Overhaul
 ; ---------------------------------------------------------------------------
 PLC_Boss:	dc.w ((PLC_Bossend-PLC_Boss-2)/6)-1
-		plcm	Nem_Eggman,			ArtTile_Eggman					; Eggman main patterns
-		plcm	Nem_Prison,			ArtTile_Prison_Capsule			; prison capsule
+		plcm	KosPM_Eggman,		ArtTile_Eggman					; Eggman main patterns
+		plcm	KosPM_Prison,		ArtTile_Prison_Capsule			; prison capsule
 PLC_Bossend:
 
 ; ---------------------------------------------------------------------------
 ; Pattern load cues - GHZ act 3 boss -- RetroKoH VRAM Overhaul
 ; ---------------------------------------------------------------------------
 PLC_Boss_GHZ:	dc.w ((PLC_Boss_GHZend-PLC_Boss_GHZ-2)/6)-1
-		plcm	Nem_Eggman,			ArtTile_Eggman					; Eggman main patterns
-		plcm	Nem_Weapons_GHZ,	ArtTile_Eggman_Weapons			; Eggman's chain base (6 tiles)
-		plcm	Nem_Prison,			ArtTile_Prison_Capsule			; prison capsule
+		plcm	KosPM_Eggman,		ArtTile_Eggman					; Eggman main patterns
+		plcm	KosPM_Weapons_GHZ,	ArtTile_Eggman_Weapons			; Eggman's chain base (6 tiles)
+		plcm	KosPM_Prison,		ArtTile_Prison_Capsule			; prison capsule
 PLC_Boss_GHZend:
 
 ; ---------------------------------------------------------------------------
 ; Pattern load cues - MZ act 3 boss -- RetroKoH VRAM Overhaul
 ; ---------------------------------------------------------------------------
 PLC_Boss_MZ:	dc.w ((PLC_Boss_MZend-PLC_Boss_MZ-2)/6)-1
-		plcm	Nem_Eggman,			ArtTile_Eggman					; Eggman main patterns
-		plcm	Nem_Weapons_MZ,		ArtTile_Eggman_Weapons			; Eggman's lava cannon (4 tiles)
-		plcm	Nem_Prison,			ArtTile_Prison_Capsule			; prison capsule
+		plcm	KosPM_Eggman,		ArtTile_Eggman					; Eggman main patterns
+		plcm	KosPM_Weapons_MZ,	ArtTile_Eggman_Weapons			; Eggman's lava cannon (4 tiles)
+		plcm	KosPM_Prison,		ArtTile_Prison_Capsule			; prison capsule
 PLC_Boss_MZend:
 
 ; ---------------------------------------------------------------------------
 ; Pattern load cues - SYZ act 3 boss -- RetroKoH VRAM Overhaul
 ; ---------------------------------------------------------------------------
 PLC_Boss_SYZ:	dc.w ((PLC_Boss_SYZend-PLC_Boss_SYZ-2)/6)-1
-		plcm	Nem_Eggman,			ArtTile_Eggman					; Eggman main patterns
-		plcm	Nem_Weapons_SYZ,	ArtTile_Eggman_Weapons			; Eggman's spiker (5 tiles)
-		plcm	Nem_Prison,			ArtTile_Prison_Capsule			; prison capsule
+		plcm	KosPM_Eggman,		ArtTile_Eggman					; Eggman main patterns
+		plcm	KosPM_Weapons_SYZ,	ArtTile_Eggman_Weapons			; Eggman's spiker (5 tiles)
+		plcm	KosPM_Prison,		ArtTile_Prison_Capsule			; prison capsule
 PLC_Boss_SYZend:
 
 ; ---------------------------------------------------------------------------
 ; Pattern load cues - SLZ act 3 boss -- RetroKoH VRAM Overhaul
 ; ---------------------------------------------------------------------------
 PLC_Boss_SLZ:	dc.w ((PLC_Boss_SLZend-PLC_Boss_SLZ-2)/6)-1
-		plcm	Nem_Eggman,			ArtTile_Eggman					; Eggman main patterns
-		plcm	Nem_Weapons_SLZ,	ArtTile_Eggman_Weapons			; Eggman's weapons (6 tiles)
-		plcm	Nem_Prison,			ArtTile_Prison_Capsule			; prison capsule
+		plcm	KosPM_Eggman,		ArtTile_Eggman					; Eggman main patterns
+		plcm	KosPM_Weapons_SLZ,	ArtTile_Eggman_Weapons			; Eggman's weapons (6 tiles)
+		plcm	KosPM_Prison,		ArtTile_Prison_Capsule			; prison capsule
 PLC_Boss_SLZend:
 
 ; ---------------------------------------------------------------------------
 ; Pattern load cues - act 1/2 signpost -- RetroKoH VRAM Overhaul
 ; ---------------------------------------------------------------------------
 PLC_Signpost:	dc.w ((PLC_Signpostend-PLC_Signpost-2)/6)-1
-		plcm	Nem_Bonus,			ArtTile_Hidden_Points			; hidden bonus points
+		plcm	KosPM_Bonus,		ArtTile_Hidden_Points			; hidden bonus points
 PLC_Signpostend:
 
 ; ---------------------------------------------------------------------------
 ; Pattern load cues - special stage
 ; ---------------------------------------------------------------------------
 PLC_SpecialStage:	dc.w ((PLC_SpeStageend-PLC_SpecialStage-2)/6)-1
-		plcm	Nem_SSBgCloud,  ArtTile_SS_Background_Clouds	; bubble and cloud background
-		plcm	Nem_SSBgFish,   ArtTile_SS_Background_Fish		; bird and fish background
+		plcm	KosPM_SSBgCloud,	ArtTile_SS_Background_Clouds	; bubble and cloud background
+		plcm	KosPM_SSBgFish,		ArtTile_SS_Background_Fish		; bird and fish background
 
 	if DynamicSpecialStageWalls=1	; Mercury Dynamic Special Stage Walls
-		plcm	Nem_Hud,		ArtTile_SS_HUD					; HUD
-		plcm	Nem_Lives,		ArtTile_SS_Lives				; lives
+		plcm	KosPM_Hud,			ArtTile_SS_HUD					; HUD
+		plcm	KosPM_Lives,		ArtTile_SS_Lives				; lives
 	else
-		plcm	Nem_SSWalls,	ArtTile_SS_Wall					; walls
+		plcm	KosPM_SSWalls,		ArtTile_SS_Wall					; walls
 	endif	; Dynamic Special Stage Walls End
 
-		plcm	Nem_Bumper,     ArtTile_SS_Bumper				; bumper
-		plcm	Nem_SSGOAL,     ArtTile_SS_Goal					; GOAL block
-		plcm	Nem_SSUpDown,   ArtTile_SS_Up_Down				; UP and DOWN blocks
-		plcm	Nem_SSRBlock,   ArtTile_SS_R_Block				; R block
-		plcm	Nem_SS1UpBlock, ArtTile_SS_Extra_Life			; 1UP block
-		plcm	Nem_SSEmStars,  ArtTile_SS_Emerald_Sparkle		; emerald collection stars
-		plcm	Nem_SSRedWhite, ArtTile_SS_Red_White_Block		; red and white block
-		plcm	Nem_SSGhost,    ArtTile_SS_Ghost_Block			; ghost block
-		plcm	Nem_SSWBlock,   ArtTile_SS_W_Block				; W block
-		plcm	Nem_SSGlass,    ArtTile_SS_Glass				; glass block
-		plcm	Nem_SSEmerald,  ArtTile_SS_Emerald				; emeralds
-;		plcm	Nem_SSZone1,    ArtTile_SS_Zone_1				; ZONE X block
-		plcm	Nem_Sparkles,	ArtTile_SS_RingSparkles			; ring sparkles
-		plcm	Nem_SSCursor,	ArtTile_SS_Cursor				; Debug Mode Cursor
-		plcm	Nem_SSDelete,	ArtTile_SS_Delete				; Delete Icon (Debug)
+		plcm	KosPM_Bumper,		ArtTile_SS_Bumper				; bumper
+		plcm	KosPM_SSGOAL,		ArtTile_SS_Goal					; GOAL block
+		plcm	KosPM_SSUpDown,		ArtTile_SS_Up_Down				; UP and DOWN blocks
+		plcm	KosPM_SSRBlock,		ArtTile_SS_R_Block				; R block
+		plcm	KosPM_SS1UpBlock,	ArtTile_SS_Extra_Life			; 1UP block
+		plcm	KosPM_SSEmStars,	ArtTile_SS_Emerald_Sparkle		; emerald collection stars
+		plcm	KosPM_SSRedWhite,	ArtTile_SS_Red_White_Block		; red and white block
+		plcm	KosPM_SSGhost,		ArtTile_SS_Ghost_Block			; ghost block
+		plcm	KosPM_SSWBlock,		ArtTile_SS_W_Block				; W block
+		plcm	KosPM_SSGlass,		ArtTile_SS_Glass				; glass block
+		plcm	KosPM_SSEmerald,	ArtTile_SS_Emerald				; emeralds
+;		plcm	KosPM_SSZone1,		ArtTile_SS_Zone_1				; ZONE X block
+		plcm	KosPM_Sparkles,		ArtTile_SS_RingSparkles			; ring sparkles
+		plcm	KosPM_SSCursor,		ArtTile_SS_Cursor				; Debug Mode Cursor
+		plcm	KosPM_SSDelete,		ArtTile_SS_Delete				; Delete Icon (Debug)
 PLC_SpeStageend:
 
 ; ---------------------------------------------------------------------------
 ; Pattern load cues - GHZ animals
 ; ---------------------------------------------------------------------------
 PLC_GHZAnimals:	dc.w ((PLC_GHZAnimalsend-PLC_GHZAnimals-2)/6)-1
-		plcm	Nem_Rabbit, ArtTile_Animal_1 ; rabbit
-		plcm	Nem_Flicky, ArtTile_Animal_2 ; flicky
+		plcm	KosPM_Rabbit,		ArtTile_Animal_1				; rabbit
+		plcm	KosPM_Flicky,		ArtTile_Animal_2				; flicky
 PLC_GHZAnimalsend:
 
 ; ---------------------------------------------------------------------------
 ; Pattern load cues - LZ animals
 ; ---------------------------------------------------------------------------
 PLC_LZAnimals:	dc.w ((PLC_LZAnimalsend-PLC_LZAnimals-2)/6)-1
-		plcm	Nem_Penguin, ArtTile_Animal_1 ; penguin
-		plcm	Nem_Seal,    ArtTile_Animal_2 ; seal
+		plcm	KosPM_Penguin,			ArtTile_Animal_1				; penguin
+		plcm	KosPM_Seal,				ArtTile_Animal_2				; seal
 PLC_LZAnimalsend:
 
 ; ---------------------------------------------------------------------------
 ; Pattern load cues - MZ animals
 ; ---------------------------------------------------------------------------
 PLC_MZAnimals:	dc.w ((PLC_MZAnimalsend-PLC_MZAnimals-2)/6)-1
-		plcm	Nem_Squirrel, ArtTile_Animal_1 ; squirrel
-		plcm	Nem_Seal,     ArtTile_Animal_2 ; seal
+		plcm	KosPM_Squirrel,			ArtTile_Animal_1				; squirrel
+		plcm	KosPM_Seal,				ArtTile_Animal_2				; seal
 PLC_MZAnimalsend:
 
 ; ---------------------------------------------------------------------------
 ; Pattern load cues - SLZ animals
 ; ---------------------------------------------------------------------------
 PLC_SLZAnimals:	dc.w ((PLC_SLZAnimalsend-PLC_SLZAnimals-2)/6)-1
-		plcm	Nem_Pig,    ArtTile_Animal_1 ; pig
-		plcm	Nem_Flicky, ArtTile_Animal_2 ; flicky
+		plcm	KosPM_Pig,				ArtTile_Animal_1 ; pig
+		plcm	KosPM_Flicky,			ArtTile_Animal_2 ; flicky
 PLC_SLZAnimalsend:
 
 ; ---------------------------------------------------------------------------
 ; Pattern load cues - SYZ animals
 ; ---------------------------------------------------------------------------
 PLC_SYZAnimals:	dc.w ((PLC_SYZAnimalsend-PLC_SYZAnimals-2)/6)-1
-		plcm	Nem_Pig,     ArtTile_Animal_1 ; pig
-		plcm	Nem_Chicken, ArtTile_Animal_2 ; chicken
+		plcm	KosPM_Pig,				ArtTile_Animal_1 ; pig
+		plcm	KosPM_Chicken,			ArtTile_Animal_2 ; chicken
 PLC_SYZAnimalsend:
 
 ; ---------------------------------------------------------------------------
 ; Pattern load cues - SBZ animals
 ; ---------------------------------------------------------------------------
 PLC_SBZAnimals:	dc.w ((PLC_SBZAnimalsend-PLC_SBZAnimals-2)/6)-1
-		plcm	Nem_Rabbit,  ArtTile_Animal_1 ; rabbit
-		plcm	Nem_Chicken, ArtTile_Animal_2 ; chicken
+		plcm	KosPM_Rabbit,			ArtTile_Animal_1 ; rabbit
+		plcm	KosPM_Chicken,			ArtTile_Animal_2 ; chicken
 PLC_SBZAnimalsend:
 
 ; ---------------------------------------------------------------------------
 ; Pattern load cues - special stage results screen
 ; ---------------------------------------------------------------------------
 PLC_SSResult:dc.w ((PLC_SpeStResultend-PLC_SSResult-2)/6)-1
-		plcm	Nem_ResultEm,  ArtTile_SS_Results_Emeralds ; emeralds
-		plcm	Nem_MiniSonic, ArtTile_Mini_Sonic          ; mini Sonic
+		plcm	KosPM_ResultEm,			ArtTile_SS_Results_Emeralds ; emeralds
+		plcm	KosPM_MiniSonic,		ArtTile_Mini_Sonic          ; mini Sonic
 PLC_SpeStResultend:
 
 ; ---------------------------------------------------------------------------
 ; Pattern load cues - ending sequence
 ; ---------------------------------------------------------------------------
 PLC_Ending:	dc.w ((PLC_Endingend-PLC_Ending-2)/6)-1
-		plcm	Nem_Stalk,     ArtTile_GHZ_Flower_Stalk ; flower stalk (4)
-		plcm	Nem_EndFlower, ArtTile_Ending_Flowers   ; flowers (37)
-		plcm	Nem_EndEm,     ArtTile_Ending_Emeralds  ; emeralds (28)
-		plcm	Nem_EndSonic,  ArtTile_Ending_Sonic     ; Sonic (323)
-		plcm	Nem_Rabbit,    ArtTile_Ending_Rabbit    ; rabbit (18)
-		plcm	Nem_Chicken,   ArtTile_Ending_Chicken   ; chicken (14)
-		plcm	Nem_Penguin,   ArtTile_Ending_Penguin   ; penguin (18)
-		plcm	Nem_Seal,      ArtTile_Ending_Seal      ; seal (14)
-		plcm	Nem_Pig,       ArtTile_Ending_Pig       ; pig (18)
-		plcm	Nem_Flicky,    ArtTile_Ending_Flicky    ; flicky (14)
-		plcm	Nem_Squirrel,  ArtTile_Ending_Squirrel  ; squirrel (18)
-		plcm	Nem_EndStH,    ArtTile_Ending_STH       ; "SONIC THE HEDGEHOG" (48)
+		plcm	KosPM_Stalk,			ArtTile_GHZ_Flower_Stalk ; flower stalk (4)
+		plcm	KosPM_EndFlower,		ArtTile_Ending_Flowers   ; flowers (37)
+		plcm	KosPM_EndEm,			ArtTile_Ending_Emeralds  ; emeralds (28)
+		plcm	KosPM_EndSonic,			ArtTile_Ending_Sonic     ; Sonic (323)
+		plcm	KosPM_Rabbit,			ArtTile_Ending_Rabbit    ; rabbit (18)
+		plcm	KosPM_Chicken,			ArtTile_Ending_Chicken   ; chicken (14)
+		plcm	KosPM_Penguin,			ArtTile_Ending_Penguin   ; penguin (18)
+		plcm	KosPM_Seal,				ArtTile_Ending_Seal      ; seal (14)
+		plcm	KosPM_Pig,				ArtTile_Ending_Pig       ; pig (18)
+		plcm	KosPM_Flicky,			ArtTile_Ending_Flicky    ; flicky (14)
+		plcm	KosPM_Squirrel,			ArtTile_Ending_Squirrel  ; squirrel (18)
+		plcm	KosPM_EndStH,			ArtTile_Ending_STH       ; "SONIC THE HEDGEHOG" (48)
 PLC_Endingend:
 
 ; ---------------------------------------------------------------------------
 ; Pattern load cues - "TRY AGAIN" and "END" screens
 ; ---------------------------------------------------------------------------
 PLC_TryAgain:	dc.w ((PLC_TryAgainend-PLC_TryAgain-2)/6)-1
-		plcm	Nem_EndEm,      ArtTile_Try_Again_Emeralds ; emeralds
-		plcm	Nem_TryAgain,   ArtTile_Try_Again_Eggman   ; Eggman
-		plcm	Nem_CreditText, ArtTile_Credits_Font       ; credits alphabet
+		plcm	KosPM_EndEm,			ArtTile_Try_Again_Emeralds ; emeralds
+		plcm	KosPM_TryAgain,			ArtTile_Try_Again_Eggman   ; Eggman
+		plcm	KosPM_CreditText,		ArtTile_Credits_Font       ; credits alphabet
 PLC_TryAgainend:
 
 ; ---------------------------------------------------------------------------
 ; Pattern load cues - Eggman in SBZ2
 ; ---------------------------------------------------------------------------
 PLC_EggmanSBZ2:	dc.w ((PLC_EggmanSBZ2end-PLC_EggmanSBZ2-2)/6)-1
-		plcm	Nem_SbzBlock,   ArtTile_Eggman_Trap_Floor	; block
-		plcm	Nem_Sbz2Eggman, ArtTile_Eggman				; Eggman
-		plcm	Nem_LzSwitch,   ArtTile_Eggman_Button		; switch
+		plcm	KosPM_SbzBlock,			ArtTile_Eggman_Trap_Floor	; block
+		plcm	KosPM_Sbz2Eggman,		ArtTile_Eggman				; Eggman
+		plcm	KosPM_LzSwitch,			ArtTile_Eggman_Button		; switch
 PLC_EggmanSBZ2end:
 
 ; ---------------------------------------------------------------------------
 ; Pattern load cues - final boss
 ; ---------------------------------------------------------------------------
 PLC_FZBoss:	dc.w ((PLC_FZBossend-PLC_FZBoss-2)/6)-1
-		plcm	Nem_FzEggman,   ArtTile_FZ_Eggman_Fleeing    ; Eggman after boss
-		plcm	Nem_FzBoss,     ArtTile_FZ_Boss              ; FZ boss
-		plcm	Nem_Eggman,     ArtTile_Eggman               ; Eggman main patterns
-		plcm	Nem_Sbz2Eggman, ArtTile_FZ_Eggman_No_Vehicle ; Eggman without ship
+		plcm	KosPM_FzEggman,			ArtTile_FZ_Eggman_Fleeing    ; Eggman after boss
+		plcm	KosPM_FzBoss,			ArtTile_FZ_Boss              ; FZ boss
+		plcm	KosPM_Eggman,			ArtTile_Eggman               ; Eggman main patterns
+		plcm	KosPM_Sbz2Eggman,		ArtTile_FZ_Eggman_No_Vehicle ; Eggman without ship
 PLC_FZBossend:
+
+; ---------------------------------------------------------------------------
+; Pattern load cues - Sega screen
+; ---------------------------------------------------------------------------
+PLC_Sega:	plcheader
+		plcm	KosPM_SegaLogo,			ArtTile_Sega_Tiles
+PLC_Sega_end
+
+; ---------------------------------------------------------------------------
+; Pattern load cues - "SONIC TEAM PRESENTS" before title screen
+; ---------------------------------------------------------------------------
+PLC_TitleSonicTeam:	plcheader
+		plcm	KosPM_JapNames,			ArtTile_Title_Japanese_Text
+		plcm	KosPM_CreditText,		ArtTile_Sonic_Team_Font
+PLC_TitleSonicTeam_end:
+
+; ---------------------------------------------------------------------------
+; Pattern load cues - Title screen FG (while Sonic Team Presents is displayed)
+; ---------------------------------------------------------------------------
+PLC_TitleForeground:	plcheader
+		plcm	KosPM_TitleFg,			ArtTile_Title_Foreground
+		plcm	KosPM_TitleSonic,		ArtTile_Title_Sonic
+		plcm	KosPM_TitleTM,			ArtTile_Title_Trademark
+PLC_TitleForeground_end:
+
+; ---------------------------------------------------------------------------
+; Pattern load cues - Title screen BG (after Sonic Team Presents faded out)
+; ---------------------------------------------------------------------------
+PLC_TitleBackground:	plcheader
+		plcm	KosPM_Title,			ArtTile_Level
+PLC_TitleBackground_end:
+
+; ---------------------------------------------------------------------------
+; Pattern load cues - Continue screen
+; ---------------------------------------------------------------------------
+PLC_Continue:	plcheader
+		plcm	KosPM_ContSonic,		ArtTile_Continue_Sonic
+		plcm	KosPM_MiniSonic,		ArtTile_Mini_Sonic
+PLC_Continue_end:
+
+; ---------------------------------------------------------------------------
+; Pattern load cues - Credits screen
+; ---------------------------------------------------------------------------
+PLC_Credits:	plcheader
+		plcm	KosPM_CreditText,		ArtTile_Credits_Font
+PLC_Credits_end:
+
+	if NewLevelSelect
+; ---------------------------------------------------------------------------
+; Pattern load cues - Level select
+; ---------------------------------------------------------------------------
+PLC_LevelSelect:	plcheader
+		plcm	KosPM_MenuFont,			ArtTile_MenuFont
+		plcm	KosPM_LevelSelectIcons,	ArtTile_LevelSelectIcons
+PLC_LevelSelect_end:
+	endif
 
 ; ---------------------------------------------------------------------------
 ; Pattern load cue IDs
@@ -279,3 +346,14 @@ plcid_Ending:		equ (ptr_PLC_Ending-ArtLoadCues)/2			; $12
 plcid_TryAgain:		equ (ptr_PLC_TryAgain-ArtLoadCues)/2		; $13
 plcid_EggmanSBZ2:	equ (ptr_PLC_EggmanSBZ2-ArtLoadCues)/2		; $14
 plcid_FZBoss:		equ (ptr_PLC_FZBoss-ArtLoadCues)/2			; $15
+
+plcid_Sega:				equ (ptr_PLC_Sega-ArtLoadCues)/2			; $16
+plcid_TitleSonicTeam:	equ (ptr_PLC_TitleSonicTeam-ArtLoadCues)/2	; $17
+plcid_TitleForeground:	equ (ptr_PLC_TitleForeground-ArtLoadCues)/2	; $18
+plcid_TitleBackground:	equ (ptr_PLC_TitleBackground-ArtLoadCues)/2	; $19
+plcid_Continue:			equ (ptr_PLC_Continue-ArtLoadCues)/2		; $1A
+plcid_Credits:			equ (ptr_PLC_Credits-ArtLoadCues)/2			; $1B
+
+	if NewLevelSelect
+plcid_LevelSelect:		equ (ptr_PLC_LevelSelect-ArtLoadCues)/2		; $1C
+	endif

@@ -45,14 +45,14 @@ GM_Ending:
 		bsr.w	LoadTilesFromStart
 		lea		(Col_End_1).l,a0					; MJ: Set first collision for ending
 		lea		(v_collision1).w,a1
-		bsr.w	KosDec
+		bsr.w	KosPlusDec
 		lea		(Col_End_2).l,a0					; MJ: Set second collision for ending
 		lea		(v_collision2).w,a1
-		bsr.w	KosDec
+		bsr.w	KosPlusDec
 		enable_ints
 		lea		(Kos_EndFlowers).l,a0				; load extra flower patterns
 		lea		((v_128x128+$1000)&$FFFFFF).l,a1	; RAM address to buffer the patterns
-		bsr.w	KosDec
+		bsr.w	KosPlusDec
 		moveq	#palid_Sonic,d0
 		bsr.w	PalLoad_Fade						; load Sonic's palette
 
@@ -83,7 +83,7 @@ End_LoadSonic:
 		bsr.w	OscillateNumInit
 		move.w	#1800,(v_countdown).w
 		move.b	#$18,(v_vbla_routine).w
-		bsr.w	WaitForVBla
+		bsr.w	WaitForVBlank
 		move.w	(v_vdp_buffer1).w,d0
 		ori.b	#$40,d0
 		move.w	d0,(vdp_control_port).l
@@ -97,7 +97,7 @@ End_LoadSonic:
 End_MainLoop:
 		bsr.w	PauseGame
 		move.b	#$18,(v_vbla_routine).w
-		bsr.w	WaitForVBla
+		bsr.w	WaitForVBlank
 		addq.w	#1,(v_framecount).w
 		bsr.w	End_MoveSonic
 		jsr		(ExecuteObjects).l
@@ -133,7 +133,7 @@ End_ChkEmerald:
 End_AllEmlds:
 		bsr.w	PauseGame
 		move.b	#$18,(v_vbla_routine).w
-		bsr.w	WaitForVBla
+		bsr.w	WaitForVBlank
 		addq.w	#1,(v_framecount).w
 		bsr.w	End_MoveSonic
 		jsr		(ExecuteObjects).l

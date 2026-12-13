@@ -39,7 +39,7 @@ GM_Results:
 		move.b	#1,(f_scorecount).w			; draw the starting score
 
 		move.b	#$C,(v_vbla_routine).w
-		bsr.w	WaitForVBla
+		bsr.w	WaitForVBlank
 		move.w	(v_vdp_buffer1).w,d0
 		ori.b	#$40,d0
 		move.w	d0,(vdp_control_port).l
@@ -51,7 +51,7 @@ GM_Results:
 
 Results_MainLoop:
 		move.b	#$C,(v_vbla_routine).w
-		bsr.w	WaitForVBla
+		bsr.w	WaitForVBlank
 		jsr		(ExecuteObjects).l
 		jsr		(BuildSprites).l
 
