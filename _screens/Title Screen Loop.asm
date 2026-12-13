@@ -28,7 +28,6 @@ Tit_MainLoop:
 	; sprite line limiter fix end
 
 		bsr.w	PalCycle_Title
-		bsr.w	RunPLC
 		move.w	(v_player+obX).w,d0
 		addq.w	#2,d0
 		move.w	d0,(v_player+obX).w			; move Sonic to the right
@@ -131,7 +130,6 @@ Tit_MainLoop:
 	; sprite line limiter fix end
 
 		bsr.w	PalCycle_Title
-		bsr.w	RunPLC
 		move.w	(v_player+obX).w,d0
 		addq.w	#2,d0
 		move.w	d0,(v_player+obX).w			; move Sonic to the right

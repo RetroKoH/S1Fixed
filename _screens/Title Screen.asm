@@ -7,6 +7,8 @@ GM_Title:
 		bsr.w	QueueSound2 ; stop music
 		bsr.w	ClearPLC
 		bsr.w	PaletteFadeOut
+; ---------------------------------------------------------------------------
+
 		disable_ints
 		; Removed call to old Sound Driver (This call was redundant anyway)
 		lea		(vdp_control_port).l,a6
@@ -33,18 +35,15 @@ GM_Title:
 		clearRAM v_ringpos,v_ringspace_end	; clear ring RAM -- RetroKoH S3K Rings Manager
 		clearRAM v_objspace					; clear object RAM
 
-		locVRAM	ArtTile_Title_Japanese_Text*tile_size
-		lea		(Nem_JapNames).l,a0			; load Japanese credits
-		bsr.w	NemDec
-		locVRAM	ArtTile_Sonic_Team_Font*tile_size
-		lea		(Nem_CreditText).l,a0		; load alphabet
-		bsr.w	NemDec
-		lea		(v_128x128&$FFFFFF).l,a1
+		moveq	#plcid_TitleSonicTeam,d0	; load patterns through PLC list
+		bsr.w	QuickPLC			; decompress PLC list now and return once done
+
+		lea		(v_ram_start).l,a1
 		lea		(Eni_JapNames).l,a0			; load mappings for Japanese credits
 		move.w	#make_art_tile(ArtTile_Title_Japanese_Text,0,FALSE),d0
 		bsr.w	EniDec
 
-		copyTilemap	v_128x128&$FFFFFF,vram_fg,40,28
+		copyTilemap	v_ram_start,vram_fg,40,28
 
 		clearRAM v_palette_fading
 
@@ -63,7 +62,7 @@ GM_Title:
 ;		lea		(Nem_TitleTM).l,a0				; load "TM" patterns
 ;		bsr.w	NemDec
 
-	if NewLevelSelect=0
+	if ~~NewLevelSelect
 		lea		(vdp_data_port).l,a6
 		locVRAM	ArtTile_Level_Select_Font*tile_size,4(a6)
 		lea		(Art_Text).l,a5					; load level select font

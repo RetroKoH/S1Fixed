@@ -4,6 +4,7 @@
 
 GM_Continue:
 		bsr.w	PaletteFadeOut
+
 		disable_ints
 		move.w	(v_vdp_buffer1).w,d0
 		andi.b	#$BF,d0
@@ -24,12 +25,9 @@ GM_Continue:
 		jsr		(LoadUncArt).w
 	; Optimal Title Cards End
 
-		locVRAM	ArtTile_Continue_Sonic*tile_size
-		lea		(Nem_ContSonic).l,a0						; load Sonic patterns
-		bsr.w	NemDec
-		locVRAM	ArtTile_Mini_Sonic*tile_size
-		lea		(Nem_MiniSonic).l,a0						; load continue() and Mini Sonic patterns
-		bsr.w	NemDec
+		moveq	#plcid_Continue,d0		; load patterns through PLC list
+		bsr.w	QuickPLC			; decompress PLC list now and return once done to VRAM
+
 		moveq	#10,d1
 		jsr		(ContScrCounter).l							; run countdown	(start from 10)
 		moveq	#palid_Continue,d0

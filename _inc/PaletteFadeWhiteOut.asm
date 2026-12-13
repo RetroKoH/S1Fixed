@@ -20,7 +20,7 @@ PalWhiteOut_Alt:				; called when start position and size are already set -- Add
 		move.b	#$12,(v_vbla_routine).w
 		bsr.w	WaitForVBlank
 		bsr.s	WhiteOut_ToWhite			; run the white-out process
-		bsr.w	RunPLC
+	;	bsr.w	RunPLC
 		dbf		d4,.mainloop				; iterate through 21 times
 		rts	
 ; ===========================================================================

@@ -481,6 +481,21 @@ Art_Text_End:	even
 ; ---------------------------------------------------------------------------
 ; Vertical interrupt
 ; ---------------------------------------------------------------------------
+id_VBlank_Lag:			equ $00					; (lag frame)
+id_VBlank_Sega:			equ $02					; Sega Screen
+id_VBlank_Title:		equ $04					; Title Screen, Credits
+id_VBlank_Unused06:		equ $06					; (unused)
+id_VBlank_Levels:		equ $08					; Levels, Demos
+id_VBlank_SpecialStage:	equ $0A					; Special Stages
+id_VBlank_TitleCards:	equ $0C					; Title Cards
+id_VBlank_Unused0E:		equ $0E					; (unused)
+id_VBlank_Paused:		equ $10					; Paused
+id_VBlank_PaletteFade:	equ $12					; Palette Fade
+id_VBlank_SegaPCM:		equ $14					; Sega Screen PCM
+id_VBlank_Continue:		equ $16					; Continue Screen
+id_VBlank_Ending:		equ $18					; Ending Sequence
+id_VBlank_DataSelect:	equ $1A					; Data Select
+; ---------------------------------------------------------------------------
 
 VBlank:
 		movem.l	d0-a6,-(sp)							; save all registers to stack
@@ -534,7 +549,7 @@ VBla_Index:		offsetTable
 		offsetTableEntry.w	VBlank_TitleCard		; $18
 ; ===========================================================================
 
-; 0 - runs when a frame ends before WaitForVBlanknk triggers (i.e. the game is lagging)
+; 0 - runs when a frame ends before WaitForVBlank triggers (i.e. the game is lagging)
 VBlank_Lag:
 		cmpi.b	#$80+id_Level,(v_gamemode).w	; is game on level init sequence?
 		beq.s	.islevel						; if yes, branch
@@ -1078,7 +1093,6 @@ ClearScreen:
 ; ---------------------------------------------------------------------------
 ; Subroutine to load the DAC driver
 ; ---------------------------------------------------------------------------
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
 
 ; SoundDriverLoad:
 DACDriverLoad:
@@ -1087,7 +1101,7 @@ DACDriverLoad:
 		resetZ80
 		lea	(DACDriver).l,a0	; load DAC driver
 		lea	(z80_ram).l,a1		; target Z80 RAM
-		bsr.w	KosDec			; decompress
+		bsr.w	KosPlusDec		; decompress
 		resetZ80a
 		nop	
 		nop	
@@ -1296,11 +1310,11 @@ QuickPLC:
 ; ---------------------------------------------------------------------------
 
 	.loop:
-		move.b	#id_VBlank_PaletteFade,(v_vblank_routine).w ; set VBlank routine (palette fade is good enough)
-		bsr.w	WaitForVBlanknk				; execute PLC and DMA in VBlank
+		move.b	#id_VBlank_PaletteFade,(v_vbla_routine).w ; set VBlank routine (palette fade is good enough)
+		bsr.w	WaitForVBlank				; execute PLC and DMA in VBlank
 		tst.l	(v_plc_buffer).w			; is more work to be done?
 		bne.s	.loop					; if yes, loop
-		tst.b	(v_plc_Busy).w				; has last entry failed to get DMA'd in time?
+		tst.b	(v_plc_busyflag).w				; has last entry failed to get DMA'd in time?
 		bne.s	.loop					; if yes, VBlank for one extra frame
 		rts						; return
 ; End of function QuickPLC
@@ -1325,8 +1339,8 @@ ExecutePLC:
 .executePLC:
 		tst.w	(Kos_decomp_queue_count).w		; is decompression in progress?
 		bne.s	.decompress				; if yes, branch
-		move.w	#Art_Buffer,(v_plc_BufferPtr).w		; reset decompression buffer pointer to start
-		tst.b	(v_plc_Modules).w			; is multi-module decompression currently in progress?
+		move.w	#Art_Buffer,(v_plc_bufferptr).w		; reset decompression buffer pointer to start
+		tst.b	(v_plc_modules).w			; is multi-module decompression currently in progress?
 		bne.s	.decompressAndQueueDMA			; if yes, continue decompressing next module
 		; fresh entry...
 
@@ -1337,11 +1351,11 @@ ExecutePLC:
 .getNewPLCEntry:
 		lea	(v_plc_buffer).w,a0			; get next entry of PLC queue
 		move.l	(a0)+,d0				; get art offset
-		move.w	(a0)+,(v_plc_VRAMAddr).w		; remember start VRAM address
+		move.w	(a0)+,(v_plc_vramaddr).w		; remember start VRAM address
 		movea.l	d0,a0					; get art pointer
 
 		move.w	(a0)+,d2				; get moduled header
-		move.l	a0,(v_plc_ArtPtr).w			; remember start address of compressed data
+		move.l	a0,(v_plc_artptr).w			; remember start address of compressed data
 		move.w	d2,d3					; copy module header
 		and.w	#$F000,d2				; high nybble contains number of total modules - 1
 		rol.w	#4,d2					; move to low nybble
@@ -1350,7 +1364,7 @@ ExecutePLC:
 		add.b	d3,d2					; reduce number of modules if the last module's size is zero
 
 		addq.b	#1,d2					; make module count 1-based
-		move.b	d2,(v_plc_Modules).w			; get number of modules to decompress
+		move.b	d2,(v_plc_modules).w			; get number of modules to decompress
 		; begin decompressing first module...
 
 ; ---------------------------------------------------------------------------
@@ -1358,7 +1372,7 @@ ExecutePLC:
 ; ---------------------------------------------------------------------------
 
 .decompressAndQueueDMA:
-		move.w	(v_plc_BufferPtr).w,(Kos_decomp_destination).w ; set decompression buffer
+		move.w	(v_plc_bufferptr).w,(Kos_decomp_destination).w ; set decompression buffer
 		move.w	#1,(Kos_decomp_queue_count).w		; add module to decompression queue
 
 .decompress:
@@ -1366,14 +1380,14 @@ ExecutePLC:
 		tst.w	(Kos_decomp_queue_count).w		; has decompression finished?
 		bne.s	.return					; if not, branch
 
-		movea.w	(v_plc_BufferPtr).w,a0			; a0 = source
+		movea.w	(v_plc_bufferptr).w,a0			; a0 = source
 		move.w	(Kos_decomp_destination).w,d3		; d3 = end of buffer
 		sub.w	a0,d3					; d3 = size of decompressed module
-		add.w	d3,(v_plc_BufferPtr).w			; adjust decompression buffer pointer
+		add.w	d3,(v_plc_bufferptr).w			; adjust decompression buffer pointer
 		move.l	a0,d1					; d1 = source address
 		andi.l	#$FFFFFF,d1				; mask to 24-bit address
-		move.w	(v_plc_VRAMAddr).w,d2			; d2 = destination VRAM address
-		add.w	d3,(v_plc_VRAMAddr).w			; adjust destination VRAM address
+		move.w	(v_plc_vramaddr).w,d2			; d2 = destination VRAM address
+		add.w	d3,(v_plc_vramaddr).w			; adjust destination VRAM address
 		lsr.w	#1,d3					; d3 = DMA transfer length (transfer size / 2)
 
 		move.w	sr,-(sp)				; remember interrupt state
@@ -1381,7 +1395,7 @@ ExecutePLC:
 		jsr	(QueueDMATransfer).l			; queue decompressed art to be DMA'd
 		move.w	(sp)+,sr				; restore previous interrupt state
 
-		subq.b	#1,(v_plc_Modules).w			; decrement number of remaining modules
+		subq.b	#1,(v_plc_modules).w			; decrement number of remaining modules
 		bne.s	.return					; if this is a multi-module asset and more modules are left to do, branch
 		; all modules for this entry are completed, go to next PLC entry...
 
@@ -1406,16 +1420,16 @@ ExecutePLC:
 		; Immediately execute the next PLC entry if it's small enough to fit into the buffer
 		tst.l	(v_plc_buffer).w			; are more tasks in the PLC queue?
 		beq.s	.return					; if not, branch
-		tst.b	(v_vblank_routine).w			; has VBlank occurred?
+		tst.b	(v_vbla_routine).w			; has VBlank occurred?
 		beq.s	.return					; if yes, branch
 		movea.l	(v_plc_buffer).w,a0			; get art location of next entry from PLC queue
 		move.w	(a0),d0					; get module header of art data
 		move.w	#Art_Buffer_End,d1			; get end location of decompression buffer
-		sub.w	(v_plc_BufferPtr).w,d1			; d1 = remaining space in buffer
+		sub.w	(v_plc_bufferptr).w,d1			; d1 = remaining space in buffer
 		cmp.w	d1,d0					; is remaining space in buffer big enough for the next entry?
 		bge.s	.return					; if not, branch
-		movea.w	(VDP_Command_Buffer_Slot).w,a0		; get current DMA queue length
-		cmpa.w	#VDP_Command_Buffer_Slot,a0		; is DMA queue already full?
+		movea.w	(v_vdp_comm_buffer_slot).w,a0		; get current DMA queue length
+		cmpa.w	#v_vdp_comm_buffer_slot,a0		; is DMA queue already full?
 		bne.w	.getNewPLCEntry				; if not, immediately execute next PLC entry
 
 .return:
@@ -1452,7 +1466,7 @@ Process_Kos_Queue:
 
 Process_Kos_Queue_Main:
 		ori.w	#$8000,(Kos_decomp_queue_count).w	; set sign bit to signify decompression in progress
-		movea.l	(v_plc_ArtPtr).w,a0
+		movea.l	(v_plc_artptr).w,a0
 		movea.w	(Kos_decomp_destination).w,a1
 
 	if _KosPlus_LoopUnroll>0
@@ -1550,7 +1564,7 @@ Process_Kos_Queue_Main:
 ; ===========================================================================
 
 Process_Kos_Queue_EndReached:
-		move.l	a0,(v_plc_ArtPtr).w
+		move.l	a0,(v_plc_artptr).w
 		move.w	a1,(Kos_decomp_destination).w
 		andi.w	#$7FFF,(Kos_decomp_queue_count).w	; clear decompression in progress bit
 		subq.w	#1,(Kos_decomp_queue_count).w
@@ -1897,21 +1911,21 @@ WaitForVBlank:
 
 		tst.l	(v_plc_buffer).w			; are any PLC jobs queued?
 		beq.s	.wait					; if not, branch
-		tst.b	(v_plc_Busy).w				; has PLC DMA missed the previous frame?
+		tst.b	(v_plc_busyflag).w				; has PLC DMA missed the previous frame?
 		bne.s	.wait					; if yes, don't advance PLC this frame
 		bsr.w	ExecutePLC				; decompress the next PLC entry and queue it for DMA
-		tst.b	(v_vblank_routine).w			; has VBlank interrupt occurred while PLC was running?
+		tst.b	(v_vbla_routine).w			; has VBlank interrupt occurred while PLC was running?
 		bne.s	.wait					; if not, branch
 		tst.w	(Kos_decomp_queue_count).w		; is decompression in progress?
 		bne.s	.wait					; if yes, branch
-		st.b	(v_plc_Busy).w				; otherwise, set flag that next frame should skip PLC (flush DMA)
+		st.b	(v_plc_busyflag).w				; otherwise, set flag that next frame should skip PLC (flush DMA)
 		rts
 ; ---------------------------------------------------------------------------
 
 	.wait:
-		tst.b	(v_vblank_routine).w			; has VBlank routine finished?
+		tst.b	(v_vbla_routine).w			; has VBlank routine finished?
 		bne.s	.wait					; if not, loop until it has
-		sf.b	(v_plc_Busy).w				; clear DMA busy flag	
+		sf.b	(v_plc_busyflag).w				; clear DMA busy flag	
 		rts						; resume normal operation
 ; End of function WaitForVBlank
 ; ===========================================================================
@@ -2926,7 +2940,7 @@ LevelDataLoad:
 		move.w	d7,-(sp)					; Store d7 in the Stack
 		move.b	#$C,(v_vbla_routine).w
 		bsr.w	WaitForVBlank
-		bsr.w	RunPLC
+;		bsr.w	RunPLC
 		move.w	(sp)+,d7					; Restore d7 from the Stack
 		move.w	#$800,d3					; Force the DMA transfer length to be $1000/2 (the first cycle is dynamic because the art's DMA'd backwards)
 		dbf		d7,.loop					; Loop for each $1000 bytes the decompressed art is
@@ -4543,7 +4557,7 @@ Art_LivesNums:	binclude	"artunc/Lives Counter Numbers.unc" ; 8x8 pixel numbers o
 			dc.b	$FF
 		endm
 
-Nem_SegaLogo:	binclude	"artnem/Sega Logo.nem" ; large Sega logo
+KosPM_SegaLogo:	binclude	"artkospm/Sega Logo.kospm" ; large Sega logo
 			even
 Eni_SegaLogo:	binclude	"tilemaps/Sega Logo.eni" ; large Sega logo (mappings)
 			even
@@ -4553,18 +4567,18 @@ Eni_Title:	binclude	"tilemaps/Title Screen.unc" ; title screen foreground (uncom
 		even
 
 	if SaveProgressMod=1
-Nem_TitleFg:	binclude	"artnem/Title Screen Foreground (Menu).nem"
+KosPM_TitleFg:	binclude	"artkospm/Title Screen Foreground (Menu).kospm"
 	else
-Nem_TitleFg:	binclude	"artnem/Title Screen Foreground.nem"
+KosPM_TitleFg:	binclude	"artkospm/Title Screen Foreground.kospm"
 	endif
 		even
 
 
-Nem_TitleTM:	binclude	"artnem/Title Screen TM.nem"
+KosPM_TitleTM:	binclude	"artkospm/Title Screen TM.kospm"
 		even
 Eni_JapNames:	binclude	"tilemaps/Hidden Japanese Credits.eni" ; Japanese credits (mappings)
 		even
-Nem_JapNames:	binclude	"artnem/Hidden Japanese Credits.nem"
+KosPM_JapNames:	binclude	"artkospm/Hidden Japanese Credits.kospm"
 		even
 
 	if NewLevelSelect
@@ -4576,7 +4590,7 @@ Eni_MenuBack:		binclude	"tilemaps/SONIC MILES background.eni"
 		even
 Art_MenuBack:		binclude	"artunc/SONIC MILES background art.unc"
 		even
-Nem_MenuStuff:		binclude	"artnem/S2 Level Select Font.nem"
+KosPM_MenuStuff:		binclude	"artkospm/S2 Level Select Font.kospm"
 		even
 
 ; To-Do: Remove this and use ASCII
@@ -4613,7 +4627,7 @@ Eni_LevSel:			binclude	"tilemaps/S2 Level Select.eni"
 
 Eni_LevSelIcons:	binclude	"tilemaps/S2 Level Select Icons.eni"
 		even
-Nem_LevSelIcons:	binclude	"artnem/S2 Level Select Icons.nem"
+KosPM_LevSelIcons:	binclude	"artkospm/S2 Level Select Icons.kospm"
 		even
 	endif
 
@@ -4623,14 +4637,14 @@ Nem_LevSelIcons:	binclude	"artnem/S2 Level Select Icons.nem"
 
 	if DynamicSpecialStageWalls	; Mercury Dynamic Special Stage Walls
 
-Nem_SSWalls:	binclude	"artunc/Special Walls (dynamic).unc"
+KosPM_SSWalls:	binclude	"artunc/Special Walls (dynamic).unc"
 		even
 
 				include	"_maps/SS Walls - Dynamic.asm"	; Mercury Dynamic Special Stage Walls
 
 	else
 
-Nem_SSWalls:	binclude	"artnem/Special Walls.nem"
+KosPM_SSWalls:	binclude	"artkospm/Special Walls.kospm"
 		even
 
 				include	"_maps/SS Walls.asm"
@@ -4640,298 +4654,298 @@ Nem_SSWalls:	binclude	"artnem/Special Walls.nem"
 
 Eni_SSBg1:	binclude	"tilemaps/SS Background 1.eni" ; special stage background (mappings)
 		even
-Nem_SSBgFish:	binclude	"artnem/Special Birds & Fish.nem" ; special stage birds and fish background
+KosPM_SSBgFish:	binclude	"artkospm/Special Birds & Fish.kospm" ; special stage birds and fish background
 		even
 Eni_SSBg2:	binclude	"tilemaps/SS Background 2.eni" ; special stage background (mappings)
 		even
-Nem_SSBgCloud:	binclude	"artnem/Special Clouds.nem" ; special stage clouds background
+KosPM_SSBgCloud:	binclude	"artkospm/Special Clouds.kospm" ; special stage clouds background
 		even
-Nem_SSGOAL:	binclude	"artnem/Special GOAL.nem" ; special stage GOAL block
+KosPM_SSGOAL:	binclude	"artkospm/Special GOAL.kospm" ; special stage GOAL block
 		even
-Nem_SSRBlock:	binclude	"artnem/Special R.nem"	; special stage R block
+KosPM_SSRBlock:	binclude	"artkospm/Special R.kospm"	; special stage R block
 		even
-Nem_SS1UpBlock:	binclude	"artnem/Special 1UP.nem" ; special stage 1UP block
+KosPM_SS1UpBlock:	binclude	"artkospm/Special 1UP.kospm" ; special stage 1UP block
 		even
-Nem_SSEmStars:	binclude	"artnem/Special Emerald Twinkle.nem" ; special stage stars from a collected emerald
+KosPM_SSEmStars:	binclude	"artkospm/Special Emerald Twinkle.kospm" ; special stage stars from a collected emerald
 		even
-Nem_SSRedWhite:	binclude	"artnem/Special Red-White.nem" ; special stage red/white block
+KosPM_SSRedWhite:	binclude	"artkospm/Special Red-White.kospm" ; special stage red/white block
 		even
-Nem_SSUpDown:	binclude	"artnem/Special UP-DOWN.nem" ; special stage UP/DOWN block
+KosPM_SSUpDown:	binclude	"artkospm/Special UP-DOWN.kospm" ; special stage UP/DOWN block
 		even
-Nem_SSEmerald:	binclude	"artnem/Special Emeralds.nem" ; special stage chaos emeralds
+KosPM_SSEmerald:	binclude	"artkospm/Special Emeralds.kospm" ; special stage chaos emeralds
 		even
-Nem_SSGhost:	binclude	"artnem/Special Ghost.nem" ; special stage ghost block
+KosPM_SSGhost:	binclude	"artkospm/Special Ghost.kospm" ; special stage ghost block
 		even
-Nem_SSWBlock:	binclude	"artnem/Special W.nem"	; special stage W block
+KosPM_SSWBlock:	binclude	"artkospm/Special W.kospm"	; special stage W block
 		even
-Nem_SSGlass:	binclude	"artnem/Special Glass.nem" ; special stage destroyable glass block
+KosPM_SSGlass:	binclude	"artkospm/Special Glass.kospm" ; special stage destroyable glass block
 		even
-Nem_SSCursor:	binclude	"artnem/Special Cursor.nem" ; special stage debug cursor (RetroKoH: imported from Sonic 1 (2013))
+KosPM_SSCursor:	binclude	"artkospm/Special Cursor.kospm" ; special stage debug cursor (RetroKoH: imported from Sonic 1 (2013))
 		even
-Nem_SSDelete:	binclude	"artnem/Special Delete.nem" ; special stage debug delete icon (RetroKoH: imported from Sonic 1 (2013))
+KosPM_SSDelete:	binclude	"artkospm/Special Delete.kospm" ; special stage debug delete icon (RetroKoH: imported from Sonic 1 (2013))
 		even
 
 	if SSResultsSlots
-Nem_ResultEm:	binclude	"artnem/Special Result Emeralds and Frames.nem" ; chaos emeralds on special stage results screen
+KosPM_ResultEm:	binclude	"artkospm/Special Result Emeralds and Frames.kospm" ; chaos emeralds on special stage results screen
 		even
 	else
-Nem_ResultEm:	binclude	"artnem/Special Result Emeralds.nem" ; chaos emeralds on special stage results screen
+KosPM_ResultEm:	binclude	"artkospm/Special Result Emeralds.kospm" ; chaos emeralds on special stage results screen
 		even
 	endif
 
 ; ---------------------------------------------------------------------------
 ; Compressed graphics - GHZ stuff
 ; ---------------------------------------------------------------------------
-Nem_Stalk:	binclude	"artnem/GHZ Flower Stalk.nem"
+KosPM_Stalk:	binclude	"artkospm/GHZ Flower Stalk.kospm"
 		even
-Nem_Swing:	binclude	"artnem/GHZ Swinging Platform.nem"
+KosPM_Swing:	binclude	"artkospm/GHZ Swinging Platform.kospm"
 		even
-Nem_Bridge:	binclude	"artnem/GHZ Bridge.nem"
+KosPM_Bridge:	binclude	"artkospm/GHZ Bridge.kospm"
 		even
-Nem_GhzUnkBlock:binclude	"artnem/Unused - GHZ Block.nem"
+KosPM_GhzUnkBlock:binclude	"artkospm/Unused - GHZ Block.kospm"
 		even
-Nem_Ball:	binclude	"artnem/GHZ Giant Ball.nem"
+KosPM_Ball:	binclude	"artkospm/GHZ Giant Ball.kospm"
 		even
-Nem_Spikes:	binclude	"artnem/Spikes.nem"
+KosPM_Spikes:	binclude	"artkospm/Spikes.kospm"
 		even
-Nem_GhzLog:	binclude	"artnem/Unused - GHZ Log.nem"
+KosPM_GhzLog:	binclude	"artkospm/Unused - GHZ Log.kospm"
 		even
-Nem_SpikePole:	binclude	"artnem/GHZ Spiked Log.nem"
+KosPM_SpikePole:	binclude	"artkospm/GHZ Spiked Log.kospm"
 		even
-Nem_PplRock:	binclude	"artnem/GHZ Purple Rock.nem"
+KosPM_PplRock:	binclude	"artkospm/GHZ Purple Rock.kospm"
 		even
-Nem_GhzWall1:	binclude	"artnem/GHZ Breakable Wall.nem"
+KosPM_GhzWall1:	binclude	"artkospm/GHZ Breakable Wall.kospm"
 		even
-Nem_GhzWall2:	binclude	"artnem/GHZ Edge Wall.nem"
+KosPM_GhzWall2:	binclude	"artkospm/GHZ Edge Wall.kospm"
 		even
 
 ; ---------------------------------------------------------------------------
 ; Compressed graphics - LZ stuff
 ; ---------------------------------------------------------------------------
 	if AltWaterSurface
-Nem_Water:		binclude	"artnem/LZ Water Surface Alt.nem"
+KosPM_Water:		binclude	"artkospm/LZ Water Surface Alt.kospm"
 		even
 	else
-Nem_Water:		binclude	"artnem/LZ Water Surface.nem"
+KosPM_Water:		binclude	"artkospm/LZ Water Surface.kospm"
 		even
 	endif
-Nem_Waterfall:	binclude	"artnem/LZ Waterfall.nem"	; Split Waterfall and Splash -- RetroKoH VRAM Reshuffle
+KosPM_Waterfall:	binclude	"artkospm/LZ Waterfall.kospm"	; Split Waterfall and Splash -- RetroKoH VRAM Reshuffle
 		even
-Nem_Splash:		binclude	"artnem/Water Splash.nem"	; To-Do: Make uncompressed and load in dash dust spot -- RetroKoH VRAM Reshuffle
+KosPM_Splash:		binclude	"artkospm/Water Splash.kospm"	; To-Do: Make uncompressed and load in dash dust spot -- RetroKoH VRAM Reshuffle
 		even
-Nem_LzSpikeBall:binclude	"artnem/LZ Spiked Ball & Chain.nem"
+KosPM_LzSpikeBall:binclude	"artkospm/LZ Spiked Ball & Chain.kospm"
 		even
-Nem_FlapDoor:	binclude	"artnem/LZ Flapping Door.nem"
+KosPM_FlapDoor:	binclude	"artkospm/LZ Flapping Door.kospm"
 		even
-Nem_Bubbles:	binclude	"artnem/LZ Bubbles & Countdown.nem"
+KosPM_Bubbles:	binclude	"artkospm/LZ Bubbles & Countdown.kospm"
 		even
-Nem_LzBlock3:	binclude	"artnem/LZ 32x16 Block.nem"
+KosPM_LzBlock3:	binclude	"artkospm/LZ 32x16 Block.kospm"
 		even
-Nem_LzDoor1:	binclude	"artnem/LZ Vertical Door.nem"
+KosPM_LzDoor1:	binclude	"artkospm/LZ Vertical Door.kospm"
 		even
-Nem_Harpoon:	binclude	"artnem/LZ Harpoon.nem"
+KosPM_Harpoon:	binclude	"artkospm/LZ Harpoon.kospm"
 		even
-Nem_LzPole:		binclude	"artnem/LZ Breakable Pole.nem"
+KosPM_LzPole:		binclude	"artkospm/LZ Breakable Pole.kospm"
 		even
-Nem_LzDoor2:	binclude	"artnem/LZ Horizontal Door.nem"
+KosPM_LzDoor2:	binclude	"artkospm/LZ Horizontal Door.kospm"
 		even
-Nem_LzConvPtfm:	binclude	"artnem/LZ Conveyor Platform.nem"
+KosPM_LzConvPtfm:	binclude	"artkospm/LZ Conveyor Platform.kospm"
 		even
-Nem_Gargoyle:	binclude	"artnem/LZ Gargoyle & Fireball.nem"
+KosPM_Gargoyle:	binclude	"artkospm/LZ Gargoyle & Fireball.kospm"
 		even
-Nem_LzBlock2:	binclude	"artnem/LZ Blocks.nem"
+KosPM_LzBlock2:	binclude	"artkospm/LZ Blocks.kospm"
 		even
-Nem_LzPlatfm:	binclude	"artnem/LZ Rising Platform.nem"
+KosPM_LzPlatfm:	binclude	"artkospm/LZ Rising Platform.kospm"
 		even
-Nem_Cork:		binclude	"artnem/LZ Cork.nem"
+KosPM_Cork:		binclude	"artkospm/LZ Cork.kospm"
 		even
-Nem_LzBlock1:	binclude	"artnem/LZ 32x32 Block.nem"
+KosPM_LzBlock1:	binclude	"artkospm/LZ 32x32 Block.kospm"
 		even
 ; ---------------------------------------------------------------------------
 ; Compressed graphics - MZ stuff
 ; ---------------------------------------------------------------------------
-Nem_MzMetal:	binclude	"artnem/MZ Metal Blocks.nem"
+KosPM_MzMetal:	binclude	"artkospm/MZ Metal Blocks.kospm"
 		even
-Nem_MzSwitch:	binclude	"artnem/MZ Switch.nem"
+KosPM_MzSwitch:	binclude	"artkospm/MZ Switch.kospm"
 		even
-Nem_MzGlass:	binclude	"artnem/MZ Green Glass Block.nem"
+KosPM_MzGlass:	binclude	"artkospm/MZ Green Glass Block.kospm"
 		even
-Nem_UnkGrass:	binclude	"artnem/Unused - Grass.nem"
+KosPM_UnkGrass:	binclude	"artkospm/Unused - Grass.kospm"
 		even
-Nem_Fireball:	binclude	"artnem/Fireballs.nem"
+KosPM_Fireball:	binclude	"artkospm/Fireballs.kospm"
 		even
-Nem_Lava:	binclude	"artnem/MZ Lava.nem"
+KosPM_Lava:	binclude	"artkospm/MZ Lava.kospm"
 		even
-Nem_MzBlock:	binclude	"artnem/MZ Green Pushable Block.nem"
+KosPM_MzBlock:	binclude	"artkospm/MZ Green Pushable Block.kospm"
 		even
-Nem_MzUnkBlock:	binclude	"artnem/Unused - MZ Background.nem"
+KosPM_MzUnkBlock:	binclude	"artkospm/Unused - MZ Background.kospm"
 		even
 ; ---------------------------------------------------------------------------
 ; Compressed graphics - SLZ stuff
 ; ---------------------------------------------------------------------------
-Nem_Seesaw:	binclude	"artnem/SLZ Seesaw.nem"
+KosPM_Seesaw:	binclude	"artkospm/SLZ Seesaw.kospm"
 		even
-Nem_SlzSpike:	binclude	"artnem/SLZ Little Spikeball.nem"
+KosPM_SlzSpike:	binclude	"artkospm/SLZ Little Spikeball.kospm"
 		even
-Nem_Fan:	binclude	"artnem/SLZ Fan.nem"
+KosPM_Fan:	binclude	"artkospm/SLZ Fan.kospm"
 		even
-Nem_SlzWall:	binclude	"artnem/SLZ Breakable Wall.nem"
+KosPM_SlzWall:	binclude	"artkospm/SLZ Breakable Wall.kospm"
 		even
-Nem_Pylon:	binclude	"artnem/SLZ Pylon.nem"
+KosPM_Pylon:	binclude	"artkospm/SLZ Pylon.kospm"
 		even
-Nem_SlzSwing:	binclude	"artnem/SLZ Swinging Platform.nem"
+KosPM_SlzSwing:	binclude	"artkospm/SLZ Swinging Platform.kospm"
 		even
-Nem_SlzBlock:	binclude	"artnem/SLZ 32x32 Block.nem"
+KosPM_SlzBlock:	binclude	"artkospm/SLZ 32x32 Block.kospm"
 		even
-Nem_SlzCannon:	binclude	"artnem/SLZ Cannon.nem"
+KosPM_SlzCannon:	binclude	"artkospm/SLZ Cannon.kospm"
 		even
 ; ---------------------------------------------------------------------------
 ; Compressed graphics - SYZ stuff
 ; ---------------------------------------------------------------------------
-Nem_Bumper:	binclude	"artnem/SYZ Bumper.nem"
+KosPM_Bumper:	binclude	"artkospm/SYZ Bumper.kospm"
 		even
-Nem_SyzSpike2:	binclude	"artnem/SYZ Small Spikeball.nem"
+KosPM_SyzSpike2:	binclude	"artkospm/SYZ Small Spikeball.kospm"
 		even
-Nem_LzSwitch:	binclude	"artnem/Switch.nem"
+KosPM_LzSwitch:	binclude	"artkospm/Switch.kospm"
 		even
-Nem_SyzSpike1:	binclude	"artnem/SYZ Large Spikeball.nem"
+KosPM_SyzSpike1:	binclude	"artkospm/SYZ Large Spikeball.kospm"
 		even
 ; ---------------------------------------------------------------------------
 ; Compressed graphics - SBZ stuff
 ; ---------------------------------------------------------------------------
-Nem_SbzWheel1:	binclude	"artnem/SBZ Running Disc.nem"
+KosPM_SbzWheel1:	binclude	"artkospm/SBZ Running Disc.kospm"
 		even
-Nem_SbzWheel2:	binclude	"artnem/SBZ Junction Wheel.nem"
+KosPM_SbzWheel2:	binclude	"artkospm/SBZ Junction Wheel.kospm"
 		even
-Nem_Cutter:	binclude	"artnem/SBZ Pizza Cutter.nem"
+KosPM_Cutter:	binclude	"artkospm/SBZ Pizza Cutter.kospm"
 		even
-Nem_Stomper:	binclude	"artnem/SBZ Stomper.nem"
+KosPM_Stomper:	binclude	"artkospm/SBZ Stomper.kospm"
 		even
-Nem_SpinPform:	binclude	"artnem/SBZ Spinning Platform.nem"
+KosPM_SpinPform:	binclude	"artkospm/SBZ Spinning Platform.kospm"
 		even
-Nem_TrapDoor:	binclude	"artnem/SBZ Trapdoor.nem"
+KosPM_TrapDoor:	binclude	"artkospm/SBZ Trapdoor.kospm"
 		even
-Nem_SbzFloor:	binclude	"artnem/SBZ Collapsing Floor.nem"
+KosPM_SbzFloor:	binclude	"artkospm/SBZ Collapsing Floor.kospm"
 		even
-Nem_Electric:	binclude	"artnem/SBZ Electrocuter.nem"
+KosPM_Electric:	binclude	"artkospm/SBZ Electrocuter.kospm"
 		even
-Nem_SbzBlock:	binclude	"artnem/SBZ Vanishing Block.nem"
+KosPM_SbzBlock:	binclude	"artkospm/SBZ Vanishing Block.kospm"
 		even
-Nem_FlamePipe:	binclude	"artnem/SBZ Flaming Pipe.nem"
+KosPM_FlamePipe:	binclude	"artkospm/SBZ Flaming Pipe.kospm"
 		even
-Nem_SbzDoor1:	binclude	"artnem/SBZ Small Vertical Door.nem"
+KosPM_SbzDoor1:	binclude	"artkospm/SBZ Small Vertical Door.kospm"
 		even
-Nem_SlideFloor:	binclude	"artnem/SBZ Sliding Floor Trap.nem"
+KosPM_SlideFloor:	binclude	"artkospm/SBZ Sliding Floor Trap.kospm"
 		even
-Nem_SbzDoor2:	binclude	"artnem/SBZ Large Horizontal Door.nem"
+KosPM_SbzDoor2:	binclude	"artkospm/SBZ Large Horizontal Door.kospm"
 		even
-Nem_Girder:	binclude	"artnem/SBZ Crushing Girder.nem"
+KosPM_Girder:	binclude	"artkospm/SBZ Crushing Girder.kospm"
 		even
 ; ---------------------------------------------------------------------------
 ; Compressed graphics - enemies
 ; ---------------------------------------------------------------------------
-Nem_BallHog:	binclude	"artnem/Enemy Ball Hog.nem"
+KosPM_BallHog:	binclude	"artkospm/Enemy Ball Hog.kospm"
 		even
-Nem_Crabmeat:	binclude	"artnem/Enemy Crabmeat.nem"
+KosPM_Crabmeat:	binclude	"artkospm/Enemy Crabmeat.kospm"
 		even
-Nem_Buzz:	binclude	"artnem/Enemy Buzz Bomber.nem"
+KosPM_Buzz:	binclude	"artkospm/Enemy Buzz Bomber.kospm"
 		even
-Nem_UnkExplode:	binclude	"artnem/Unused - Explosion.nem"
+KosPM_UnkExplode:	binclude	"artkospm/Unused - Explosion.kospm"
 		even
-Nem_Burrobot:	binclude	"artnem/Enemy Burrobot.nem"
+KosPM_Burrobot:	binclude	"artkospm/Enemy Burrobot.kospm"
 		even
-Nem_Chopper:	binclude	"artnem/Enemy Chopper.nem"
+KosPM_Chopper:	binclude	"artkospm/Enemy Chopper.kospm"
 		even
-Nem_Jaws:	binclude	"artnem/Enemy Jaws.nem"
+KosPM_Jaws:	binclude	"artkospm/Enemy Jaws.kospm"
 		even
-Nem_Roller:	binclude	"artnem/Enemy Roller.nem"
+KosPM_Roller:	binclude	"artkospm/Enemy Roller.kospm"
 		even
-Nem_Motobug:	binclude	"artnem/Enemy Motobug.nem"
+KosPM_Motobug:	binclude	"artkospm/Enemy Motobug.kospm"
 		even
-Nem_Newtron:	binclude	"artnem/Enemy Newtron.nem"
+KosPM_Newtron:	binclude	"artkospm/Enemy Newtron.kospm"
 		even
-Nem_Yadrin:	binclude	"artnem/Enemy Yadrin.nem"
+KosPM_Yadrin:	binclude	"artkospm/Enemy Yadrin.kospm"
 		even
-Nem_Basaran:	binclude	"artnem/Enemy Basaran.nem"
+KosPM_Basaran:	binclude	"artkospm/Enemy Basaran.kospm"
 		even
-Nem_Splats:	binclude	"artnem/Enemy Splats.nem"
+KosPM_Splats:	binclude	"artkospm/Enemy Splats.kospm"
 		even
-Nem_Bomb:	binclude	"artnem/Enemy Bomb.nem"
+KosPM_Bomb:	binclude	"artkospm/Enemy Bomb.kospm"
 		even
 
 	if SLZOrbinautBehaviourMod	;Mercury SLZ Orbinaut Behaviour Mod
-Nem_Orbinaut_SLZ:	binclude	"artnem/Enemy Orbinaut (SLZ).nem"
+KosPM_Orbinaut_SLZ:	binclude	"artkospm/Enemy Orbinaut (SLZ).kospm"
 		even
 
-Nem_Orbinaut:	binclude	"artnem/Enemy Orbinaut.nem"
+KosPM_Orbinaut:	binclude	"artkospm/Enemy Orbinaut.kospm"
 		even
 	else	; SLZ Orbinaut Behaviour Mod End
-Nem_Orbinaut_SLZ:
-Nem_Orbinaut:	binclude	"artnem/Enemy Orbinaut.nem"
+KosPM_Orbinaut_SLZ:
+KosPM_Orbinaut:	binclude	"artkospm/Enemy Orbinaut.kospm"
 		even
 	endif
 
-Nem_Cater:	binclude	"artnem/Enemy Caterkiller.nem"
+KosPM_Cater:	binclude	"artkospm/Enemy Caterkiller.kospm"
 		even
 
 ; ---------------------------------------------------------------------------
 ; Compressed graphics - various
 ; ---------------------------------------------------------------------------
-Nem_Hud:		binclude	"artnem/HUD.nem"	; HUD (rings, time, score)
+KosPM_Hud:		binclude	"artkospm/HUD.kospm"	; HUD (rings, time, score)
 		even
-Nem_Lives:		binclude	"artnem/HUD - Life Counter Icon.nem"
+KosPM_Lives:		binclude	"artkospm/HUD - Life Counter Icon.kospm"
 		even
 
 Art_Ring:		binclude	"artunc/Rings.unc"
 		even
-Nem_Sparkles:	binclude	"artnem/Ring Sparkles.nem"
+KosPM_Sparkles:	binclude	"artkospm/Ring Sparkles.kospm"
 		even
 
 	if ShieldsMode
-Nem_Monitors:	binclude	"artnem/Monitors - S3K.nem"
+KosPM_Monitors:	binclude	"artkospm/Monitors - S3K.kospm"
 		even
 	else
-Nem_Monitors:	binclude	"artnem/Monitors.nem"
+KosPM_Monitors:	binclude	"artkospm/Monitors.kospm"
 		even
 	endif
 
-Nem_Explode:	binclude	"artnem/Explosion.nem"
+KosPM_Explode:	binclude	"artkospm/Explosion.kospm"
 		even
-Nem_Points:		binclude	"artnem/Points.nem"	; points from destroyed enemy or object
+KosPM_Points:		binclude	"artkospm/Points.kospm"	; points from destroyed enemy or object
 		even
-Nem_GameOver:	binclude	"artnem/Game Over.nem"	; game over (Time Over now dynamically loads in)
+KosPM_GameOver:	binclude	"artkospm/Game Over.kospm"	; game over (Time Over now dynamically loads in)
 		even
-Nem_HSpring:	binclude	"artnem/Spring Horizontal.nem"
+KosPM_HSpring:	binclude	"artkospm/Spring Horizontal.kospm"
 		even
-Nem_VSpring:	binclude	"artnem/Spring Vertical.nem"
+KosPM_VSpring:	binclude	"artkospm/Spring Vertical.kospm"
 		even
-Nem_Lamp:		binclude	"artnem/Lamppost.nem"
+KosPM_Lamp:		binclude	"artkospm/Lamppost.kospm"
 		even
-Nem_Bonus:		binclude	"artnem/Hidden Bonuses.nem" ; hidden bonuses at end of a level
+KosPM_Bonus:		binclude	"artkospm/Hidden Bonuses.kospm" ; hidden bonuses at end of a level
 		even
 ; ---------------------------------------------------------------------------
 ; Compressed graphics - continue screen
 ; ---------------------------------------------------------------------------
-Nem_ContSonic:	binclude	"artnem/Continue Screen Sonic.nem"
+KosPM_ContSonic:	binclude	"artkospm/Continue Screen Sonic.kospm"
 		even
-Nem_MiniSonic:	binclude	"artnem/Continue Screen Stuff.nem"
+KosPM_MiniSonic:	binclude	"artkospm/Continue Screen Stuff.kospm"
 		even
 ; ---------------------------------------------------------------------------
 ; Compressed graphics - animals
 ; ---------------------------------------------------------------------------
-Nem_Rabbit:	binclude	"artnem/Animal Rabbit.nem"
+KosPM_Rabbit:	binclude	"artkospm/Animal Rabbit.kospm"
 		even
-Nem_Chicken:	binclude	"artnem/Animal Chicken.nem"
+KosPM_Chicken:	binclude	"artkospm/Animal Chicken.kospm"
 		even
-Nem_Penguin:	binclude	"artnem/Animal Penguin.nem"
+KosPM_Penguin:	binclude	"artkospm/Animal Penguin.kospm"
 		even
-Nem_Seal:	binclude	"artnem/Animal Seal.nem"
+KosPM_Seal:	binclude	"artkospm/Animal Seal.kospm"
 		even
-Nem_Pig:	binclude	"artnem/Animal Pig.nem"
+KosPM_Pig:	binclude	"artkospm/Animal Pig.kospm"
 		even
-Nem_Flicky:	binclude	"artnem/Animal Flicky.nem"
+KosPM_Flicky:	binclude	"artkospm/Animal Flicky.kospm"
 		even
-Nem_Squirrel:	binclude	"artnem/Animal Squirrel.nem"
+KosPM_Squirrel:	binclude	"artkospm/Animal Squirrel.kospm"
 		even
 
 	if NewSBZ3LevelArt
@@ -4939,13 +4953,13 @@ Nem_Squirrel:	binclude	"artnem/Animal Squirrel.nem"
 ; Compressed graphics - SBZ3 Exclusive (RetroKoH)
 ; ---------------------------------------------------------------------------
 
-Nem_Burrobot_SBZ3:	binclude	"artnem/Enemy SBZ3 Burrobot.nem"
+KosPM_Burrobot_SBZ3:	binclude	"artkospm/Enemy SBZ3 Burrobot.kospm"
 		even
-Nem_Orbinaut_SBZ3:	binclude	"artnem/Enemy SBZ3 Orbinaut.nem"
+KosPM_Orbinaut_SBZ3:	binclude	"artkospm/Enemy SBZ3 Orbinaut.kospm"
 		even
-Nem_Jaws_SBZ3:		binclude	"artnem/Enemy SBZ3 Jaws.nem"
+KosPM_Jaws_SBZ3:		binclude	"artkospm/Enemy SBZ3 Jaws.kospm"
 		even
-Nem_FlapDoor_SBZ3:	binclude	"artnem/SBZ3 Flapping Door.nem"
+KosPM_FlapDoor_SBZ3:	binclude	"artkospm/SBZ3 Flapping Door.kospm"
 		even
 	endif
 
@@ -4964,7 +4978,7 @@ Nem_FlapDoor_SBZ3:	binclude	"artnem/SBZ3 Flapping Door.nem"
 ; ---------------------------------------------------------------------------
 ; Compressed level graphics
 ; ---------------------------------------------------------------------------
-Nem_Title:		binclude	"artnem/8x8 - Title.nem"	; Title Screen GHZ patterns -- Clownacy S2 Level Art Loading
+KosPM_Title:		binclude	"artkospm/8x8 - Title.kospm"	; Title Screen GHZ patterns -- Clownacy S2 Level Art Loading
 		even
 
 	if DynamicArt
@@ -5028,38 +5042,38 @@ ArtKosP_SBZ3:	binclude	"artkosp/8x8 - SBZ3.kosp"	; SBZ3 primary patterns -- Clow
 ; ---------------------------------------------------------------------------
 ; Compressed graphics - bosses and ending sequence
 ; ---------------------------------------------------------------------------
-Nem_Eggman:			binclude	"artnem/Boss - Ship.nem"
+KosPM_Eggman:			binclude	"artkospm/Boss - Ship.kospm"
 		even
-Nem_Weapons_GHZ:	binclude	"artnem/Boss - Weapons - GHZ.nem"
+KosPM_Weapons_GHZ:	binclude	"artkospm/Boss - Weapons - GHZ.kospm"
 		even
-Nem_Weapons_MZ:		binclude	"artnem/Boss - Weapons - MZ.nem"
+KosPM_Weapons_MZ:		binclude	"artkospm/Boss - Weapons - MZ.kospm"
 		even
-Nem_Weapons_SYZ:	binclude	"artnem/Boss - Weapons - SYZ.nem"	; Removed 1 unneeded tile
+KosPM_Weapons_SYZ:	binclude	"artkospm/Boss - Weapons - SYZ.kospm"	; Removed 1 unneeded tile
 		even
-Nem_Weapons_SLZ:	binclude	"artnem/Boss - Weapons - SLZ.nem"	; Add Spikeball to this set
+KosPM_Weapons_SLZ:	binclude	"artkospm/Boss - Weapons - SLZ.kospm"	; Add Spikeball to this set
 		even
-Nem_Prison:			binclude	"artnem/Prison Capsule.nem"
+KosPM_Prison:			binclude	"artkospm/Prison Capsule.kospm"
 		even
-Nem_Sbz2Eggman:		binclude	"artnem/Boss - Eggman in SBZ2 & FZ.nem"
+KosPM_Sbz2Eggman:		binclude	"artkospm/Boss - Eggman in SBZ2 & FZ.kospm"
 		even
-Nem_FzBoss:			binclude	"artnem/Boss - Final Zone.nem"
+KosPM_FzBoss:			binclude	"artkospm/Boss - Final Zone.kospm"
 		even
-Nem_FzEggman:		binclude	"artnem/Boss - Eggman after FZ Fight.nem"
+KosPM_FzEggman:		binclude	"artkospm/Boss - Eggman after FZ Fight.kospm"
 		even
 
-Nem_EndEm:			binclude	"artnem/Ending - Emeralds.nem"
+KosPM_EndEm:			binclude	"artkospm/Ending - Emeralds.kospm"
 		even
-Nem_EndSonic:		binclude	"artnem/Ending - Sonic.nem"
+KosPM_EndSonic:		binclude	"artkospm/Ending - Sonic.kospm"
 		even
-Nem_TryAgain:		binclude	"artnem/Ending - Try Again.nem"
+KosPM_TryAgain:		binclude	"artkospm/Ending - Try Again.kospm"
 		even
-Kos_EndFlowers:		binclude	"artkos/Flowers at Ending.kos" ; ending sequence animated flowers
+KosP_EndFlowers:		binclude	"artkosp/Flowers at Ending.kosp" ; ending sequence animated flowers
 		even
-Nem_EndFlower:		binclude	"artnem/Ending - Flowers.nem"
+KosPM_EndFlower:		binclude	"artkospm/Ending - Flowers.kospm"
 		even
-Nem_CreditText:		binclude	"artnem/Ending - Credits.nem"
+KosPM_CreditText:		binclude	"artkospm/Ending - Credits.kospm"
 		even
-Nem_EndStH:			binclude	"artnem/Ending - StH Logo.nem"
+KosPM_EndStH:			binclude	"artkospm/Ending - StH Logo.kospm"
 		even
 
 		rept $40
@@ -5082,94 +5096,94 @@ Col_GHZ1_1:
 Col_GHZ2_1:
 Col_GHZ3_1:
 Col_End_1:
-		binclude	"collide/GHZ1.kos"	; GHZ index 1
+		binclude	"collide/GHZ1.kosp"	; GHZ index 1
 		even
 Col_GHZ1_2:
 Col_GHZ2_2:
 Col_GHZ3_2:
 Col_End_2:
-		binclude	"collide/GHZ2.kos"	; GHZ index 2
+		binclude	"collide/GHZ2.kosp"	; GHZ index 2
 		even
 Col_LZ1_1:
 Col_LZ2_1:
 Col_LZ3_1:
 Col_SBZ3_1:
-		binclude	"collide/LZ1.kos"	; LZ index 1
+		binclude	"collide/LZ1.kosp"	; LZ index 1
 		even
 Col_LZ1_2:
 Col_LZ2_2:
 Col_LZ3_2:
 Col_SBZ3_2:
-		binclude	"collide/LZ2.kos"	; LZ index 2
+		binclude	"collide/LZ2.kosp"	; LZ index 2
 		even
 Col_MZ1_1:
 Col_MZ2_1:
 Col_MZ3_1:
-		binclude	"collide/MZ1.kos"	; MZ index 1
+		binclude	"collide/MZ1.kosp"	; MZ index 1
 		even
 Col_MZ1_2:
 Col_MZ2_2:
 Col_MZ3_2:
-		binclude	"collide/MZ2.kos"	; MZ index 2
+		binclude	"collide/MZ2.kosp"	; MZ index 2
 		even
 Col_SLZ1_1:
 Col_SLZ2_1:
 Col_SLZ3_1:
-		binclude	"collide/SLZ1.kos"	; SLZ index 1
+		binclude	"collide/SLZ1.kosp"	; SLZ index 1
 		even
 Col_SLZ1_2:
 Col_SLZ2_2:
 Col_SLZ3_2:
-		binclude	"collide/SLZ2.kos"	; SLZ index 2
+		binclude	"collide/SLZ2.kosp"	; SLZ index 2
 		even
 Col_SYZ1_1:
 Col_SYZ2_1:
 Col_SYZ3_1:
-		binclude	"collide/SYZ1.kos"	; SYZ index 1
+		binclude	"collide/SYZ1.kosp"	; SYZ index 1
 		even
 Col_SYZ1_2:
 Col_SYZ2_2:
 Col_SYZ3_2:
-		binclude	"collide/SYZ2.kos"	; SYZ index 2
+		binclude	"collide/SYZ2.kosp"	; SYZ index 2
 		even
 Col_SBZ1_1:
 Col_SBZ2_1:
 Col_FZ_1:
-		binclude	"collide/SBZ1.kos"	; SBZ index 1
+		binclude	"collide/SBZ1.kosp"	; SBZ index 1
 		even
 Col_SBZ1_2:
 Col_SBZ2_2:
 Col_FZ_2:
-		binclude	"collide/SBZ2.kos"	; SBZ index 2
+		binclude	"collide/SBZ2.kosp"	; SBZ index 2
 		even
 
 	else
 
 Col_GHZ_1:
-Col_End_1:	binclude	"collide/GHZ1.kos"	; GHZ index 1
+Col_End_1:	binclude	"collide/GHZ1.kosp"	; GHZ index 1
 		even
 Col_GHZ_2:
-Col_End_2:	binclude	"collide/GHZ2.kos"	; GHZ index 2
+Col_End_2:	binclude	"collide/GHZ2.kosp"	; GHZ index 2
 		even
-Col_LZ_1:	binclude	"collide/LZ1.kos"	; LZ index 1
+Col_LZ_1:	binclude	"collide/LZ1.kosp"	; LZ index 1
 		even
-Col_LZ_2:	binclude	"collide/LZ2.kos"	; LZ index 2
+Col_LZ_2:	binclude	"collide/LZ2.kosp"	; LZ index 2
 		even
-Col_MZ_1:	binclude	"collide/MZ1.kos"	; MZ index 1
+Col_MZ_1:	binclude	"collide/MZ1.kosp"	; MZ index 1
 		even
-Col_MZ_2:	binclude	"collide/MZ2.kos"	; MZ index 2
+Col_MZ_2:	binclude	"collide/MZ2.kosp"	; MZ index 2
 		even
-Col_SLZ_1:	binclude	"collide/SLZ1.kos"	; SLZ index 1
+Col_SLZ_1:	binclude	"collide/SLZ1.kosp"	; SLZ index 1
 		even
-Col_SLZ_2:	binclude	"collide/SLZ2.kos"	; SLZ index 2
+Col_SLZ_2:	binclude	"collide/SLZ2.kosp"	; SLZ index 2
 		even
-Col_SYZ_1:	binclude	"collide/SYZ1.kos"	; SYZ index 1
+Col_SYZ_1:	binclude	"collide/SYZ1.kosp"	; SYZ index 1
 		even
-Col_SYZ_2:	binclude	"collide/SYZ2.kos"	; SYZ index 2
+Col_SYZ_2:	binclude	"collide/SYZ2.kosp"	; SYZ index 2
 		even
-Col_SBZ_1:	binclude	"collide/SBZ1.kos"	; SBZ index 1
+Col_SBZ_1:	binclude	"collide/SBZ1.kosp"	; SBZ index 1
 		even
-Col_SBZ_2:	binclude	"collide/SBZ2.kos"	; SBZ index 2
+Col_SBZ_2:	binclude	"collide/SBZ2.kosp"	; SBZ index 2
 		even
 
 	endif

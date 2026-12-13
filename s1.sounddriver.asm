@@ -2745,7 +2745,7 @@ cfOpF9:
 		bra.w	WriteFMI
 ; ===========================================================================
 ; ---------------------------------------------------------------------------
-; DAC driver (Kosinski-compressed)
+; DAC driver (Kosinski-compressed) <- need to change to KosPlus Compressed
 ; ---------------------------------------------------------------------------
 ; Kos_Z80:
 DACDriver:	include		"sound/z80.asm"
