@@ -5090,6 +5090,8 @@ SS_6:		binclude	"sslayout/6.eni"
 		even
 	endif
 
+; We only need to add an 'align $20000' at any point where art that is used by DPLCs crosses a 128k boundary
+	align $20000
 ; ---------------------------------------------------------------------------
 ; Animated uncompressed graphics
 ; ---------------------------------------------------------------------------
