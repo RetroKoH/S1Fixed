@@ -48,7 +48,7 @@ v_objstate_end:
 
 v_col_response_list		ds.b	$70				; $9C0C
 
-					ds.b	$AD6			; unused -- $9C7C
+					ds.b	$ADA			; unused -- $9C7C
 
 Kos_decomp_stored_registers:	ds.l	9			; allows decompression to be spread over multiple frames
 Kos_decomp_stored_SR:	ds.w	1

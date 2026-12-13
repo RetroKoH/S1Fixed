@@ -1210,7 +1210,7 @@ LoadUncArt2:
 AddLevelPLC:
 		movem.l	a1-a2,-(sp)
 		lea		(LevelLoadCues).l,a1
-		bra.s	AddPLC_ListSet
+		bra.s	AddPLC_Index
 ; ===========================================================================
 
 ; ---------------------------------------------------------------------------
@@ -1233,6 +1233,9 @@ NewPLC:		; like AddPLC, but clear the PLC queue first
 AddPLC:		; load a PLC list via the regular PLC ID system
 		movem.l	a1-a2,-(sp)				; store register data
 		lea	(ArtLoadCues).l,a1			; load PLC list address
+
+; Added for AddLevelPLC
+AddPLC_Index:
 		add.w	d0,d0					; double for word-based indexing
 		move.w	(a1,d0.w),d0				; load correct relative add address
 		lea	(a1,d0.w),a1				; add and load actual address of list
@@ -1274,19 +1277,19 @@ AddPLC_ListSet:
 ; Subroutine to	clear the pattern load cues
 ;
 ; Clear the pattern load queue ($FFF680 - $FFF700)
-; RetroKoH/Devon Optimization: Clears in blocks w/ d0 instead of .clr
+; RetroKoH/Devon Optimization: Clears in blocks w/ d2 instead of .clr
 ; ---------------------------------------------------------------------------
 
 ClearPLC:
 		lea		(v_plc_buffer).w,a2	; PLC buffer space in RAM
-		moveq	#0,d0
+		moveq	#0,d2
 		moveq	#(v_plc_buffer_end-v_plc_buffer)/$10-1,d1
 
 .loop:
-		move.l	d0,(a2)+
-		move.l	d0,(a2)+
-		move.l	d0,(a2)+
-		move.l	d0,(a2)+
+		move.l	d2,(a2)+
+		move.l	d2,(a2)+
+		move.l	d2,(a2)+
+		move.l	d2,(a2)+
 		dbf		d1,.loop
 		rts	
 ; End of function ClearPLC
