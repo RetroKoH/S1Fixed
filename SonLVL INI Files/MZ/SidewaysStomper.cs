@@ -12,9 +12,9 @@ namespace S1ObjectDefinitions.MZ
 
 		public override void Init(ObjectData data)
 		{
-			byte[] blocks = ObjectHelper.OpenArtFile("../artnem/MZ Metal Blocks.nem", CompressionType.Nemesis);
+			byte[] blocks = ObjectHelper.OpenArtFile("../artkospm/MZ Metal Blocks.kospm", CompressionType.KosinskiPlusM);
 			byte[] padding = new byte[0x4360-blocks.Length];
-			byte[] spikes = ObjectHelper.OpenArtFile("../artnem/Spikes.nem", CompressionType.Nemesis);
+			byte[] spikes = ObjectHelper.OpenArtFile("../artkospm/Spikes.kospm", CompressionType.KosinskiPlusM);
 			List<byte> tmpartfile = new List<byte>();
 			tmpartfile.AddRange(blocks);
 			tmpartfile.AddRange(padding);

@@ -2,7 +2,7 @@
 <ObjDef xmlns="http://www.sonicretro.org" Name="Conveyor Belt" Image="platform">
   <Images>
     <ImageFromMappings id="platform">
-      <ArtFile filename="../artnem/LZ Conveyor Platform.nem"/>
+      <ArtFile filename="../artkospm/LZ Conveyor Platform.kospm"/>
       <MapFile type="ASM" filename="../_maps/LZ Conveyor.asm" frame="0" startpal="2"/>
     </ImageFromMappings>
   </Images>
