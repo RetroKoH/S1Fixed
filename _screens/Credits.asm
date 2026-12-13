@@ -47,8 +47,7 @@ Cred_SkipObjGfx:
 
 Cred_WaitLoop:
 		move.b	#4,(v_vbla_routine).w
-		bsr.w	WaitForVBla
-		bsr.w	RunPLC
+		bsr.w	WaitForVBlank
 		tst.w	(v_countdown).w ; have 2 seconds elapsed?
 		bne.s	Cred_WaitLoop	; if not, branch
 		tst.l	(v_plc_buffer).w ; have level gfx finished decompressing?
@@ -184,7 +183,7 @@ TryAgainEnd:
 TryAg_MainLoop:
 		bsr.w	PauseGame
 		move.b	#4,(v_vbla_routine).w
-		bsr.w	WaitForVBla
+		bsr.w	WaitForVBlank
 		jsr	(ExecuteObjects).l
 		jsr	(BuildSprites).l
 		andi.b	#btnStart,(v_jpadpressed_actual).w ; is Start button pressed?

@@ -20,14 +20,18 @@ GM_MenuScreen:
 		ResetDMAQueue			; Mercury Use DMA Queue
 
 		; Level Select Menu Font and other related art
-		locVRAM	$200
-		lea	(Nem_MenuStuff).l,a0
-		bsr.w	NemDec
+;		locVRAM	$200
+;		lea	(Nem_MenuStuff).l,a0
+;		bsr.w	NemDec
 
         ; Level Select Icons - Custom for Sonic 1 Zones
-		locVRAM	$1200
-		lea		(Nem_LevSelIcons).l,a0
-		bsr.w	NemDec
+;		locVRAM	$1200
+;		lea		(Nem_LevSelIcons).l,a0
+;		bsr.w	NemDec
+
+		; --- Load menu font and zone icon art ---
+		moveq	#plcid_LevelSelect,d0
+		bsr.w	QuickPLC
 
 		; Background - Load mappings first, tiles will be dynamically loaded
 		lea		($FF0000).l,a1
@@ -72,7 +76,7 @@ GM_MenuScreen:
 	endif
 
 		move.b	#$16,(v_vbla_routine).w
-		bsr.w	WaitForVBla
+		bsr.w	WaitForVBlank
 		move.w	(v_vdp_buffer1).w,d0
 		ori.b	#$40,d0
 		move.w	d0,(vdp_control_port).l
@@ -84,7 +88,7 @@ GM_MenuScreen:
 
 LevelSelect_MainLoop:
         move.b  #$0E,(v_vbla_routine).w		; was $16 (Level Select Redraw fix)
-		bsr.w	WaitForVBla
+		bsr.w	WaitForVBlank
 		lea		(Anim_SonicMilesBG).l,a2
 		jsr		Dynamic_Menu				; background
 		move.b	(v_jpadpressed_actual).w,d0

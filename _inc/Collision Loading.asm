@@ -5,9 +5,6 @@
 ; Collision index pointer loading subroutine
 ; ---------------------------------------------------------------------------
 
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
-
 ColIndexLoad:
 		moveq	#0,d0
 		move.w	(v_zone).w,d0
@@ -18,11 +15,11 @@ ColIndexLoad:
 		move.w	d0,-(sp)
 		movea.l	ColPointers(pc,d0.w),a0		; MJ: get first collision set
 		lea		(v_collision1).w,a1
-		bsr.w	KosDec
+		bsr.w	KosPlusDec
 		move.w	(sp)+,d0
 		movea.l	ColPointers+4(pc,d0.w),a0	; MJ: get second collision set
 		lea		(v_collision2).w,a1
-		bra.w	KosDec
+		bra.w	KosPlusDec
 ; End of function ColIndexLoad
 ; ===========================================================================
 
@@ -89,9 +86,6 @@ ColPointers:
 ; Collision index pointer loading subroutine
 ; ---------------------------------------------------------------------------
 
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
-
 ColIndexLoad:
 		moveq	#0,d0
 		move.b	(v_zone).w,d0
@@ -100,11 +94,11 @@ ColIndexLoad:
 		move.w	d0,-(sp)
 		movea.l	ColPointers(pc,d0.w),a0		; MJ: get first collision set
 		lea	(v_collision1).w,a1
-		bsr.w	KosDec
+		bsr.w	KosPlusDec
 		move.w	(sp)+,d0
 		movea.l	ColPointers+4(pc,d0.w),a0	; MJ: get second collision set
 		lea	(v_collision2).w,a1
-		bra.w	KosDec
+		bra.w	KosPlusDec
 ; End of function ColIndexLoad
 ; ===========================================================================
 

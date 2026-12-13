@@ -55,13 +55,13 @@ GM_Title:
 		jsr		(BuildSprites).l
 		bsr.w	PaletteFadeIn
 		disable_ints
-		locVRAM	ArtTile_Title_Foreground*tile_size
-		lea		(Nem_TitleFg).l,a0				; load title screen patterns
-		bsr.w	NemDec
+;		locVRAM	ArtTile_Title_Foreground*tile_size
+;		lea		(Nem_TitleFg).l,a0				; load title screen patterns
+;		bsr.w	NemDec
 		; Removed Title Sonic Decompression (now loads via DPLCs)
-		locVRAM	ArtTile_Title_Trademark*tile_size
-		lea		(Nem_TitleTM).l,a0				; load "TM" patterns
-		bsr.w	NemDec
+;		locVRAM	ArtTile_Title_Trademark*tile_size
+;		lea		(Nem_TitleTM).l,a0				; load "TM" patterns
+;		bsr.w	NemDec
 
 	if NewLevelSelect=0
 		lea		(vdp_data_port).l,a6
@@ -70,8 +70,8 @@ GM_Title:
 		move.w	#(Art_Text_End-Art_Text)/2-1,d1
 
 Tit_LoadText:
-		move.w	(a5)+,(a6)
-		dbf		d1,Tit_LoadText				; load level select font
+		move.w	(a5)+,(a6)					; write one row of the level select font to VRAM
+		dbf		d1,Tit_LoadText				; loop until it's fully loaded
 	endif
 		
 		; Due to removing part of the pattern loading process, we should
@@ -107,9 +107,9 @@ Tit_LoadText:
 	; Mercury Chunks In ROM
 		copyTilemap	Eni_Title,vram_fg+$208,34,22			; RetroKoH Title Screen Adjustment
 
-		locVRAM	ArtTile_Level*tile_size
-		lea		(Nem_Title).l,a0						; load Title Screen patterns -- Clownacy S2 Level Art Loading
-		bsr.w	NemDec
+;		locVRAM	ArtTile_Level*tile_size
+;		lea		(Nem_Title).l,a0						; load Title Screen patterns -- Clownacy S2 Level Art Loading
+;		bsr.w	NemDec
 		moveq	#palid_GHZ,d0							; load GHZ palette first -- RetroKoH Title Screen Adjustment
 		bsr.w	PalLoad_Fade
 		moveq	#palid_Title,d0							; overwrite first 2 lines w/ title screen palette
@@ -270,10 +270,10 @@ GotoDemo:
 
 loc_33B6:
 		move.b	#4,(v_vbla_routine).w
-		bsr.w	WaitForVBla
+		bsr.w	WaitForVBlank
 		bsr.w	DeformLayers
 		bsr.w	PaletteCycle
-		bsr.w	RunPLC
+
 		move.w	(v_player+obX).w,d0
 		addq.w	#2,d0
 		move.w	d0,(v_player+obX).w

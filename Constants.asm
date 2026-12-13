@@ -781,6 +781,11 @@ ArtTile_SS_Results_Emeralds:	equ $140
 ArtTile_Sonic_Team_Font:		equ $0A6
 ArtTile_Credits_Font:			equ $58C				; ✓
 
+; Level Select
+ArtTile_MenuFont:				equ $10					; level select font (Nem_MenuStuff)
+ArtTile_MenuBackground:			equ $40					; uncompressed background starts here
+ArtTile_LevelSelectIcons:		equ $90					; zone icon art
+
 ; Special Stage
 ss_layout_padding:				equ $20
 ss_layout_rowlength:			equ $80

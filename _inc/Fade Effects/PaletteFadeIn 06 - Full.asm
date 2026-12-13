@@ -2,9 +2,6 @@
 ; Subroutine to	fade in from black -- Mode 06: Full (MarkeyJester)
 ; ---------------------------------------------------------------------------
 
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
-
 PaletteFadeIn:
 		move.w	#$3F,(v_pfade_start).w	; set start position = 0; size = $40
 
@@ -24,16 +21,16 @@ PalFadeIn_Alt:							; start position and size are already set
 		moveq	#0,d6					; MJ: clear d6
 
 .mainloop:
-		bsr.w	RunPLC					; MJ: moved this to the front
+	;	bsr.w	RunPLC					; MJ: moved this to the front
 		move.b	#$12,(v_vbla_routine).w
-		bsr.w	WaitForVBla
+		bsr.w	WaitForVBlank
 		bchg	#0,d6					; MJ: change delay counter
 		beq.s	.mainloop				; MJ: if null, delay a frame (add colour every other frame)
 		bsr.s	FadeIn_FromBlack
 		subq.b	#2,d4					; MJ: decrease color check
 		bne.s	.mainloop				; MJ: if it has not reached null, branch
 		move.b	#$12,(v_vbla_routine).w	; MJ: wait for V-blank again (so colors transfer)
-		bra		WaitForVBla				; MJ: ''	
+		bra		WaitForVBlank				; MJ: ''	
 ; End of function PaletteFadeIn
 
 

@@ -534,7 +534,7 @@ VBla_Index:		offsetTable
 		offsetTableEntry.w	VBlank_TitleCard		; $18
 ; ===========================================================================
 
-; 0 - runs when a frame ends before WaitForVBlank triggers (i.e. the game is lagging)
+; 0 - runs when a frame ends before WaitForVBlanknk triggers (i.e. the game is lagging)
 VBlank_Lag:
 		cmpi.b	#$80+id_Level,(v_gamemode).w	; is game on level init sequence?
 		beq.s	.islevel						; if yes, branch
@@ -599,7 +599,6 @@ VBlank_Sega_SkipLoad:
 VBlank_Title:
 		bsr.w	ReadPad_Palette_Sprites_HScroll	; read joypad, DMA palettes, sprites and hscroll
 		bsr.w	LoadTilesAsYouMove_BGOnly		; update background
-		bsr.w	Process_PLC						; decompress up to 9 cells of Nemesis gfx if needed
 		tst.w	(v_countdown).w
 		beq.w	.end
 		subq.w	#1,(v_countdown).w				; decrement timer
@@ -650,30 +649,29 @@ VBlank_Level:
 		movem.l	(v_fg_scroll_flags).w,d0-d1		; copy all fg/bg redraw direction flags to d0-d1
 		movem.l	d0-d1,(v_fg_scroll_flags_dup).w	; create duplicates in RAM
 		cmpi.b	#96,(v_hbla_line).w				; is HBlank set to run on line 96 or below? (42% of the way down the screen)
-		bhs.s	Demo_Time						; if yes, branch
-		move.b	#1,(f_hblank_run_snd).w		; set flag to run sound driver on HBlank
+		bhs.s	VBlank_UpdateScreen						; if yes, branch
+		move.b	#1,(f_hblank_run_snd).w			; set flag to run sound driver on HBlank
 		addq.l	#4,sp
 		bra.w	VBla_Exit
 ; ===========================================================================
 
 ; ---------------------------------------------------------------------------
-; Subroutine to	run a demo for an amount of time
+; Subroutine to update various screen elements during interrupts.
+; Also deducts the generic timer that controls the length of a Demo.
 ; ---------------------------------------------------------------------------
 
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
-
-Demo_Time:
+; Demo_Time: VBla_UpdateScreen:
+; Do_Updates:
+VBlank_UpdateScreen:
 		bsr.w	LoadTilesAsYouMove				; display new tiles if camera has moved
 		jsr		(HUD_Update).l					; update HUD graphics
-		bsr.w	ProcessDPLC2					; decompress up to 3 cells of Nemesis gfx
-		tst.w	(v_countdown).w				; is there time left on the demo?
+		tst.w	(v_countdown).w					; is there time left on the demo?
 		beq.w	.end							; if not, branch
 		subq.w	#1,(v_countdown).w				; decrement timer
 
 	.end:
 		rts	
-; End of function Demo_Time
+; End of function VBlank_UpdateScreen
 ; ===========================================================================
 
 VBlank_Special:
@@ -743,8 +741,7 @@ VBlank_TitleCard:
 		movem.l	(v_fg_scroll_flags).w,d0-d1		; copy all fg/bg redraw direction flags to d0-d1
 		movem.l	d0-d1,(v_fg_scroll_flags_dup).w	; create duplicates in RAM
 		bsr.w	LoadTilesAsYouMove				; display new tiles if camera has moved
-		jsr		(HUD_Update).l					; update HUD graphics
-		bra.w	Process_PLC						; decompress up to 9 cells of Nemesis gfx
+		jmp		(HUD_Update).l					; update HUD graphics
 ; ===========================================================================
 
 	if NewLevelSelect
@@ -773,8 +770,7 @@ VBlank_Fade:
 	if S3KUnderwaterPalette
 		move.b	(v_hbla_line).w,(v_hbla_line_copy).w	; copy to previously unused RAM space to fix a flashing bug
 	endif
-
-		bra.w	Process_PLC						; decompress up to 9 cells of Nemesis gfx
+		rts
 ; ===========================================================================
 
 ; $16 - GM_Special> SS_FinLoop; GM_Continue> Cont_MainLoop
@@ -921,7 +917,7 @@ HBlank:
 	.update_hblank:
 		move.b	#0,(f_hblank_run_snd).w
 		movem.l	d0-a6,-(sp)
-		bsr.w	Demo_Time
+		bsr.w	VBlank_UpdateScreen
 		jsr		(UpdateMusic).l
 		movem.l	(sp)+,d0-a6
 		rte	
@@ -1135,8 +1131,6 @@ Tilemap_Cell:
 ; End of function TilemapToVRAM
 
 		include	"_inc/DMA Queue.asm"
-		include	"_inc/Nemesis Decompression.asm"
-
 
 ; ---------------------------------------------------------------
 ; Load uncompressed art to VRAM
@@ -1172,8 +1166,6 @@ LoadUncArt:
 ; d1 = VRAM address
 ; ---------------------------------------------------------------------------
 
-; =============== S U B R O U T I N E =======================================
-
 LoadUncArt2:
 		move.w	sr,-(sp)
 		disable_ints
@@ -1198,6 +1190,9 @@ LoadUncArt2:
 		rts
 ; ===========================================================================
 
+		include	"_inc/Decompression - Enigma.asm"	; Retained for certain things
+		include	"_inc/Decompression - Kos Plus.asm"	; Replacing Kos, Nem, and Comp
+
 ; ---------------------------------------------------------------------------
 ; Subroutine to load PLCs for levels
 ; I added this due to splitting level PLCs from the rest
@@ -1207,93 +1202,72 @@ LoadUncArt2:
 AddLevelPLC:
 		movem.l	a1-a2,-(sp)
 		lea		(LevelLoadCues).l,a1
-		bra.s	LoadPLC
-
-; ---------------------------------------------------------------------------
-; Subroutine to load pattern load cues (aka to queue pattern load requests)
-; ---------------------------------------------------------------------------
-
-; ARGUMENTS
-; d0 = index of PLC list
-; ---------------------------------------------------------------------------
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
-; LoadPLC:
-AddPLC:
-		movem.l	a1-a2,-(sp)
-		lea	(ArtLoadCues).l,a1
-
-LoadPLC:
-		add.w	d0,d0
-		move.w	(a1,d0.w),d0
-		lea	(a1,d0.w),a1		; jump to relevant PLC
-		lea	(v_plc_buffer).w,a2 ; PLC buffer space
-
-.findspace:
-		tst.l	(a2)		; is space available in RAM?
-		beq.s	.copytoRAM	; if yes, branch
-		addq.w	#6,a2		; if not, try next space
-		bra.s	.findspace
+		bra.s	AddPLC_ListSet
 ; ===========================================================================
 
-.copytoRAM:
-		move.w	(a1)+,d0	; get length of PLC
-		bmi.s	.skip
+; ---------------------------------------------------------------------------
+; Subroutine to add all entries from a PLC list to the PLC queue
+;
+; Input:
+;    d0 = index of PLC list
+; ---------------------------------------------------------------------------
 
-.loop:
-		move.l	(a1)+,(a2)+
-		move.w	(a1)+,(a2)+	; copy PLC to RAM
-		dbf	d0,.loop	; repeat for length of PLC
+AddPLC_Direct:	; a1 = already points to the start of a PLC list (skip PLC ID system)
+		movem.l	a1-a2,-(sp)				; store register data
+		bra.s	AddPLC_ListSet				; PLC list was already set in a1
+; ===========================================================================
 
-.skip:
-		movem.l	(sp)+,a1-a2 ; a1=object
-		rts	
+NewPLC:		; like AddPLC, but clear the PLC queue first
+		bsr.s	ClearPLC				; clear previous PLC list
+; ---------------------------------------------------------------------------
+
+; LoadPLC:
+AddPLC:		; load a PLC list via the regular PLC ID system
+		movem.l	a1-a2,-(sp)				; store register data
+		lea	(ArtLoadCues).l,a1			; load PLC list address
+		add.w	d0,d0					; double for word-based indexing
+		move.w	(a1,d0.w),d0				; load correct relative add address
+		lea	(a1,d0.w),a1				; add and load actual address of list
+
+AddPLC_ListSet:
+		move.w	(a1)+,d0				; load size of list
+		bmi.s	.return					; if there is no list, branch
+
+		lea	(v_plc_buffer).w,a2			; load PLC process list
+	.findspace:
+		tst.l	(a2)					; is this slot taken?
+		beq.s	.fillQueue				; if not, branch
+		addq.w	#plc_slot_size,a2			; advance to next slot
+		bra.s	.findspace				; recheck
+
+	.fillQueue:
+		cmpa.l	#v_plc_buffer_only_end,a2		; is PLC queue full?
+		bhs.s	.overflow				; if yes, overflow...
+		move.l	(a1)+,(a2)+				; copy Nemesis art address
+		move.w	(a1)+,(a2)+				; copy VRAM location to dump to
+		dbf	d0,.fillQueue				; repeat for all entries
+
+	.return:
+		movem.l	(sp)+,a1-a2				; restore register data
+		rts						; return
+; ---------------------------------------------------------------------------
+
+.overflow:
+	ifdef RaiseError
+		RaiseError "PLC queue overflow"			; show a proper error message if vladikcomper's debugger is installed
+	else
+		; WARNING: This will just silently drop the new PLC request and move on like nothing happened!
+		bra.s	.return					; otherwise, just silently return...
+	endif
 ; End of function AddPLC
-
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-; Queue pattern load requests, but clear the PLQ first
-
-; ARGUMENTS
-; d0 = index of PLC list (see ArtLoadCues)
-
-; NOTICE: This subroutine does not check for buffer overruns. The programmer
-;	  (or hacker) is responsible for making sure that no more than
-;	  16 load requests are copied into the buffer.
-;	  _________DO NOT PUT MORE THAN 16 LOAD REQUESTS IN A LIST!__________
-;         (or if you change the size of Plc_Buffer, the limit becomes (Plc_Buffer_Only_End-Plc_Buffer)/6)
-
-; LoadPLC2:
-NewPLC:
-		movem.l	a1-a2,-(sp)
-		lea		(ArtLoadCues).l,a1
-		add.w	d0,d0
-		move.w	(a1,d0.w),d0
-		adda.w	d0,a1			; jump to relevant PLC (HAME: Replace lea instruction)
-		bsr.s	ClearPLC		; erase any data in PLC buffer space
-		lea		(v_plc_buffer).w,a2
-		move.w	(a1)+,d0		; get length of PLC
-		bmi.s	.skip			; if it's negative, skip the next loop
-
-.loop:
-		move.l	(a1)+,(a2)+
-		move.w	(a1)+,(a2)+		; copy PLC to RAM
-		dbf		d0,.loop		; repeat for length of PLC
-
-.skip:
-		movem.l	(sp)+,a1-a2
-		rts	
-; End of function NewPLC
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
+; ===========================================================================
 
 ; ---------------------------------------------------------------------------
 ; Subroutine to	clear the pattern load cues
-; ---------------------------------------------------------------------------
-
+;
 ; Clear the pattern load queue ($FFF680 - $FFF700)
 ; RetroKoH/Devon Optimization: Clears in blocks w/ d0 instead of .clr
+; ---------------------------------------------------------------------------
 
 ClearPLC:
 		lea		(v_plc_buffer).w,a2	; PLC buffer space in RAM
@@ -1308,159 +1282,295 @@ ClearPLC:
 		dbf		d1,.loop
 		rts	
 ; End of function ClearPLC
-
-; ---------------------------------------------------------------------------
-; Subroutine to	use graphics listed in a pattern load cue
-; ---------------------------------------------------------------------------
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
-
-RunPLC:
-		tst.l	(v_plc_buffer).w
-		beq.s	Rplc_Exit
-		tst.w	(v_plc_patternsleft).w
-		bne.s	Rplc_Exit
-		movea.l	(v_plc_buffer).w,a0
-		lea		NemDec_WriteRowToVDP(pc),a3
-		lea		(v_ngfx_buffer).w,a1
-		move.w	(a0)+,d2
-		bpl.s	loc_160E
-		adda.w	#$A,a3
-
-loc_160E:
-		andi.w	#$7FFF,d2
-		bsr.w	NemDec4
-		move.b	(a0)+,d5
-		asl.w	#8,d5
-		move.b	(a0)+,d5
-		moveq	#$10,d6
-		moveq	#0,d0
-		move.l	a0,(v_plc_buffer).w
-		move.l	a3,(v_plc_ptrnemcode).w
-		move.l	d0,(v_plc_repeatcount).w
-		move.l	d0,(v_plc_paletteindex).w
-		move.l	d0,(v_plc_previousrow).w
-		move.l	d5,(v_plc_dataword).w
-		move.l	d6,(v_plc_shiftvalue).w
-		move.w	d2,(v_plc_patternsleft).w	; FraGag Fix Race Condition w/ PLCs
-
-Rplc_Exit:
-		rts	
-; End of function RunPLC
-
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
-
-Process_PLC:
-		tst.w	(v_plc_patternsleft).w
-		beq.s	Rplc_Exit
-		move.w	#9,(v_plc_framepatternsleft).w
-		moveq	#0,d0
-		move.w	(v_plc_buffer+4).w,d0
-		addi.w	#$120,(v_plc_buffer+4).w
-		bra.s	loc_1676
-; End of function Process_PLC
-
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
-
-; sub_165E:
-ProcessDPLC2:
-		tst.w	(v_plc_patternsleft).w
-		beq.s	locret_16DA
-		move.w	#3,(v_plc_framepatternsleft).w
-		moveq	#0,d0
-		move.w	(v_plc_buffer+4).w,d0
-		addi.w	#$60,(v_plc_buffer+4).w
-
-loc_1676:
-		lea	(vdp_control_port).l,a4
-		lsl.l	#2,d0
-		lsr.w	#2,d0
-		ori.w	#$4000,d0
-		swap	d0
-		move.l	d0,(a4)
-		subq.w	#4,a4
-		movea.l	(v_plc_buffer).w,a0
-		movea.l	(v_plc_ptrnemcode).w,a3
-		move.l	(v_plc_repeatcount).w,d0
-		move.l	(v_plc_paletteindex).w,d1
-		move.l	(v_plc_previousrow).w,d2
-		move.l	(v_plc_dataword).w,d5
-		move.l	(v_plc_shiftvalue).w,d6
-		lea	(v_ngfx_buffer).w,a1
-
-loc_16AA:
-		movea.w	#8,a5
-		bsr.w	NemDec3
-		subq.w	#1,(v_plc_patternsleft).w
-		beq.s	loc_16DC
-		subq.w	#1,(v_plc_framepatternsleft).w
-		bne.s	loc_16AA
-		move.l	a0,(v_plc_buffer).w
-		move.l	a3,(v_plc_ptrnemcode).w
-		move.l	d0,(v_plc_repeatcount).w
-		move.l	d1,(v_plc_paletteindex).w
-		move.l	d2,(v_plc_previousrow).w
-		move.l	d5,(v_plc_dataword).w
-		move.l	d6,(v_plc_shiftvalue).w
-
-locret_16DA:
-		rts	
 ; ===========================================================================
 
-loc_16DC:
-	; Vladikcomper Pattern Load Cues Queue Shifting Bug fix
-		lea		(v_plc_buffer).w,a0
-		lea 	6(a0),a1
-		moveq   #$E,d0		; do $F cues
- 
-loc_16E2:
-		move.l  (a1)+,(a0)+
-		move.w  (a1)+,(a0)+
-		dbf 	d0,loc_16E2
-
-		moveq   #0,d0
-		move.l  d0,(a0)+	; clear the last cue to avoid overcopying it
-		move.w  d0,(a0)+	;
-		rts
-	; Pattern Load Cues Queue Shifting Bug Fix End
-; End of function ProcessDPLC2
-
 ; ---------------------------------------------------------------------------
-; Subroutine to	execute	the pattern load cue
+; Subroutine to directly load a full PLC list, blocking until done.
 ; ---------------------------------------------------------------------------
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
+; Input:
+;    d0 = index of PLC list
+; ---------------------------------------------------------------------------
 
 QuickPLC:
-		lea	(ArtLoadCues).l,a1 ; load the PLC index
-		add.w	d0,d0
-		move.w	(a1,d0.w),d0
-		lea	(a1,d0.w),a1
-		move.w	(a1)+,d1	; get length of PLC
+		bsr.w	NewPLC					; write PLC ID to new queue on the fly...
+; ---------------------------------------------------------------------------
 
-Qplc_Loop:
-		movea.l	(a1)+,a0	; get art pointer
-		moveq	#0,d0
-		move.w	(a1)+,d0	; get VRAM address
-		lsl.l	#2,d0
-		lsr.w	#2,d0
-		ori.w	#$4000,d0
-		swap	d0
-		move.l	d0,(vdp_control_port).l ; converted VRAM address to VDP format
-		bsr.w	NemDec		; decompress
-		dbf	d1,Qplc_Loop	; repeat for length of PLC
-		rts	
+	.loop:
+		move.b	#id_VBlank_PaletteFade,(v_vblank_routine).w ; set VBlank routine (palette fade is good enough)
+		bsr.w	WaitForVBlanknk				; execute PLC and DMA in VBlank
+		tst.l	(v_plc_buffer).w			; is more work to be done?
+		bne.s	.loop					; if yes, loop
+		tst.b	(v_plc_Busy).w				; has last entry failed to get DMA'd in time?
+		bne.s	.loop					; if yes, VBlank for one extra frame
+		rts						; return
 ; End of function QuickPLC
+; ===========================================================================
 
-		include	"_inc/Enigma Decompression.asm"
-		include	"_inc/Kosinski Decompression.asm"
-		include "_inc/Comper Decompression.asm"		; New format ready for use -- Vladikcomper
+; ---------------------------------------------------------------------------
+; Subroutine to execute PLC (decompress queued entries and queue for DMA)
+; ---------------------------------------------------------------------------
+
+ExecutePLC:
+		tst.l	(v_plc_buffer).w			; does PLC queue contain any work for us?
+		beq.s	.queueEmpty				; if not, branch
+
+		movem.l	d0-a6,-(sp)				; backup all registers
+		bsr.s	.executePLC				; execute the next PLC entry
+		movem.l	(sp)+,d0-a6				; restore backed-up registers
+
+	.queueEmpty:
+		rts						; nothing to do
+; ---------------------------------------------------------------------------
+
+.executePLC:
+		tst.w	(Kos_decomp_queue_count).w		; is decompression in progress?
+		bne.s	.decompress				; if yes, branch
+		move.w	#Art_Buffer,(v_plc_BufferPtr).w		; reset decompression buffer pointer to start
+		tst.b	(v_plc_Modules).w			; is multi-module decompression currently in progress?
+		bne.s	.decompressAndQueueDMA			; if yes, continue decompressing next module
+		; fresh entry...
+
+; ---------------------------------------------------------------------------
+; Process PLC queue (get next entry, prepare variables, get module count...)
+; ---------------------------------------------------------------------------
+
+.getNewPLCEntry:
+		lea	(v_plc_buffer).w,a0			; get next entry of PLC queue
+		move.l	(a0)+,d0				; get art offset
+		move.w	(a0)+,(v_plc_VRAMAddr).w		; remember start VRAM address
+		movea.l	d0,a0					; get art pointer
+
+		move.w	(a0)+,d2				; get moduled header
+		move.l	a0,(v_plc_ArtPtr).w			; remember start address of compressed data
+		move.w	d2,d3					; copy module header
+		and.w	#$F000,d2				; high nybble contains number of total modules - 1
+		rol.w	#4,d2					; move to low nybble
+		and.w	#$0FFF,d3				; get size of the last module
+		seq.b	d3					; d3 = 0 if last module size is non-zero, -1 otherwise
+		add.b	d3,d2					; reduce number of modules if the last module's size is zero
+
+		addq.b	#1,d2					; make module count 1-based
+		move.b	d2,(v_plc_Modules).w			; get number of modules to decompress
+		; begin decompressing first module...
+
+; ---------------------------------------------------------------------------
+; Decompress a single module and queue it for DMA
+; ---------------------------------------------------------------------------
+
+.decompressAndQueueDMA:
+		move.w	(v_plc_BufferPtr).w,(Kos_decomp_destination).w ; set decompression buffer
+		move.w	#1,(Kos_decomp_queue_count).w		; add module to decompression queue
+
+.decompress:
+		bsr.w	Process_Kos_Queue			; decompress module to buffer
+		tst.w	(Kos_decomp_queue_count).w		; has decompression finished?
+		bne.s	.return					; if not, branch
+
+		movea.w	(v_plc_BufferPtr).w,a0			; a0 = source
+		move.w	(Kos_decomp_destination).w,d3		; d3 = end of buffer
+		sub.w	a0,d3					; d3 = size of decompressed module
+		add.w	d3,(v_plc_BufferPtr).w			; adjust decompression buffer pointer
+		move.l	a0,d1					; d1 = source address
+		andi.l	#$FFFFFF,d1				; mask to 24-bit address
+		move.w	(v_plc_VRAMAddr).w,d2			; d2 = destination VRAM address
+		add.w	d3,(v_plc_VRAMAddr).w			; adjust destination VRAM address
+		lsr.w	#1,d3					; d3 = DMA transfer length (transfer size / 2)
+
+		move.w	sr,-(sp)				; remember interrupt state
+		disable_ints					; need to disable interrupts while accessing DMA queue
+		jsr	(QueueDMATransfer).l			; queue decompressed art to be DMA'd
+		move.w	(sp)+,sr				; restore previous interrupt state
+
+		subq.b	#1,(v_plc_Modules).w			; decrement number of remaining modules
+		bne.s	.return					; if this is a multi-module asset and more modules are left to do, branch
+		; all modules for this entry are completed, go to next PLC entry...
+
+; ---------------------------------------------------------------------------
+; When a single PLC entry (with all modules) has been fully decompressed
+; ---------------------------------------------------------------------------
+
+.entryCompleted:
+		; Shift the whole PLC queue 6 bytes to the left
+		lea	(v_plc_buffer).w,a0			; load PLC process list
+		moveq	#(v_plc_buffer_only_end-v_plc_buffer-plc_slot_size)/4-1,d0 ; set size of list
+	.loop:	move.l	plc_slot_size(a0),(a0)+			; shift contents of PLC buffer up 6 bytes
+		dbf	d0,.loop				; repeat until done
+
+		; Properly 'POP' last entry
+		if (v_plc_buffer_only_end-v_plc_buffer-plc_slot_size)&2
+			move.w	plc_slot_size(a0),(a0)		; pop trailing word of last entry
+		endif
+		clr.l	(v_plc_buffer_only_end-plc_slot_size+0).w ; clear art location of last entry
+		clr.w	(v_plc_buffer_only_end-plc_slot_size+4).w ; clear VRAM dump location of last entry
+
+		; Immediately execute the next PLC entry if it's small enough to fit into the buffer
+		tst.l	(v_plc_buffer).w			; are more tasks in the PLC queue?
+		beq.s	.return					; if not, branch
+		tst.b	(v_vblank_routine).w			; has VBlank occurred?
+		beq.s	.return					; if yes, branch
+		movea.l	(v_plc_buffer).w,a0			; get art location of next entry from PLC queue
+		move.w	(a0),d0					; get module header of art data
+		move.w	#Art_Buffer_End,d1			; get end location of decompression buffer
+		sub.w	(v_plc_BufferPtr).w,d1			; d1 = remaining space in buffer
+		cmp.w	d1,d0					; is remaining space in buffer big enough for the next entry?
+		bge.s	.return					; if not, branch
+		movea.w	(VDP_Command_Buffer_Slot).w,a0		; get current DMA queue length
+		cmpa.w	#VDP_Command_Buffer_Slot,a0		; is DMA queue already full?
+		bne.w	.getNewPLCEntry				; if not, immediately execute next PLC entry
+
+.return:
+		rts						; return
+; End of function ExecutePLC
+
+; ---------------------------------------------------------------------------
+; Checks if V-int occurred in the middle of Kosinski queue processing
+; and stores the location from which processing is to resume if it did
+; ---------------------------------------------------------------------------
+
+Set_Kos_Bookmark:
+		tst.w	(Kos_decomp_queue_count).w
+		bpl.s	.return	; branch if decompression wasn't in progress
+		move.l	$42(sp),d0	; check address V-int is supposed to rte to
+		cmpi.l	#Process_Kos_Queue_Main,d0
+		blo.s	.return
+		cmpi.l	#Process_Kos_Queue_Done,d0
+		bhs.s	.return
+		move.l	$42(sp),(Kos_decomp_bookmark).w
+		move.l	#Backup_Kos_Registers,$42(sp)	; force V-int to rte here instead if needed
+
+	.return:
+		rts
+
+; ---------------------------------------------------------------------------
+; Processes the first entry in the Kosinski decompression queue
+; ---------------------------------------------------------------------------
+
+Process_Kos_Queue:
+		tst.w	(Kos_decomp_queue_count).w
+		beq.w	Process_Kos_Queue_Done
+		bmi.w	Restore_Kos_Bookmark	; branch if decompression was interrupted by V-int
+
+Process_Kos_Queue_Main:
+		ori.w	#$8000,(Kos_decomp_queue_count).w	; set sign bit to signify decompression in progress
+		movea.l	(v_plc_ArtPtr).w,a0
+		movea.w	(Kos_decomp_destination).w,a1
+
+	if _KosPlus_LoopUnroll>0
+		moveq	#(1<<_KosPlus_LoopUnroll)-1,d7
+	endif
+		moveq	#0,d2						; Flag as having no bits left.
+		bra.s	.FetchNewCode
+; ---------------------------------------------------------------------------
+.FetchCodeLoop:
+		; Code 1 (Uncompressed byte).
+		move.b	(a0)+,(a1)+
+
+.FetchNewCode:
+		_KosPlus_ReadBit
+		bcs.s	.FetchCodeLoop				; If code = 1, branch.
+
+		; Codes 00 and 01.
+		moveq	#-1,d5
+		lea	(a1),a5
+		_KosPlus_ReadBit
+		bcs.s	.Code_01
+
+		; Code 00 (Dictionary ref. short).
+		move.b	(a0)+,d5					; d5 = displacement.
+		adda.w	d5,a5
+		; Always copy at least two bytes.
+		move.b	(a5)+,(a1)+
+		move.b	(a5)+,(a1)+
+		_KosPlus_ReadBit
+		bcc.s	.Copy_01
+		move.b	(a5)+,(a1)+
+		move.b	(a5)+,(a1)+
+
+.Copy_01:
+		_KosPlus_ReadBit
+		bcc.s	.FetchNewCode
+		move.b	(a5)+,(a1)+
+		bra.s	.FetchNewCode
+; ---------------------------------------------------------------------------
+.Code_01:
+		moveq	#0,d4						; d4 will contain copy count.
+		; Code 01 (Dictionary ref. long / special).
+		move.b	(a0)+,d4					; d4 = %HHHHHCCC.
+		move.b	d4,d5						; d5 = %11111111 HHHHHCCC.
+		lsl.w	#5,d5						; d5 = %111HHHHH CCC00000.
+		move.b	(a0)+,d5					; d5 = %111HHHHH LLLLLLLL.
+	if _KosPlus_LoopUnroll==3
+		and.w	d7,d4					; d4 = %00000CCC.
+	else
+		andi.w	#7,d4
+	endif
+	if _KosPlus_LoopUnroll>0
+		bne.s	.StreamCopy				; if CCC=0, branch.
+
+		; special mode (extended counter)
+		move.b	(a0)+,d4				; Read cnt
+		beq.s	Process_Kos_Queue_EndReached		; If cnt=0, quit decompression.
+
+		adda.w	d5,a5
+		move.w	d4,d6
+		not.w	d6
+		and.w	d7,d6
+		add.w	d6,d6
+		lsr.w	#_KosPlus_LoopUnroll,d4
+		jmp	.largecopy(pc,d6.w)
+	else
+		beq.s	.dolargecopy
+	endif
+; ---------------------------------------------------------------------------
+.StreamCopy:
+		adda.w	d5,a5
+		move.b	(a5)+,(a1)+					; Do 1 extra copy (to compensate +1 to copy counter).
+		add.w	d4,d4
+		jmp	.mediumcopy-2(pc,d4.w)
+; ---------------------------------------------------------------------------
+	if _KosPlus_LoopUnroll==0
+.dolargecopy:
+		; special mode (extended counter)
+		move.b	(a0)+,d4				; Read cnt
+		beq.s	Process_Kos_Queue_EndReached		; If cnt=0, quit decompression.
+		adda.w	d5,a5
+	endif
+
+.largecopy:
+	rept (1<<_KosPlus_LoopUnroll)
+		move.b	(a5)+,(a1)+
+	endm
+		dbra	d4,.largecopy
+
+.mediumcopy:
+	rept 8
+		move.b	(a5)+,(a1)+
+	endm
+		bra.w	.FetchNewCode
+; ===========================================================================
+
+Process_Kos_Queue_EndReached:
+		move.l	a0,(v_plc_ArtPtr).w
+		move.w	a1,(Kos_decomp_destination).w
+		andi.w	#$7FFF,(Kos_decomp_queue_count).w	; clear decompression in progress bit
+		subq.w	#1,(Kos_decomp_queue_count).w
+
+Process_Kos_Queue_Done:
+		rts
+; ===========================================================================
+
+Restore_Kos_Bookmark:
+		movem.l	(Kos_decomp_stored_registers).w,d0/d2/d4-d7/a0-a1/a5
+		move.l	(Kos_decomp_bookmark).w,-(sp)
+		move.w	(Kos_decomp_stored_SR).w,-(sp)
+		rte
+; ===========================================================================
+
+Backup_Kos_Registers:
+		move	sr,(Kos_decomp_stored_SR).w
+		movem.l	d0/d2/d4-d7/a0-a1/a5,(Kos_decomp_stored_registers).w
+		rts
+; ===========================================================================
 
 		include	"_inc/PaletteCycle.asm"
 
@@ -1780,17 +1890,31 @@ Pal_Ending:		bincludePalette	"palette/Ending - Original.bin"
 ; Subroutine to	wait for VBlank routines to complete
 ; ---------------------------------------------------------------------------
 
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
+; DelayProgram: <-- old misnomer
+; WaitForVBla: <-- old name
+WaitForVBlank:
+		enable_ints					; enable interrupts so vertical interrupts can occur
 
+		tst.l	(v_plc_buffer).w			; are any PLC jobs queued?
+		beq.s	.wait					; if not, branch
+		tst.b	(v_plc_Busy).w				; has PLC DMA missed the previous frame?
+		bne.s	.wait					; if yes, don't advance PLC this frame
+		bsr.w	ExecutePLC				; decompress the next PLC entry and queue it for DMA
+		tst.b	(v_vblank_routine).w			; has VBlank interrupt occurred while PLC was running?
+		bne.s	.wait					; if not, branch
+		tst.w	(Kos_decomp_queue_count).w		; is decompression in progress?
+		bne.s	.wait					; if yes, branch
+		st.b	(v_plc_Busy).w				; otherwise, set flag that next frame should skip PLC (flush DMA)
+		rts
+; ---------------------------------------------------------------------------
 
-WaitForVBla:
-		enable_ints
-
-.wait:
-		tst.b	(v_vbla_routine).w ; has VBlank routine finished?
-		bne.s	.wait		; if not, branch
-		rts	
-; End of function WaitForVBla
+	.wait:
+		tst.b	(v_vblank_routine).w			; has VBlank routine finished?
+		bne.s	.wait					; if not, loop until it has
+		sf.b	(v_plc_Busy).w				; clear DMA busy flag	
+		rts						; resume normal operation
+; End of function WaitForVBlank
+; ===========================================================================
 
 		include	"_incObj/sub RandomNumber.asm"
 		include	"_incObj/sub CalcSine.asm"
@@ -2764,8 +2888,6 @@ locj_72EE:
 ; Clownacy Level Art Loading + Filter's Optimized Level Data Loader
 ; ---------------------------------------------------------------------------
 
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
 LevelDataLoad:
 		moveq	#0,d0
 		move.w	(v_levelheader_id).w,d0		; load previously stored level header ID -- RetroKoH
@@ -2784,7 +2906,7 @@ LevelDataLoad:
 		andi.l	#$FFFFFF,d0					; Filter out the high byte, which contains the first PLC ID, leaving the address of the zone's art in d0
 		movea.l	d0,a0						; a0 = address of the zone's art (SOURCE)
 		lea		(v_ram_start).l,a1			; a1 = StartOfRAM (in this context, an art buffer) (DESTINATION)
-		bsr.w	KosDec						; Decompress a0 to a1 (Switch to Comper compression??)
+		bsr.w	KosPlusDec					; Decompress a0 to a1
 
 	; Move a word of a1 to d3, note that a1 doesn't exactly contain the address of v_128x128/StartOfRAM anymore, after KosDec, a1 now contains v_128x128/StartOfRAM + the size of the file decompressed to it, d3 now contains the length of the file that was decompressed
 		move.w	a1,d3
@@ -2803,7 +2925,7 @@ LevelDataLoad:
 		jsr		(QueueDMATransfer).w		; Use d1, d2, and d3 to locate the decompressed art and ready for transfer to VRAM
 		move.w	d7,-(sp)					; Store d7 in the Stack
 		move.b	#$C,(v_vbla_routine).w
-		bsr.w	WaitForVBla
+		bsr.w	WaitForVBlank
 		bsr.w	RunPLC
 		move.w	(sp)+,d7					; Restore d7 from the Stack
 		move.w	#$800,d3					; Force the DMA transfer length to be $1000/2 (the first cycle is dynamic because the art's DMA'd backwards)
@@ -2869,9 +2991,6 @@ LevelDataLoad_2:
 ; Level	layout loading subroutine -- Modified to use longword pointers
 ; ---------------------------------------------------------------------------
 
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
 LevelLayoutLoad:
 		move.w	(v_zone).w,d0
 		ror.b	#2,d0				; lsl.b	#6,d0 > Filter Optimized Shifting
@@ -2880,7 +2999,7 @@ LevelLayoutLoad:
 		movea.l	(a0,d0.w),a0		; for longword pointers - RetroKoH
 		;adda.w	(a0,d0.w),a0		; for wordlength pointers
 		lea		(v_lvllayout).w,a1
-		bra.w	KosDec				; MJ: decompress layout
+		bra.w	KosPlusDec			; MJ: decompress layout
 ; End of function LevelLayoutLoad
 
 		include	"_inc/DynamicLevelEvents.asm"
@@ -4851,55 +4970,55 @@ Nem_Title:		binclude	"artnem/8x8 - Title.nem"	; Title Screen GHZ patterns -- Clo
 	if DynamicArt
 ; -----------------------------------------------------------------------
 
-ArtKos_GHZ:
-ArtKos_GHZ2:
-ArtKos_GHZ3:	binclude	"artkos/8x8 - GHZ.kos"		; GHZ patterns -- Clownacy S2 Level Art Loading
+ArtKosP_GHZ:
+ArtKosP_GHZ2:
+ArtKosP_GHZ3:	binclude	"artkosp/8x8 - GHZ.kosp"	; GHZ patterns -- Clownacy S2 Level Art Loading
 		even
-ArtKos_LZ:
-ArtKos_LZ2:
-ArtKos_LZ3:		binclude	"artkos/8x8 - LZ.kos"		; LZ primary patterns -- Clownacy S2 Level Art Loading
+ArtKosP_LZ:
+ArtKosP_LZ2:
+ArtKosP_LZ3:	binclude	"artkosp/8x8 - LZ.kosp"		; LZ primary patterns -- Clownacy S2 Level Art Loading
 		even
-ArtKos_MZ:
-ArtKos_MZ2:
-ArtKos_MZ3:		binclude	"artkos/8x8 - MZ.kos"		; MZ primary patterns -- Clownacy S2 Level Art Loading
+ArtKosP_MZ:
+ArtKosP_MZ2:
+ArtKosP_MZ3:	binclude	"artkosp/8x8 - MZ.kosp"		; MZ primary patterns -- Clownacy S2 Level Art Loading
 		even
-ArtKos_SLZ:
-ArtKos_SLZ2:
-ArtKos_SLZ3:	binclude	"artkos/8x8 - SLZ.kos"		; SLZ primary patterns -- Clownacy S2 Level Art Loading
+ArtKosP_SLZ:
+ArtKosP_SLZ2:
+ArtKosP_SLZ3:	binclude	"artkosp/8x8 - SLZ.kosp"	; SLZ primary patterns -- Clownacy S2 Level Art Loading
 		even
-ArtKos_SYZ:
-ArtKos_SYZ2:
-ArtKos_SYZ3:	binclude	"artkos/8x8 - SYZ.kos"		; SYZ primary patterns -- Clownacy S2 Level Art Loading
+ArtKosP_SYZ:
+ArtKosP_SYZ2:
+ArtKosP_SYZ3:	binclude	"artkosp/8x8 - SYZ.kosp"	; SYZ primary patterns -- Clownacy S2 Level Art Loading
 		even
-ArtKos_SBZ:
-ArtKos_SBZ2:	
-ArtKos_FZ:		binclude	"artkos/8x8 - SBZ.kos"		; SBZ primary patterns -- Clownacy S2 Level Art Loading
+ArtKosP_SBZ:
+ArtKosP_SBZ2:	
+ArtKosP_FZ:		binclude	"artkosp/8x8 - SBZ.kosp"	; SBZ primary patterns -- Clownacy S2 Level Art Loading
 		even
 
 ; This mod forces the new SBZ3 art since every level has different art anyways
-ArtKos_SBZ3:	binclude	"artkos/8x8 - SBZ3.kos"		; SBZ3 primary patterns -- Clownacy S2 Level Art Loading
+ArtKosP_SBZ3:	binclude	"artkosp/8x8 - SBZ3.kosp"	; SBZ3 primary patterns -- Clownacy S2 Level Art Loading
 		even
 
 ; -----------------------------------------------------------------------
 	else
 ; -----------------------------------------------------------------------
 
-ArtKos_GHZ:		binclude	"artkos/8x8 - GHZ.kos"		; GHZ patterns -- Clownacy S2 Level Art Loading
+ArtKosP_GHZ:	binclude	"artkosp/8x8 - GHZ.kosp"	; GHZ patterns -- Clownacy S2 Level Art Loading
 		even
-ArtKos_LZ:		binclude	"artkos/8x8 - LZ.kos"		; LZ primary patterns -- Clownacy S2 Level Art Loading
+ArtKosP_LZ:		binclude	"artkosp/8x8 - LZ.kosp"		; LZ primary patterns -- Clownacy S2 Level Art Loading
 		even
-ArtKos_MZ:		binclude	"artkos/8x8 - MZ.kos"		; MZ primary patterns -- Clownacy S2 Level Art Loading
+ArtKosP_MZ:		binclude	"artkosp/8x8 - MZ.kosp"		; MZ primary patterns -- Clownacy S2 Level Art Loading
 		even
-ArtKos_SLZ:		binclude	"artkos/8x8 - SLZ.kos"		; SLZ primary patterns -- Clownacy S2 Level Art Loading
+ArtKosP_SLZ:	binclude	"artkosp/8x8 - SLZ.kosp"	; SLZ primary patterns -- Clownacy S2 Level Art Loading
 		even
-ArtKos_SYZ:		binclude	"artkos/8x8 - SYZ.kos"		; SYZ primary patterns -- Clownacy S2 Level Art Loading
+ArtKosP_SYZ:	binclude	"artkosp/8x8 - SYZ.kosp"	; SYZ primary patterns -- Clownacy S2 Level Art Loading
 		even
-ArtKos_SBZ:		binclude	"artkos/8x8 - SBZ.kos"		; SBZ primary patterns -- Clownacy S2 Level Art Loading
+ArtKosP_SBZ:	binclude	"artkosp/8x8 - SBZ.kosp"	; SBZ primary patterns -- Clownacy S2 Level Art Loading
 		even
 
 ; Without the mod, the new SBZ3 art is optional
 	if NewSBZ3LevelArt
-ArtKos_SBZ3:	binclude	"artkos/8x8 - SBZ3.kos"		; SBZ3 primary patterns -- Clownacy S2 Level Art Loading
+ArtKosP_SBZ3:	binclude	"artkosp/8x8 - SBZ3.kosp"	; SBZ3 primary patterns -- Clownacy S2 Level Art Loading
 		even
 	endif
 
@@ -5477,49 +5596,49 @@ Level_Index:
 
 Level_Null:
 
-Level_GHZ1:	binclude	"levels/ghz1.kos"
+Level_GHZ1:	binclude	"levels/ghz1.kosp"
 		even
-Level_GHZ2:	binclude	"levels/ghz2.kos"
+Level_GHZ2:	binclude	"levels/ghz2.kosp"
 		even
-Level_GHZ3:	binclude	"levels/ghz3.kos"
-		even
-
-Level_LZ1:	binclude	"levels/lz1.kos"
-		even
-Level_LZ2:	binclude	"levels/lz2.kos"
-		even
-Level_LZ3:	binclude	"levels/lz3.kos"
-		even
-Level_SBZ3:	binclude	"levels/sbz3.kos"
+Level_GHZ3:	binclude	"levels/ghz3.kosp"
 		even
 
-Level_MZ1:	binclude	"levels/mz1.kos"
+Level_LZ1:	binclude	"levels/lz1.kosp"
 		even
-Level_MZ2:	binclude	"levels/mz2.kos"
+Level_LZ2:	binclude	"levels/lz2.kosp"
 		even
-Level_MZ3:	binclude	"levels/mz3.kos"
+Level_LZ3:	binclude	"levels/lz3.kosp"
 		even
-
-Level_SLZ1:	binclude	"levels/slz1.kos"
-		even
-Level_SLZ2:	binclude	"levels/slz2.kos"
-		even
-Level_SLZ3:	binclude	"levels/slz3.kos"
+Level_SBZ3:	binclude	"levels/sbz3.kosp"
 		even
 
-Level_SYZ1:	binclude	"levels/syz1.kos"
+Level_MZ1:	binclude	"levels/mz1.kosp"
 		even
-Level_SYZ2:	binclude	"levels/syz2.kos"
+Level_MZ2:	binclude	"levels/mz2.kosp"
 		even
-Level_SYZ3:	binclude	"levels/syz3.kos"
-		even
-
-Level_SBZ1:	binclude	"levels/sbz1.kos"
-		even
-Level_SBZ2:	binclude	"levels/sbz2.kos"
+Level_MZ3:	binclude	"levels/mz3.kosp"
 		even
 
-Level_End:	binclude	"levels/ending.kos"
+Level_SLZ1:	binclude	"levels/slz1.kosp"
+		even
+Level_SLZ2:	binclude	"levels/slz2.kosp"
+		even
+Level_SLZ3:	binclude	"levels/slz3.kosp"
+		even
+
+Level_SYZ1:	binclude	"levels/syz1.kosp"
+		even
+Level_SYZ2:	binclude	"levels/syz2.kosp"
+		even
+Level_SYZ3:	binclude	"levels/syz3.kosp"
+		even
+
+Level_SBZ1:	binclude	"levels/sbz1.kosp"
+		even
+Level_SBZ2:	binclude	"levels/sbz2.kosp"
+		even
+
+Level_End:	binclude	"levels/ending.kosp"
 		even
 
 		align	$100

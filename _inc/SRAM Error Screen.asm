@@ -59,7 +59,7 @@ GM_SRAMError:
 		bsr.w	PalLoad_Fade	; load level select palette
 
 		move.b	#$16,(v_vbla_routine).w
-		bsr.w	WaitForVBla
+		bsr.w	WaitForVBlank
 		move.w	(v_vdp_buffer1).w,d0
 		ori.b	#$40,d0
 		move.w	d0,(vdp_control_port).l
@@ -67,7 +67,7 @@ GM_SRAMError:
 
 SRAMError_Main:
 		move.b	#$16,(v_vbla_routine).w
-		bsr.w	WaitForVBla
+		bsr.w	WaitForVBlank
 
 		move.b	(v_jpadpressed_actual).w,d0 ; fetch commands
 		andi.b	#btnStart,d0

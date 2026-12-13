@@ -315,10 +315,9 @@ Level_LoadTitleCard:
 
 Level_TtlCardLoop:
 		move.b	#$C,(v_vbla_routine).w
-		bsr.w	WaitForVBla
+		bsr.w	WaitForVBlank
 		jsr		(ExecuteObjects).l
 		jsr		(BuildSprites).l
-		bsr.w	RunPLC
 
 ; Run these checks before proceeding...
 	if SkipTitleCard
@@ -469,13 +468,6 @@ Level_WtrNotSbz:
 		bsr.w	PalLoad_Water
 
 Level_Delay:
-		move.w	#3,d1
-
-Level_DelayLoop:
-		move.b	#8,(v_vbla_routine).w
-		bsr.w	WaitForVBla
-		dbf	d1,Level_DelayLoop
-
 		move.w	#$202F,(v_pfade_start).w		; fade in 2nd, 3rd & 4th palette lines
 		bsr.w	PalFadeIn_Alt
 		tst.w	(f_demo).w						; is this an ending sequence demo?
@@ -517,7 +509,7 @@ Level_StartGame:
 Level_MainLoop:
 		bsr.w	PauseGame
 		move.b	#8,(v_vbla_routine).w
-		bsr.w	WaitForVBla
+		bsr.w	WaitForVBlank
 		addq.w	#1,(v_framecount).w			; add 1 to level timer
 		bsr.w	MoveSonicInDemo
 		bsr.w	LZWaterFeatures
@@ -574,7 +566,6 @@ Level_SkipDeform:
 		jsr		(BuildSprites).l
 		jsr		(ObjPosLoad).l
 		bsr.w	PaletteCycle
-		bsr.w	RunPLC
 		bsr.w	OscillateNumDo
 		bsr.w	SynchroAnimate
 		bsr.w	SignpostArtLoad
@@ -614,7 +605,7 @@ Level_FadeDemo:
 
 Level_FDLoop:
 		move.b	#8,(v_vbla_routine).w
-		bsr.w	WaitForVBla
+		bsr.w	WaitForVBlank
 		bsr.w	MoveSonicInDemo
 		jsr		(ExecuteObjects).l
 		jsr		(BuildSprites).l

@@ -2,10 +2,6 @@
 ; Subroutine to fade out to black -- Mode 06: Full (MarkeyJester)
 ; ---------------------------------------------------------------------------
 
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
-
 PaletteFadeOut:
 		move.w	#$3F,(v_pfade_start).w		; start position = 0; size = $40
 
@@ -14,9 +10,9 @@ PalFadeOut_Alt:				; called when start position and size are already set -- Adde
 		moveq	#0,d6						; MJ: clear d6
 
 .mainloop:
-		bsr.w	RunPLC						; MJ: moved this to the front
+	;	bsr.w	RunPLC						; MJ: moved this to the front
 		move.b	#$12,(v_vbla_routine).w
-		bsr.w	WaitForVBla
+		bsr.w	WaitForVBlank
 		bchg	#0,d6						; MJ: change delay counter
 		beq		.mainloop					; MJ: if null, delay a frame
 		bsr.s	FadeOut_ToBlack
