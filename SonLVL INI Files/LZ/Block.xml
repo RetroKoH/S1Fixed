@@ -2,11 +2,11 @@
 <ObjDef xmlns="http://www.sonicretro.org" Name="Block" Image="staticplatform" DefaultSubtype="00">
   <Images>
     <ImageFromMappings id="staticplatform">
-      <ArtFile filename="../artnem/LZ 32x32 Block.nem" offset="50560"/>
+      <ArtFile filename="../artkospm/LZ 32x32 Block.kospm" offset="50560"/>
       <MapFile type="ASM" filename="../_maps/LZ Blocks.asm" frame="0" startpal="3"/>
     </ImageFromMappings>
     <ImageFromMappings id="fallingplatform">
-      <ArtFile filename="../artnem/LZ Horizontal Door.nem"/>
+      <ArtFile filename="../artkospm/LZ Horizontal Door.kospm"/>
       <MapFile type="ASM" filename="../_maps/LZ Blocks.asm" frame="1" startpal="2"/>
     </ImageFromMappings>
   </Images>
