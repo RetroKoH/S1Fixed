@@ -12,7 +12,7 @@ SndDrvInit:
 		; load SMPS sound driver
 		lea	(z80_SoundDriver).l,a0
 		lea	(z80_ram).l,a1
-		bsr.w	KosDec
+		bsr.w	KosPlusDec
 
 		; load default variables
 		moveq	#0,d1
