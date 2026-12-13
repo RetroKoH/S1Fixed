@@ -2,7 +2,7 @@
 <ObjDef xmlns="http://www.sonicretro.org" Name="Door" Image="vertical" RememberState="true">
   <Images>
     <ImageFromMappings id="vertical">
-      <ArtFile filename="../artnem/LZ Vertical Door.nem"/>
+      <ArtFile filename="../artkospm/LZ Vertical Door.kospm"/>
       <MapFile type="ASM" filename="../_maps/Vertical Doors.asm" frame="0" startpal="2"/>
     </ImageFromMappings>
   </Images>

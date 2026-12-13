@@ -14,7 +14,7 @@ namespace S1ObjectDefinitions.GHZ
 		public override void Init(ObjectData data)
 		{
 			for (int i = 0; i < labels.Length; i++)
-				imgs.Add(ObjectHelper.MapASMToBmp(ObjectHelper.OpenArtFile("../artnem/GHZ Swinging Platform.nem", CompressionType.Nemesis), "../_maps/Swinging Platforms (GHZ).asm", labels[i], i == 1 ? 0 : 1));
+				imgs.Add(ObjectHelper.MapASMToBmp(ObjectHelper.OpenArtFile("../artkospm/GHZ Swinging Platform.kospm", CompressionType.KosinskiPlusM), "../_maps/Swinging Platforms (GHZ).asm", labels[i], i == 1 ? 0 : 1));
 		}
 
 		public override ReadOnlyCollection<byte> Subtypes
