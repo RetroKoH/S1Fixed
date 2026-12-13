@@ -15,7 +15,7 @@ local improved_dac_driver_compression = false
 
 local common = require "build_tools.lua.common"
 
-local compression = improved_dac_driver_compression and "kosinski-optimised" or "kosinski"
+local compression = "kosinskiplus"
 local message, abort = common.build_rom("sonic", "S1Fixed", "", "-p=FF -z=0," .. compression .. ",Size_of_DAC_driver_guess,after", false, "https://github.com/RetroKoH/S1Fixed")
 
 if message then

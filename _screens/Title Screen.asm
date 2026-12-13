@@ -54,13 +54,9 @@ GM_Title:
 		jsr		(BuildSprites).l
 		bsr.w	PaletteFadeIn
 		disable_ints
-;		locVRAM	ArtTile_Title_Foreground*tile_size
-;		lea		(Nem_TitleFg).l,a0				; load title screen patterns
-;		bsr.w	NemDec
-		; Removed Title Sonic Decompression (now loads via DPLCs)
-;		locVRAM	ArtTile_Title_Trademark*tile_size
-;		lea		(Nem_TitleTM).l,a0				; load "TM" patterns
-;		bsr.w	NemDec
+
+		moveq	#plcid_TitleForeground,d0	; load patterns through PLC list
+		bsr.w	QuickPLC			; decompress PLC list now and return once done
 
 	if ~~NewLevelSelect
 		lea		(vdp_data_port).l,a6
@@ -106,9 +102,9 @@ Tit_LoadText:
 	; Mercury Chunks In ROM
 		copyTilemap	Eni_Title,vram_fg+$208,34,22			; RetroKoH Title Screen Adjustment
 
-;		locVRAM	ArtTile_Level*tile_size
-;		lea		(Nem_Title).l,a0						; load Title Screen patterns -- Clownacy S2 Level Art Loading
-;		bsr.w	NemDec
+		moveq	#plcid_TitleBackground,d0	; load patterns through PLC list
+		bsr.w	QuickPLC			; decompress PLC list now and return once done directly to VRAM
+
 		moveq	#palid_GHZ,d0							; load GHZ palette first -- RetroKoH Title Screen Adjustment
 		bsr.w	PalLoad_Fade
 		moveq	#palid_Title,d0							; overwrite first 2 lines w/ title screen palette
