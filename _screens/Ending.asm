@@ -50,7 +50,7 @@ GM_Ending:
 		lea		(v_collision2).w,a1
 		bsr.w	KosPlusDec
 		enable_ints
-		lea		(Kos_EndFlowers).l,a0				; load extra flower patterns
+		lea		(KosP_EndFlowers).l,a0				; load extra flower patterns
 		lea		((v_128x128+$1000)&$FFFFFF).l,a1	; RAM address to buffer the patterns
 		bsr.w	KosPlusDec
 		moveq	#palid_Sonic,d0
