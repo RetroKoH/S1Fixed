@@ -19,9 +19,8 @@ GM_Credits:
 
 		clearRAM v_objspace
 
-		locVRAM	ArtTile_Credits_Font*tile_size
-		lea		(Nem_CreditText).l,a0 ;	load credits alphabet patterns
-		bsr.w	NemDec
+		moveq	#plcid_Credits,d0		; load patterns through PLC list
+		bsr.w	QuickPLC			; decompress PLC list now and return once done
 
 		clearRAM v_palette_fading
 

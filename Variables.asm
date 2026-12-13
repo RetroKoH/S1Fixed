@@ -48,7 +48,13 @@ v_objstate_end:
 
 v_col_response_list		ds.b	$70				; $9C0C
 
-						ds.b	$B00			; unused -- $9C7C
+					ds.b	$AD6			; unused -- $9C7C
+
+Kos_decomp_stored_registers:	ds.l	9			; allows decompression to be spread over multiple frames
+Kos_decomp_stored_SR:	ds.w	1
+Kos_decomp_bookmark:	ds.l	1				; the address within the Kosinski queue processor at which processing is to be resumed
+
+
 v_palette_water_fading:	ds.b	$80				; duplicate underwater palette, used for transitions ($80 bytes)
 
 v_bgscroll_buffer:		ds.b	$200			; $A800 - background scroll buffer
@@ -236,7 +242,8 @@ v_vbla_variables_end:
 ; =====================================================================================
 
 ; PLC buffer space (124 bytes total)
-v_plc_buffer:		ds.b	6*19	; KosPMod PLCs buffer (maximum 19 PLCs)
+plc_slot_size:		equ	4+2			; size of a single PLC slot: 6 bytes = 4 bytes (data address) + 2 bytes (VRAM target address)
+v_plc_buffer:		ds.b	plc_slot_size*19	; KosPMod PLCs buffer (maximum 19 PLCs)
 v_plc_buffer_only_end:
 
 v_plc_bufferptr:	ds.w	1		; pointer to decompression buffer location
@@ -245,7 +252,9 @@ v_plc_artptr:		ds.l	1		; pointer within compressed art (for multi-module art)
 v_plc_modules:		ds.b	1		; number of remaining modules (for multi-module art)
 v_plc_busyflag:		ds.b	1		; flag set while PLC is being executed
 
-			ds.b	4		; unused
+Kos_decomp_queue_count:	ds.w	1	; the number of pieces of data on the queue. Sign bit set indicates a decompression is in progress
+Kos_decomp_destination:	ds.w	1	; the decompression location for the first entry in the queue
+
 v_plc_buffer_end:
 ; =====================================================================================
 

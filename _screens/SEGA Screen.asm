@@ -7,6 +7,8 @@ GM_Sega:
 		bsr.w	QueueSound1 				; stop music
 		bsr.w	ClearPLC
 		bsr.w	PaletteFadeOut
+; ---------------------------------------------------------------------------
+
 		lea		(vdp_control_port).l,a6
 		move.w	#$8004,(a6)					; use 8-colour mode
 		move.w	#$8200+(vram_fg>>10),(a6)	; set foreground nametable address
@@ -19,20 +21,21 @@ GM_Sega:
 		andi.b	#$BF,d0
 		move.w	d0,(vdp_control_port).l
 		bsr.w	ClearScreen
-		locVRAM	ArtTile_Sega_Tiles*tile_size
-		lea		(Nem_SegaLogo).l,a0			; load Sega	logo patterns
-		bsr.w	NemDec
-		lea		(v_128x128&$FFFFFF).l,a1
+
+		moveq	#plcid_Sega,d0			; load patterns through PLC list
+		bsr.w	QuickPLC			; decompress PLC list now and return once done
+
+		lea		(v_ram_start).l,a1
 		lea		(Eni_SegaLogo).l,a0			; load Sega	logo mappings
 		move.w	#make_art_tile(ArtTile_Sega_Tiles,0,FALSE),d0
 		bsr.w	EniDec
 
-		copyTilemap	v_128x128&$FFFFFF,vram_bg+$510,24,8
-		copyTilemap	(v_128x128+24*8*2)&$FFFFFF,vram_fg,40,28
+		copyTilemap	v_ram_start,vram_bg+$510,24,8
+		copyTilemap	(v_ram_start+24*8*2),vram_fg,40,28
 
 		tst.b   (v_megadrive).w									; is console Japanese?
 		bmi.s   .loadpal
-		copyTilemap	(v_128x128+$A40)&$FFFFFF,vram_fg+$53A,3,2	; hide "TM" with a white rectangle
+		copyTilemap	(v_ram_start+$A40),vram_fg+$53A,3,2	; hide "TM" with a white rectangle
 
 .loadpal:
 	; RetroKoH Fade In SEGA background

@@ -711,7 +711,7 @@ SS_LoadWalls:
 		beq.s	.return							; if so, branch
 		move.b	d0,(v_ssangleprev).w			; record the modified angle for comparison
 
-		move.l	#Nem_SSWalls,d1					; load wall art
+		move.l	#KosPM_SSWalls,d1				; load wall art
 		lsl.w	#8,d0							; multiply by $200 because...
 		add.w	d0,d0							; ...tile_size ($20) * 16 sprites (extra add because lsl 9 doesn't work)
 		add.l	d0,d1							; d1 = offset to current wall sprite for angle
