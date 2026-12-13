@@ -113,7 +113,7 @@ SS_NoDebug:
 SS_MainLoop:
 		bsr.w	PauseGame
 		move.b	#$A,(v_vbla_routine).w
-		bsr.w	WaitForVBla
+		bsr.w	WaitForVBlank
 
 	if HUDInSpecialStage=1	; Mercury HUD in Special Stage
 		addq.w	#1,(v_framecount).w					; add 1 to level timer
@@ -167,7 +167,7 @@ SS_SkipHUDScroll:
 
 SS_FinishLoop:
 		move.b	#$16,(v_vbla_routine).w
-		bsr.w	WaitForVBla
+		bsr.w	WaitForVBlank
 		bsr.w	MoveSonicInDemo
 		move.w	(v_jpadheld_actual).w,(v_jpadheld_dup).w
 		jsr		(SpecialObjects).l
@@ -287,11 +287,10 @@ LoadSSBase:
 SS_NormalExit:
 		bsr.w	PauseGame
 		move.b	#$C,(v_vbla_routine).w
-		bsr.w	WaitForVBla
+		bsr.w	WaitForVBlank
 		addq.w	#1,(v_framecount).w					; add 1 to level timer (now used for emerald flickering)
 		jsr		(ExecuteObjects).l
 		jsr		(BuildSprites).l
-		bsr.w	RunPLC
 		tst.b	(f_restart).w
 		beq.s	SS_NormalExit
 		tst.l	(v_plc_buffer).w

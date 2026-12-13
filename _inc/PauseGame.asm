@@ -20,7 +20,7 @@ Pause_StopGame:
 
 Pause_Loop:
 		move.b	#$10,(v_vbla_routine).w
-		bsr.w	WaitForVBla
+		bsr.w	WaitForVBlank
 		tst.b	(f_slomocheat).w			; is slow-motion cheat on?
 		beq.s	Pause_ChkStart				; if not, branch
 		btst	#bitA,(v_jpadpressed_actual).w		; is button A pressed?

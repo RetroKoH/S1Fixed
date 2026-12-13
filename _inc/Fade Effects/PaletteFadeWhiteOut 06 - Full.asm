@@ -12,9 +12,9 @@ PaletteWhiteOut:
 		moveq	#0,d6						; KoH: clear d6
 
 .mainloop:
-		bsr.w	RunPLC
+	;	bsr.w	RunPLC
 		move.b	#$12,(v_vbla_routine).w
-		bsr.w	WaitForVBla
+		bsr.w	WaitForVBlank
 		bchg	#0,d6						; KoH: change delay counter
 		beq		.mainloop					; KoH: if null, delay a frame
 		bsr.s	WhiteOut_ToWhite

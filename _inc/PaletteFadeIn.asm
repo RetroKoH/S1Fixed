@@ -6,9 +6,6 @@
 	if PaletteFadeSetting=6
 		include "_inc/Fade Effects/PaletteFadeIn 06 - Full.asm"
 	else
-	
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
 
 PaletteFadeIn:
 		move.w	#$3F,(v_pfade_start).w	; set start position = 0; size = $40
@@ -29,9 +26,9 @@ PalFadeIn_Alt:				; called when start position and size are already set
 
 .mainloop:
 		move.b	#$12,(v_vbla_routine).w
-		bsr.w	WaitForVBla
+		bsr.w	WaitForVBlank
 		bsr.s	FadeIn_FromBlack		; run the fade-in process
-		bsr.w	RunPLC
+	;	bsr.w	RunPLC
 		dbf		d4,.mainloop			; iterate through 21 times
 		rts	
 ; ===========================================================================

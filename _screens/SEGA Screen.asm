@@ -62,19 +62,19 @@ GM_Sega:
 
 Sega_WaitPal:
 		move.b	#2,(v_vbla_routine).w
-		bsr.w	WaitForVBla
+		bsr.w	WaitForVBlank
 		bsr.w	PalCycle_Sega
 		bne.s	Sega_WaitPal
 
 		move.b	#sfx_Sega,d0
 		bsr.w	QueueSound2				; play "SEGA" sound
 		move.b	#$14,(v_vbla_routine).w
-		bsr.w	WaitForVBla
-		move.w	#3*60,(v_countdown).w	; 3 seconds
+		bsr.w	WaitForVBlank
+		move.w	#3*60,(v_countdown).w	; 3 seconds (StockDriver: $1E)
 
 Sega_WaitEnd:
 		move.b	#2,(v_vbla_routine).w
-		bsr.w	WaitForVBla
+		bsr.w	WaitForVBlank
 		tst.w	(v_countdown).w
 		beq.s	Sega_GotoTitle
 		andi.b	#btnStart,(v_jpadpressed_actual).w		; is Start button pressed?

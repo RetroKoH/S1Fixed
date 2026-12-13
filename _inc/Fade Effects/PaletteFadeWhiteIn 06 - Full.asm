@@ -23,16 +23,16 @@ PaletteWhiteIn:
 		moveq	#0,d6					; KoH: clear d6
 
 .mainloop:
-		bsr.w	RunPLC
+	;	bsr.w	RunPLC
 		move.b	#$12,(v_vbla_routine).w
-		bsr.w	WaitForVBla
+		bsr.w	WaitForVBlank
 		bchg	#0,d6					; KoH: change delay counter
 		beq		.mainloop				; KoH: if null, delay a frame
 		bsr.s	WhiteIn_FromWhite
 		subq.b	#2,d4					; KoH: decrease color check
 		bne.s	.mainloop				; KoH: if it has not reached null, branch
 		move.b	#$12,(v_vbla_routine).w	; KoH: wait for V-blank again (so colors transfer)
-		bra		WaitForVBla				; KoH: ''
+		bra		WaitForVBlank				; KoH: ''
 ; End of function PaletteWhiteIn
 
 

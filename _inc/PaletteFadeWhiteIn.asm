@@ -29,7 +29,7 @@ PalWhiteIn_Alt:				; called when start position and size are already set
 
 .mainloop:
 		move.b	#$12,(v_vbla_routine).w
-		bsr.w	WaitForVBla
+		bsr.w	WaitForVBlank
 		bsr.s	WhiteIn_FromWhite		; run the fade-in process
 		bsr.w	RunPLC
 		dbf		d4,.mainloop			; iterate through 21 times
