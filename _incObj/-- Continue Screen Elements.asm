@@ -43,9 +43,9 @@ CSI_MakeMiniSonic:	; Routine 4
 		lea		CSI_MiniSonicPos(pc),a2
 		moveq	#0,d1
 		move.b	(v_continues).w,d1
-		subq.b	#2,d1
+		subq.b	#1,d1
 		bcc.s	.more_than_1
-		jmp		(DeleteObject).l			; cancel if you have 0-1 continues
+		jmp		(DeleteObject).l			; cancel if you have 0 continues
 
 	.more_than_1:
 		moveq	#1,d3
@@ -85,8 +85,8 @@ CSI_MiniSonicLoop:
 CSI_ChkDel:		; Routine 6
 		tst.b	obSubtype(a0)				; do you have 16 or more continues?
 		beq.s	CSI_Animate					; if yes, branch
-		cmpi.b	#6,(v_player+obRoutine).w	; is Continue Sonic running?
-		blo.s	CSI_Animate					; if not, branch
+		cmp_addr #CSon_Run,(v_player+obAddr).w,d0	; is Continue Sonic running?
+		bne.s	CSI_Animate					; if not, branch
 		moveq	#1,d0						; SCE Optimization
 		and.b	(v_vbla_byte).w,d0
 		bne.s	CSI_Animate
@@ -129,7 +129,7 @@ CSon_ChkLand:
 		cmpi.w	#$1A0,obY(a0)				; has Sonic landed yet?
 		bne.s	.keep_falling				; if not, branch
 
-		_move.l	#CSon_Animate,obAddr(a0)
+		obj_addr    #CSon_Animate
 		clr.w	obVelY(a0)					; stop Sonic falling
 		move.l	#Map_ContScr,obMap(a0)
 		move.w	#make_art_tile(ArtTile_Continue_Sonic,0,1),obGfx(a0)
@@ -152,7 +152,7 @@ CSon_Animate:
 		jmp		(DisplaySprite).l
 
 	.start_pressed:
-		_move.l	#CSon_Run,obAddr(a0)
+		obj_addr    #CSon_Run
 		move.l	#Map_Sonic,obMap(a0)
 		move.w	#make_art_tile(ArtTile_Sonic,0,0),obGfx(a0)
 		move.b	#aniID_Float4,obAnim(a0)	; use "getting up" animation

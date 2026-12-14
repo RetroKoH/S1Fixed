@@ -62,9 +62,10 @@ GM_Continue:
 Cont_MainLoop:
 		move.b	#$16,(v_vbla_routine).w
 		bsr.w	WaitForVBlank
-		cmpi.b	#6,(v_player+obRoutine).w
-		bhs.s	loc_4DF2
+		cmp_addr #CSon_Run,(v_player+obAddr).w,d0
+		beq.s	loc_4DF2
 		disable_ints
+		moveq	#0,d1
 		move.w	(v_countdown).w,d1
 		divu.w	#$3C,d1
 		andi.l	#$F,d1
@@ -76,8 +77,8 @@ loc_4DF2:
 		jsr		(BuildSprites).l
 		cmpi.w	#$180,(v_player+obX).w		; has Sonic run off screen?
 		bhs.s	Cont_GotoLevel				; if yes, branch
-		cmpi.b	#6,(v_player+obRoutine).w
-		bhs.s	Cont_MainLoop
+		cmp_addr #CSon_Run,(v_player+obAddr).w,d0
+		beq.s	Cont_MainLoop
 		tst.w	(v_countdown).w
 		bne.w	Cont_MainLoop
 		move.b	#id_Sega,(v_gamemode).w		; go to Sega screen
