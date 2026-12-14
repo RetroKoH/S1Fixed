@@ -2,8 +2,16 @@
 ; Background layer deformation subroutines
 ; ---------------------------------------------------------------------------
 
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
+	if ActiveDeathSequence
+; Partial Deformation caller for ActiveDeathSequence
+DeformLayers_Death:
+		move.b	(v_zone).w,d0
+		beq.w	Deform_GHZ_Partial
+		cmpi.b	#id_LZ,d0
+		beq.w	Deform_LZ_Partial
+		rts
+; ===========================================================================
+	endif
 
 DeformLayers:
 		tst.b	(f_nobgscroll).w
@@ -84,6 +92,8 @@ Deform_GHZ:
 	.limitY:
 		move.w	d0,(v_bgscrposy_vdp).w
 
+; Added label for ActiveDeathSequence
+Deform_GHZ_Partial:
 		; Advance the three fixed-point cloud movement accumulators
 		lea		(v_bgscroll_buffer).w,a2
 		addi.l	#$10000,(a2)+			; upper clouds, 1 pixel per frame
@@ -164,6 +174,9 @@ Deform_LZ:
 		bsr.w	BGScroll_XY								; rev01 scrolling	; ''
 
 		move.w	(v_bgscreenposy).w,(v_bgscrposy_vdp).w	; set BG V-scroll position
+
+; Added label for ActiveDeathSequence
+Deform_LZ_Partial:
 		lea		(v_hscrolltablebuffer).w,a1				; load H-scroll buffer
 		move.w	(v_screenposx).w,d0						; load FG X position
 		add.w	d7,d0

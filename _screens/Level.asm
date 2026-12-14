@@ -503,20 +503,25 @@ Level_MainLoop:
 		bsr.w	PauseGame
 		move.b	#8,(v_vbla_routine).w
 		bsr.w	WaitForVBlank
-		addq.w	#1,(v_framecount).w			; add 1 to level timer
+		addq.w	#1,(v_framecount).w					; add 1 to level timer
 		bsr.w	MoveSonicInDemo
 		bsr.w	LZWaterFeatures
 		jsr		(ExecuteObjects).l
 		tst.b	(f_restart).w
 		bne.w	GM_Level
-		jsr		(RingsManager).l			; RetroKoH S3K Rings Manager
+		jsr		(RingsManager).l					; RetroKoH S3K Rings Manager
 
-	; I want to remove this when ActiveDeathSequence is on, so clouds can scroll
-	; but it causes a myriad of issues, so I'm leaving it alone for right now.
-		cmpi.b	#6,(v_player+obRoutine).w	; has Sonic just died?
-		bhs.s	Level_SkipDeform			; if yes, branch
+		cmpi.b	#6,(v_player+obRoutine).w			; is Sonic dead?
+	if ActiveDeathSequence
+		blo.s	.normalDeform						; if not dead, run deformation as normal
+		bsr.w	DeformLayers_Death					; if dead, run select deformation for ActiveDeathSequence
+		bra.s	Level_SkipDeform					; after partial deformation, proceed
 
-		bsr.w	DeformLayers
+	.normalDeform:
+	else
+		bhs.s	Level_SkipDeform					; if dead, skip deformation entirely
+	endif
+		bsr.w	DeformLayers						; otherwise, run deformation as normal
 
 Level_SkipDeform:
 
