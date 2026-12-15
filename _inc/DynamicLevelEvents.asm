@@ -220,7 +220,8 @@ loc_6ED0:
 DLE_LZ3:
 		tst.b	(f_switch+$F).w				; has switch $F	been pressed? (At the start, next to the endless slide)
 		beq.s	loc_6F28					; if not, branch
-		lea		(v_lvllayout+$50C).w,a1		; a1 = (Foreground chunk: 6th row, 13th column)
+		movea.w	(v_lvllayout_fg+(layout_row_ptrs*5)).w,a1 ; get address of layout row
+		lea		$C(a1),a1					; a1 = (Foreground chunk: 6th row, 13th column)
 		cmpi.w	#$1718,(a1)
 		beq.s	loc_6F28
 		move.w	#$1718,(a1)					; modify level layout to open a path out of the endless slide

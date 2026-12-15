@@ -21,7 +21,16 @@ v_128x128:				ds.l	1				; address location of 128x128 chunk mappings (ChunksInRO
 v_16x16:				ds.l	1				; address location of 16x16 block mappings (BlocksInROM)
 					ds.l	$1FFE	; unused ($8000 - 8) bytes
 
-v_lvllayout:			ds.b	$1000			; level and background layouts
+; DeltaW S3K Layout Manager ($1000 bytes)
+v_lvllayout:			ds.b	8				; level layout header (FG/BG widths and heights)
+v_lvllayout_main:		ds.b	$FF8			; level layout row pointers and rows
+v_lvllayout_end:
+v_lvllayout_fg:			equ	v_lvllayout_main	; start address of foreground's row pointers
+v_lvllayout_bg:			equ	v_lvllayout_main+2	; start address of background's row pointers
+	if v_lvllayout&$FFFF<>$8000
+		fatal "v_lvllayout must be at $FFFF8000."
+	endif
+
 v_collision1:			ds.b	$300
 v_collision2:			ds.b	$300
 
@@ -281,7 +290,9 @@ v_limitbtm:			ds.w	1		; bottom level boundary
 v_screenposx_last:	ds.w	1		; ProjectFM S3K Object Manager
 v_screenposy_last:	ds.w	1		; ProjectFM S3K Object Manager
 
-				ds.b	6		; unused
+v_layout_rowmask:	ds.w	1		; level layout row mask ($3C or $7C) -- DeltaW S3K Layout Manager
+			ds.b	4				; unused
+
 v_scrshiftx:		ds.w	1		; camera x position change since last frame * $100
 v_scrshifty:		ds.w	1		; camera y position change since last frame * $100
 v_lookshift:		ds.w	1		; screen shift when Sonic looks up/down - $60 = default; $C8 = look up; 8 = look down

@@ -376,7 +376,6 @@ Level_SkipTtlCard:
 	endif
 		
 		bsr.w	LoadTilesFromStart
-		jsr		(ConvertCollisionArray).l
 		bsr.w	ColIndexLoad
 		bsr.w	LZWaterFeatures
 		_move.l	#SonicPlayer,(v_player+obAddr).w	; load Sonic object
