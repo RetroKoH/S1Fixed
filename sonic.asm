@@ -933,6 +933,7 @@ HBlank:
 	.update_hblank:
 		move.b	#0,(f_hblank_run_snd).w
 		movem.l	d0-a6,-(sp)
+		lea		(vdp_data_port).l,a6	; Refreshing a6 here fixes numerous issues w/ S3K Level Drawing when fully underwater
 		bsr.w	VBlank_UpdateScreen
 		movem.l	(sp)+,d0-a6
 		rte	
