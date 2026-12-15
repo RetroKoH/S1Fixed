@@ -39,7 +39,6 @@ GM_Ending:
 		bsr.w	QuickPLC							; load ending sequence patterns
 		bsr.w	LevelSizeLoad
 		bsr.w	DeformLayers
-		bset	#2,(v_fg_scroll_flags).w
 		move.w	#End_Header,(v_levelheader_id).w	; hardset Ending header
 		bsr.w	LevelDataLoad						; load level art -- Clownacy Level Art Loading + load block mappings and palettes
 		bsr.w	LoadTilesFromStart
@@ -51,7 +50,7 @@ GM_Ending:
 		bsr.w	KosPlusDec
 		enable_ints
 		lea		(KosP_EndFlowers).l,a0				; load extra flower patterns
-		lea		((v_128x128+$1000)&$FFFFFF).l,a1	; RAM address to buffer the patterns
+		lea		(v_ram_start+$1000).l,a1	; RAM address to buffer the patterns
 		bsr.w	KosPlusDec
 		moveq	#palid_Sonic,d0
 		bsr.w	PalLoad_Fade						; load Sonic's palette
@@ -102,6 +101,7 @@ End_MainLoop:
 		bsr.w	End_MoveSonic
 		jsr		(ExecuteObjects).l
 		bsr.w	DeformLayers
+		jsr		(ScreenEvents).l			; draw new level tiles
 		jsr		(BuildSprites).l
 		jsr		(ObjPosLoad).l
 		jsr		(AnimateLevelGfx).l
@@ -138,6 +138,7 @@ End_AllEmlds:
 		bsr.w	End_MoveSonic
 		jsr		(ExecuteObjects).l
 		bsr.w	DeformLayers
+		jsr		(ScreenEvents).l			; continue drawing new level tiles during white-in
 		jsr		(BuildSprites).l
 		jsr		(ObjPosLoad).l
 		bsr.w	OscillateNumDo
@@ -158,12 +159,11 @@ End_SlowFade:
 		movea.w	(v_lvllayout_fg+(layout_row_ptrs*3)).w,a1 ; get address of layout row
 		move.l	#$ACADAFB0,(a1)
 
-		lea		(vdp_control_port).l,a5
-		lea		(vdp_data_port).l,a6
-		lea		(v_screenposx).w,a3
-		lea		(v_lvllayout_fg).w,a4
-		move.w	#$4000,d2
-		bsr.w	DrawChunks
+		lea		(Plane_buffer).w,a0			; load plane buffer
+		movea.l	(v_16x16).l,a2				; load ROM Blk16 pointer
+		lea		(v_lvllayout_fg).w,a3		; get location in level layout RAM where foreground is stored
+		move.w	#vram_fg,d7					; set vram_fg nametable start address
+		bsr.w	DrawChunks					; update drawn chunks to show the new flowers
 		moveq	#palid_Ending,d0
 		bsr.w	PalLoad_Fade					; load ending palette
 

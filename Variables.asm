@@ -73,7 +73,8 @@ v_spritequeue:			ds.b	$400			; sprite display queue, in order of priority
 
 Art_Buffer:				ds.b	$1000			; art decompression buffer used for PLCs (KosPMod)
 Art_Buffer_End:									; end of decompression buffer
-					ds.b	$800	; unused
+Plane_buffer:			ds.b	$480			; used by level drawing routines
+					ds.b	$380			; unused
 
 ; Flamewing/MarkeyJester improved DMA Queue
 v_vdp_comm_buffer:		ds.b	$FC				; buffer for DMA Queue replacing the old art buffer.
@@ -291,6 +292,7 @@ v_screenposx_last:	ds.w	1		; ProjectFM S3K Object Manager
 v_screenposy_last:	ds.w	1		; ProjectFM S3K Object Manager
 
 v_layout_rowmask:	ds.w	1		; level layout row mask ($3C or $7C) -- DeltaW S3K Layout Manager
+
 			ds.b	4				; unused
 
 v_scrshiftx:		ds.w	1		; camera x position change since last frame * $100
@@ -299,21 +301,13 @@ v_lookshift:		ds.w	1		; screen shift when Sonic looks up/down - $60 = default; $
 v_lava_contact_x:	ds.w	1		; block center x for knockback from hazard tiles
 v_dle_routine:		ds.w	1		; dynamic level event - routine counter (2 bytes) -- Filter Optimized DLE Manager
 f_nobgscroll:		ds.b	1		; flag set to disable all scrolling and LZ water features
+
 				ds.b	4		; unused
+
 f_victory:			ds.b	1		; flag noting whether Sonic should leap for victory at the end of a level (ProtoVictoryLeap mod).
-v_fg_xblock:		ds.b	1		; foreground x-block parity (for redraw)
-v_fg_yblock:		ds.b	1		; foreground y-block parity (for redraw)
-v_bg1_xblock:		ds.b	1		; background x-block parity (for redraw)
-v_bg1_yblock:		ds.b	1		; background y-block parity (for redraw)
-v_bg2_xblock:		ds.b	1		; secondary background x-block parity (for redraw)
-v_bg2_yblock:		ds.b	1		; secondary background y-block parity (unused)
-v_bg3_xblock:		ds.b	1		; teritary background x-block parity (for redraw)
-v_bg3_yblock:		ds.b	1		; teritary background y-block parity (unused)
-					ds.b	2		; unused
-v_fg_scroll_flags:		ds.w	1		; screen redraw flags for foreground
-v_bg1_scroll_flags:		ds.w	1		; screen redraw flags for background 1
-v_bg2_scroll_flags:		ds.w	1		; screen redraw flags for background 2
-v_bg3_scroll_flags:		ds.w	1		; screen redraw flags for background 3
+
+				ds.b	$12		; unused
+
 f_bgscrollvert:			ds.b	1		; flag for vertical background scrolling
 v_giantringframe:		ds.b	1		; global frame for Giant Ring DPLCs
 					ds.b	2		; unused
@@ -531,19 +525,17 @@ v_limitbtmdb:		ds.w	1		; level bottom boundary, buffered for debug mode
 v_timingvariables_end:
 
 			ds.b	$10		; unused
-v_screenposx_dup:	ds.l	1		; screen position x (duplicate)
-v_screenposy_dup:	ds.l	1		; screen position y (duplicate)
-v_bgscreenposx_dup:	ds.l	1		; background screen position x (duplicate)
-v_bgscreenposy_dup:	ds.l	1		; background screen position y (duplicate)
-v_bg2screenposx_dup:	ds.l	1
-v_bg2screenposy_dup:	ds.l	1
-v_bg3screenposx_dup:	ds.l	1
-v_bg3screenposy_dup:	ds.l	1
-v_fg_scroll_flags_dup:	ds.w	1
-v_bg1_scroll_flags_dup:	ds.w	1
-v_bg2_scroll_flags_dup:	ds.w	1
-v_bg3_scroll_flags_dup:	ds.w	1
-			ds.b	$48		; unused
+
+v_screenposx_rounded:	ds.w	1			; rounded down to the nearest block boundary ($10th pixel)
+v_screenposy_rounded:	ds.w	1			; rounded down to the nearest block boundary ($10th pixel)
+v_bgscreenposx_rounded:	ds.w	1			; rounded down to the nearest block boundary ($10th pixel)
+v_bgscreenposy_rounded:	ds.w	1			; rounded down to the nearest block boundary ($10th pixel)
+f_planedoubleupdate:	ds.w	1			; set when two blocks are to be updated instead of one (i.e. the camera's scrolled by more than $10 pixels)
+v_screenposy_mask:		ds.w	1			; level drawing y mask ($7F0 or $FF0)
+HScroll_table:			ds.b	$10			; array of background scroll positions for the level. WARNING: some references are before this label
+
+			ds.b	$54		; unused
+
 v_timingandscreenvariables_end:
 
 v_levseldelay:		ds.w	1		; level select - time until change when up/down is held
