@@ -151,12 +151,17 @@ End_SlowFade:
 		tst.b	(f_restart).w
 		beq.w	End_AllEmlds
 		clr.b	(f_restart).w
-		move.l	#$AAABAE9A,(v_lvllayout+$200).w	; MJ: modify level layout
-		move.l	#$ACADAFB0,(v_lvllayout+$300).w
+
+	; DeltaW S3K Layout Manager
+		movea.w	(v_lvllayout_fg+(layout_row_ptrs*2)).w,a1 ; get address of layout row
+		move.l	#$AAABAE9A,(a1)				; MJ: modify level layout
+		movea.w	(v_lvllayout_fg+(layout_row_ptrs*3)).w,a1 ; get address of layout row
+		move.l	#$ACADAFB0,(a1)
+
 		lea		(vdp_control_port).l,a5
 		lea		(vdp_data_port).l,a6
 		lea		(v_screenposx).w,a3
-		lea		(v_lvllayout).w,a4
+		lea		(v_lvllayout_fg).w,a4
 		move.w	#$4000,d2
 		bsr.w	DrawChunks
 		moveq	#palid_Ending,d0

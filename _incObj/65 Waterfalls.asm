@@ -67,7 +67,8 @@ WFall_OnWater:	; Routine 6
 
 WFall_Priority:	; Routine 8
 		bclr	#gfxPriority,obGfx(a0)
-		cmpi.w	#$1718,(v_lvllayout+$50C).w	; has level been modified by pressing a button? (LZ3 only)
+		movea.w	(v_lvllayout_fg+(layout_row_ptrs*5)).w,a1	; get address of layout row
+		cmpi.w	#$1718,$C(a1)				; DW S3K: is water slide layout currently altered? (MJ: P-128)
 		bne.s	.animate					; if not, branch
 		bset	#gfxPriority,obGfx(a0)		; high priority sprite
 

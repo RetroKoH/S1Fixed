@@ -167,19 +167,20 @@ DynWater_LZ3:
 
 		move.w	#$900,d1
 		cmpi.w	#$600,d0	; has screen reached position?
-		blo.s	.setwaterlz3	; if not, branch
+		blo.s	.setWaterTarget	; if not, branch
 		cmpi.w	#$3C0,(v_player+obY).w
-		blo.s	.setwaterlz3
+		blo.s	.setWaterTarget
 		cmpi.w	#$600,(v_player+obY).w ; is Sonic in a y-axis range?
-		bhs.s	.setwaterlz3	; if not, branch
+		bhs.s	.setWaterTarget	; if not, branch
 
 		move.w	#$4C8,d1	; set new water height
-		move.w	#$F8F9,(v_lvllayout+$50C).w ; update level layout
+		movea.w	(v_lvllayout_fg+(layout_row_ptrs*5)).w,a2 ; get address of layout row
+		move.w	#$F8F9,$C(a2)				; update level layout
 		move.b	#1,(v_water_routine).w ; use second routine next
 		move.w	#sfx_Rumbling,d0
 		bsr.w	QueueSound2 ; play sound $B7 (rumbling)
 
-.setwaterlz3:
+	.setWaterTarget:
 		move.w	d1,(v_waterpos_target).w
 		move.w	d1,(v_waterpos_base).w ; change water height instantly
 		rts	
@@ -403,24 +404,26 @@ WindTunnelsCoordinates:
 
 LZWaterSlides:
 		lea		(v_player).w,a1
-		btst	#staAir,obStatus(a1)	; is Sonic jumping?
-		bne.s	loc_3F6A				; if not, branch
-		move.w	obY(a1),d0			; MJ: Load Y position
-		add.w	d0,d0				; MJ: multiply by 2 (Because every 80 bytes switch from FG to BG..)
-		andi.w	#$F00,d0			; MJ: keep Y position within 800 pixels (in multiples of 80)
-		move.w	obX(a1),d1			; MJ: Load Y position
-		lsr.w	#7,d1				; MJ: divide X position by 80 (00 = 0, 80 = 1, etc)
-		andi.w	#$7F,d1				; MJ: keep within 4000 pixels (4000 / 80 = 80)
-		add.w	d1,d0				; MJ: add together
-		lea		(v_lvllayout).w,a2	; MJ: Load address of layout
-		move.b	(a2,d0.w),d0		; MJ: collect correct chunk ID based on the position of Sonic
+		btst	#staAir,obStatus(a1)	; is Sonic in the air?
+		bne.s	loc_3F6A				; if yes, branch and ignore water slides
+
+		lea		(v_lvllayout_fg).w,a2	; load FG layout address
+		move.w	obY(a1),d0				; MJ: Load Y position
+		lsr.w	#5,d0					; DW S3K: divide Y by $20
+		and.w	(v_layout_rowmask).w,d0	; DW S3K: keep within layout height
+		move.w	(a2,d0.w),d0			; DW S3K: get address of layout row
+		move.w	obX(a1),d1				; MJ: Load Y position
+		lsr.w	#7,d1					; MJ: divide X position by 80 (00 = 0, 80 = 1, etc)
+		add.w	d1,d0					; MJ: add together
+		movea.w	d0,a2					; DW S3K: Load address of layout
+		move.b	(a2),d0					; DW S3K: collect correct chunk ID based on the position of Sonic
 		lea		Slide_Chunks_End(pc),a2
 		moveq	#Slide_Chunks_End-Slide_Chunks-1,d1
 
 loc_3F62:
-		cmp.b	-(a2),d0			; MJ: does the chunk match?
-		dbeq	d1,loc_3F62			; MJ: if not, loop
-		beq.s	LZSlide_Move		; MJ: if so, branch
+		cmp.b	-(a2),d0				; MJ: does the chunk match?
+		dbeq	d1,loc_3F62				; MJ: if not, loop
+		beq.s	LZSlide_Move			; MJ: if so, branch
 
 loc_3F6A:
 		tst.b	(f_slidemode).w

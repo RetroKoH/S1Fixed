@@ -55,8 +55,6 @@ vram_fg:					equ $C000	; foreground namespace
 vram_bg:					equ $E000	; background namespace
 vram_sprites:				equ $F800	; sprite table
 vram_hscroll:				equ $FC00	; horizontal scroll table
-tile_size:					equ 8*8/2
-plane_size_64x32:			equ 64*32*2
 
 ; Game modes
 id_Sega:		equ ptr_GM_Sega-GameModeArray		; $00
@@ -90,6 +88,13 @@ spritetable_entrysize:	equ 8							; 8 bytes per linked sprite table entry (2 y-
 ; Sizes
 screen_width:			equ 320							; horizontal size of screen
 screen_height:			equ 224							; vertical size of screen
+
+; Various sizes
+tile_size:				equ 8*8/2						; size of a single 8x8 tile (32; $20)
+chunk_size:				equ $80							; size of a single 128x128 chunk
+plane_size_64x32:		equ 64*32*2						; size of plane in 512x256 mode
+
+layout_row_ptrs:		equ 4							; size of a FG/BG row pointer pair (DeltaW S3K Layout Manager)
 
 ; Levels
 id_GHZ:		equ 0

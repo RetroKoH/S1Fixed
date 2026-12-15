@@ -2,9 +2,6 @@
 ; Subroutine to	load level boundaries and start	locations
 ; ---------------------------------------------------------------------------
 
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
-
 LevelSizeLoad:
 		moveq	#0,d0
 		move.w	d0,(v_dle_routine).w		; Now word-length so we don't need to clear d0 elsewhere -- Filter Optimized DLE Manager
@@ -17,13 +14,20 @@ LevelSizeLoad:
 	; load left/right boundaries (word-length each)
 		move.l	(a0)+,d0
 		move.l	d0,(v_limitleft).w			; load left & right boundaries (2 bytes each)
-		move.l	d0,(v_limitleft_target).w			; load left & right target boundaries (2 bytes each)
+		move.l	d0,(v_limitleft_target).w	; load left & right target boundaries (2 bytes each)
 
 	; load top/bottom boundaries (word-length each)
 		move.l	(a0)+,d0
 		move.l	d0,(v_limittop).w			; load top & bottom boundaries (2 bytes each)
-		move.l	d0,(v_limittop_target).w			; load top & bottom target boundaries (2 bytes each)
+		move.l	d0,(v_limittop_target).w	; load top & bottom target boundaries (2 bytes each)
 
+	; Handle Vertical Wrapping (DeltaW S3K Layout Manager)
+		move.w	#$7C,(v_layout_rowmask).w	; set layout height to $20 rows
+		tst.w	(v_limittop).w				; is vertical wrapping enabled?
+		bpl.s	.noWrap						; if not, branch
+		move.w	#$3C,(v_layout_rowmask).w	; set layout height to $10 rows
+
+	.noWrap:
 		move.w	#$1010,(v_fg_xblock).w		; and v_fg_yblock
 		move.w	#$60,(v_lookshift).w		; default camera shift = $60 (changes when Sonic looks up/down)
 	
@@ -189,9 +193,6 @@ StartLocArray:	include	"_inc/Start Location Array - Levels.asm"
 ; Subroutine to	set scroll speed of some backgrounds
 ; ---------------------------------------------------------------------------
 
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
-
 BgScrollSpeed:
 		tst.b	(v_lastlamp).w
 		bne.s	loc_6206
@@ -292,3 +293,4 @@ BgScroll_End:
 		clr.l	(a2)+
 		clr.l	(a2)+
 		rts
+; ===========================================================================
