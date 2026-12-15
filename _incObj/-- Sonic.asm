@@ -1375,6 +1375,7 @@ Sonic_LevelBound:
 ; ===========================================================================
 
 	.jmpto_killsonic:
+		movea.w	#0,a2						; bottom boundary is not an object (no OST)
 		jmp		(KillSonic).l
 ; End of function Sonic_LevelBound
 ; ===========================================================================
