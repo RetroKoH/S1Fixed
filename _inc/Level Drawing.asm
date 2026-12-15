@@ -10,13 +10,13 @@ LoadTilesAsYouMove_BGOnly:
 
 		lea		(v_bg1_scroll_flags).w,a2		; load background redraw flags
 		lea		(v_bgscreenposx).w,a3			; load background position data
-		lea		(v_lvllayout+$80).w,a4			; MJ: Load address of background layout
+		lea		(v_lvllayout_bg).w,a4			; load background layout
 		move.w	#$6000,d2						; prepare VDP $E000 (BG plane) VRAM setting
-		bsr.w	DrawBG_Top				; draw the top section of the BG
+		bsr.w	DrawBG_Top						; draw the top section of the BG
 
 		lea		(v_bg2_scroll_flags).w,a2		; load background redraw flags
 		lea		(v_bg2screenposx).w,a3			; load background position data
-		bra.w	DrawBG_Bottom				; draw the bottom section of the BG
+		bra.w	DrawBG_Bottom					; draw the bottom section of the BG
 ; End of function LoadTilesAsYouMove_BGOnly
 ; ===========================================================================
 
@@ -33,13 +33,13 @@ LoadTilesAsYouMove:
 	; First, update the background
 		lea		(v_bg1_scroll_flags_dup).w,a2	; load background redraw flags
 		lea		(v_bgscreenposx_dup).w,a3		; load background position data
-		lea		(v_lvllayout+$80).w,a4			; MJ: Load address of background layout
+		lea		(v_lvllayout_bg).w,a4			; load background layout
 		move.w	#$6000,d2						; prepare VDP $E000 (BG plane) VRAM setting
-		bsr.w	DrawBG_Top				; draw the top section of the BG
+		bsr.w	DrawBG_Top						; draw the top section of the BG
 
 		lea		(v_bg2_scroll_flags_dup).w,a2	; load background redraw flags
 		lea		(v_bg2screenposx_dup).w,a3		; load background position data
-		bsr.w	DrawBG_Bottom				; draw the bottom section of the BG
+		bsr.w	DrawBG_Bottom					; draw the bottom section of the BG
 
 	; REV01 added a third scroll block, though, technically,
 	; the RAM for it was already there in REV00
@@ -50,7 +50,7 @@ LoadTilesAsYouMove:
 	; Then, update the foreground
 		lea		(v_fg_scroll_flags_dup).w,a2	; load foreground redraw flags
 		lea		(v_screenposx_dup).w,a3			; load foreground position data
-		lea		(v_lvllayout).w,a4				; MJ: Load address of foreground layout
+		lea		(v_lvllayout_fg).w,a4			; MJ: Load address of foreground layout
 		move.w	#$4000,d2						; prepare VDP $C000 (FG plane) VRAM setting
 
 ; ---------------------------------------------------------------------------
@@ -722,27 +722,28 @@ DrawBlock:
 
 ; DrawBlocks:
 GetBlockData:
-		add.w	(a3),d5		; MJ: load X position to d5
+		add.w	(a3),d5					; MJ: load X position to d5
 
 GetBlockData_2:
-		add.w	4(a3),d4	; MJ: load Y position to d4
-		movea.l	(v_16x16).l,a1	; Mercury Blocks In ROM
+		add.w	4(a3),d4				; MJ: load Y position to d4
+		movea.l	(v_16x16).l,a1			; Mercury Blocks In ROM
 
-	; Turn Y coordinate into index into level layout
-		move.w	d4,d3		; MJ: copy Y position to d3
-		andi.w	#$780,d3	; MJ: get within 780 (Not 380) (E00 pixels (not 700)) in multiples of 80
+	; Turn Y coordinate into index into level layout (DeltaW S3K Layout Manager)
+		move.w	d4,d3					; copy Y position to d3
+		lsr.w	#5,d3					; divide Y by $20
+		and.w	(v_layout_rowmask).w,d3	; keep within layout height
+		move.w	(a4,d3.w),d3			; get address of layout row
 	
 	; Turn X coordinate into index into level layout
-		lsr.w	#3,d5		; MJ: divide X position by 8
-		move.w	d5,d0		; MJ: copy to d0
-		lsr.w	#4,d0		; MJ: divide by 10 (Not 20)
-		andi.w	#$7F,d0		; MJ: get within 7F
+		lsr.w	#3,d5					; MJ: divide X position by 8
+		move.w	d5,d0					; MJ: copy to d0
+		lsr.w	#4,d0					; MJ: divide by 10 (Not 20)
 
 	; Get chunk from level layout
-		lsl.w	#1,d3		; MJ: multiply by 2 (So it skips the BG)
-		add.w	d3,d0		; MJ: add calc'd Y pos
-		moveq	#0,d3		; Mercury Chunks In ROM
-		move.b	(a4,d0.w),d3	; MJ: collect correct chunk ID from layout
+		add.w	d3,d0					; MJ: add calc'd Y pos
+		moveq	#0,d3					; Mercury Chunks In ROM
+		movea.w	d0,a0
+		move.b	(a0),d3					; DW S3K: load correct chunk ID from layout
 	
 	; Turn chunk ID into index into chunk table
 		andi.w	#$FF,d3		; MJ: keep within FF
@@ -812,30 +813,30 @@ Calc_VRAM_Pos_2:
 ; ---------------------------------------------------------------------------
 
 LoadTilesFromStart:
-		lea	(vdp_control_port).l,a5
-		lea	(vdp_data_port).l,a6
+		lea		(vdp_control_port).l,a5
+		lea		(vdp_data_port).l,a6
 
 	; --- Foreground ---
 
-		lea	(v_screenposx).w,a3		; load foreground position data
-		lea	(v_lvllayout).w,a4			; load foreground layout
-		move.w	#$4000,d2				; prepare VDP $C000 (FG plane) VRAM setting
-		bsr.s	DrawChunks				; draw level data to FG plane ($C000)
+		lea		(v_screenposx).w,a3			; load foreground position data
+		lea		(v_lvllayout_fg).w,a4		; load foreground layout
+		move.w	#$4000,d2					; prepare VDP $C000 (FG plane) VRAM setting
+		bsr.s	DrawChunks					; draw level data to FG plane ($C000)
 
 	; --- Background ---
 
-		lea	(v_bgscreenposx).w,a3			; load background position data
-		lea	(v_lvllayout+$80).w,a4		; MJ: Load address of background layout
-		move.w	#$6000,d2				; prepare VDP $E000 (BG plane) VRAM setting
+		lea		(v_bgscreenposx).w,a3		; load background position data
+		lea		(v_lvllayout_bg).w,a4		; load background layout
+		move.w	#$6000,d2					; prepare VDP $E000 (BG plane) VRAM setting
 
-		tst.b	(v_zone).w				; is current zone GHZ? (zone ID = 0)
-		beq.w	Draw_GHZ_BG				; if yes, branch to custom GHZ BG draw logic
+		tst.b	(v_zone).w					; is current zone GHZ? (zone ID = 0)
+		beq.w	Draw_GHZ_BG					; if yes, branch to custom GHZ BG draw logic
 		cmpi.b	#id_MZ,(v_zone).w			; is current zone MZ?
-		beq.w	Draw_MZ_BG				; if yes, branch to custom MZ BG draw logic
+		beq.w	Draw_MZ_BG					; if yes, branch to custom MZ BG draw logic
 		cmpi.w	#(id_SBZ<<8)+0,(v_zone).w	; is current level SBZ act 1?
 		beq.w	Draw_SBZ_act1_BG			; if yes, branch to custom SBZ act 1 BG draw logic
 		cmpi.b	#id_EndZ,(v_zone).w			; is current zone the ending sequenc?
-		beq.w	Draw_GHZ_BG				; if yes, branch to custom GHZ BG draw logic
+		beq.w	Draw_GHZ_BG					; if yes, branch to custom GHZ BG draw logic
 
 	; in all other cases, fall-through to DrawChunks to draw level data to BG plane ($E000) normally...
 
