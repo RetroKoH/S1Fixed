@@ -22,12 +22,7 @@ DeformLayers:
 ; ===========================================================================
 
 	.bgscroll:
-		clr.w	(v_fg_scroll_flags).w
-		clr.w	(v_bg1_scroll_flags).w
-		clr.w	(v_bg2_scroll_flags).w
-		clr.w	(v_bg3_scroll_flags).w
-
-		bsr.w	ScrollHoriz
+		bsr.w	MoveScreenHoriz				; update camera position (DeltaW)
 		bsr.w	ScrollVertical
 		bsr.w	DynamicLevelEvents
 		move.w	(v_screenposy).w,(v_scrposy_vdp).w
@@ -69,15 +64,13 @@ Deform_GHZ:
 		move.l	d4,d1
 		asl.l	#1,d4
 		add.l	d1,d4					; 13.28% scrolling
-		moveq	#0,d6
-		bsr.w	BGScroll_Block3
+		bsr.w	BGScroll_Block3			; update bg x pos
 
 	; block 2 - hills & waterfalls
 		move.w	(v_scrshiftx).w,d4
 		ext.l	d4
 		asl.l	#7,d4
-		moveq	#0,d6
-		bsr.w	BGScroll_Block2
+		bsr.w	BGScroll_Block2			; update bg x pos
 
 	; calculate Y position
 		move.w	(v_screenposy).w,d0		; get screen pos
@@ -348,21 +341,18 @@ Deform_MZ:
 		move.l	d4,d1
 		asl.l	#1,d4
 		add.l	d1,d4			; 25.78% scrolling
-		moveq	#2,d6
 		bsr.w	BGScroll_Block1
 
 	; block 3 - mountains
 		move.w	(v_scrshiftx).w,d4
 		ext.l	d4
 		asl.l	#6,d4			; 25% scrolling
-		moveq	#6,d6
 		bsr.w	BGScroll_Block3
 
 	; block 2 - bushes & antique buildings
 		move.w	(v_scrshiftx).w,d4
 		ext.l	d4
 		asl.l	#7,d4			; 50% scrolling
-		moveq	#4,d6
 		bsr.w	BGScroll_Block2
 
 	; calculate y-position of background
@@ -381,12 +371,6 @@ Deform_MZ:
 		move.w	d0,(v_bg3screenposy).w
 		bsr.w	BGScroll_YAbsolute
 		move.w	(v_bgscreenposy).w,(v_bgscrposy_vdp).w
-	; do something with redraw flags
-		move.b	(v_bg1_scroll_flags).w,d0
-		or.b	(v_bg2_scroll_flags).w,d0
-		or.b	d0,(v_bg3_scroll_flags).w
-		clr.b	(v_bg1_scroll_flags).w
-		clr.b	(v_bg2_scroll_flags).w
 
 	; Build one X-position entry for each background band
 		lea		(v_bgscroll_buffer).w,a1
@@ -444,7 +428,7 @@ Deform_SLZ:
 		move.w	(v_scrshifty).w,d5
 		ext.l	d5
 		asl.l	#7,d5
-		bsr.w	Bg_Scroll_Y
+		bsr.w	BGScroll_Y
 		move.w	(v_bgscreenposy).w,(v_bgscrposy_vdp).w
 	
 	; Build one X-position entry for each background band
@@ -522,7 +506,7 @@ Deform_SYZ:
 		move.l	d5,d1
 		asl.l	#1,d5
 		add.l	d1,d5
-		bsr.w	Bg_Scroll_Y
+		bsr.w	BGScroll_Y
 		move.w	(v_bgscreenposy).w,(v_bgscrposy_vdp).w
 
 	; calculate background scroll buffer
@@ -611,14 +595,12 @@ Deform_SBZ:
 		move.w	(v_scrshiftx).w,d4
 		ext.l	d4
 		asl.l	#7,d4					; 50% scrolling
-		moveq	#2,d6
 		bsr.w	BGScroll_Block1
 
 	; block 3 - distant brown buildings
 		move.w	(v_scrshiftx).w,d4
 		ext.l	d4
 		asl.l	#6,d4					; 25% scrolling
-		moveq	#6,d6
 		bsr.w	BGScroll_Block3
 
 	; block 2 - upper black buildings
@@ -628,7 +610,6 @@ Deform_SBZ:
 		move.l	d4,d1
 		asl.l	#1,d4
 		add.l	d1,d4					; 13.28% scrolling
-		moveq	#4,d6
 		bsr.w	BGScroll_Block2
 
 	; vertical scrolling
@@ -642,11 +623,6 @@ Deform_SBZ:
 		move.w	d0,(v_bg2screenposy).w
 		move.w	d0,(v_bg3screenposy).w
 		move.w	d0,(v_bgscrposy_vdp).w
-		move.b	(v_bg1_scroll_flags).w,d0
-		or.b	(v_bg3_scroll_flags).w,d0
-		or.b	d0,(v_bg2_scroll_flags).w
-		clr.b	(v_bg1_scroll_flags).w
-		clr.b	(v_bg3_scroll_flags).w
 
 	; Build one X-position entry for each background band
 		lea		(v_bgscroll_buffer).w,a1
@@ -723,36 +699,9 @@ Deform_SBZ2:
 ; Subroutine to	scroll the level horizontally as Sonic moves
 ; ---------------------------------------------------------------------------
 
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
-
 ScrollHoriz:
-		move.w	(v_screenposx).w,d4 ; save old screen position
-		bsr.s	MoveScreenHoriz
-		move.w	(v_screenposx).w,d0
-		andi.w	#$10,d0
-		move.b	(v_fg_xblock).w,d1
-		eor.b	d1,d0
-		bne.s	.return
-		eori.b	#$10,(v_fg_xblock).w
-		move.w	(v_screenposx).w,d0
-		sub.w	d4,d0		; compare new with old screen position
-		bpl.s	.scrollRight
 
-		bset	#2,(v_fg_scroll_flags).w ; screen moves backward
-		rts	
-
-	.scrollRight:
-		bset	#3,(v_fg_scroll_flags).w ; screen moves forward
-
-	.return:
-		rts	
-; End of function ScrollHoriz
-
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
-
+; ScrollHoriz2:
 MoveScreenHoriz:
 
 	if CameraDashLag	; Camera Lag applied when dashing
@@ -1012,197 +961,79 @@ ScrollVertical:
 		move.w	(v_limitbtm).w,d1		; prevent camera from going any further down
 
 	.doScroll:
-		move.w	(v_screenposy).w,d4		; get old pos (used by SetVertiScrollFlags)
 		swap	d1						; actual Y-coordinate is now the high word, as Camera_Y_pos expects it
 		move.l	d1,d3
 		sub.l	(v_screenposy).w,d3
 		ror.l	#8,d3
 		move.w	d3,(v_scrshifty).w		; set difference between old and new positions
 		move.l	d1,(v_screenposy).w		; set new camera Y pos
-
-	; To-Do: Sonic 2 stops here...
-	; It also uses registers. I need to look into what else is different.
-		move.w	(v_screenposy).w,d0
-		andi.w	#$10,d0
-		move.b	(v_fg_yblock).w,d1
-		eor.b	d1,d0
-		bne.s	.return
-		eori.b	#$10,(v_fg_yblock).w
-		move.w	(v_screenposy).w,d0
-		sub.w	d4,d0
-		bpl.s	.scrollBottom
-		bset	#0,(v_fg_scroll_flags).w
-		rts	
-; ===========================================================================
-
-	.scrollBottom:
-		bset	#1,(v_fg_scroll_flags).w
-
-	.return:
 		rts	
 ; End of function ScrollVertical
+; ===========================================================================
 
+; ---------------------------------------------------------------------------
+; Subroutine to	update bg position and redraw flags
+; Subroutine to	update bg position
+; 
+; input:
+;	d4 = background x-diff
+;	d5 = background y-diff
+; ---------------------------------------------------------------------------
 
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-; Scrolls background and sets redraw flags.
-; d4 - background x offset * $10000
-; d5 - background y offset * $10000
-
+; ScrollBlock1:
 BGScroll_XY:
-		move.l	(v_bgscreenposx).w,d2
-		move.l	d2,d0
-		add.l	d4,d0
-		move.l	d0,(v_bgscreenposx).w
-		move.l	d0,d1
-		swap	d1
-		andi.w	#$10,d1
-		move.b	(v_bg1_xblock).w,d3
-		eor.b	d3,d1
-		bne.s	BGScroll_YRelative	; no change in Y
-		eori.b	#$10,(v_bg1_xblock).w
-		sub.l	d2,d0	; new - old
-		bpl.s	.scrollRight
-		bset	#2,(v_bg1_scroll_flags).w
-		bra.s	BGScroll_YRelative
-	.scrollRight:
-		bset	#3,(v_bg1_scroll_flags).w
+		add.l	d4,(v_bgscreenposx).w			; update bg position
+		; Fall-through to BGScroll_YRelative...
+; ---------------------------------------------------------------------------
+
+; loc_679C:
 BGScroll_YRelative:
-		move.l	(v_bgscreenposy).w,d3
-		move.l	d3,d0
-		add.l	d5,d0
-		move.l	d0,(v_bgscreenposy).w
-		move.l	d0,d1
-		swap	d1
-		andi.w	#$10,d1
-		move.b	(v_bg1_yblock).w,d2
-		eor.b	d2,d1
-		bne.s	.return
-		eori.b	#$10,(v_bg1_yblock).w
-		sub.l	d3,d0
-		bpl.s	.scrollBottom
-		bset	#0,(v_bg1_scroll_flags).w
-		rts
-	.scrollBottom:
-		bset	#1,(v_bg1_scroll_flags).w
-	.return:
+		add.l	d5,(v_bgscreenposy).w			; update bg position
 		rts
 ; End of function BGScroll_XY
+; ===========================================================================
 
-Bg_Scroll_Y:
-		move.l	(v_bgscreenposy).w,d3
-		move.l	d3,d0
-		add.l	d5,d0
-		move.l	d0,(v_bgscreenposy).w
-		move.l	d0,d1
-		swap	d1
-		andi.w	#$10,d1
-		move.b	(v_bg1_yblock).w,d2
-		eor.b	d2,d1
-		bne.s	.return
-		eori.b	#$10,(v_bg1_yblock).w
-		sub.l	d3,d0
-		bpl.s	.scrollBottom
-		bset	#4,(v_bg1_scroll_flags).w
+; ScrollBlock2: Bg_Scroll_Y:
+BGScroll_Y:
+		add.l	d5,(v_bgscreenposy).w			; update bg position
 		rts
-	.scrollBottom:
-		bset	#5,(v_bg1_scroll_flags).w
-	.return:
-		rts
+; End of function BGScroll_Y
+; ===========================================================================
 
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
+; ---------------------------------------------------------------------------
+; Subroutine to	update bg y position
+; 
+; input:
+;	d0 = new background y position
+; ---------------------------------------------------------------------------
 
 BGScroll_YAbsolute:
-		move.w	(v_bgscreenposy).w,d3
 		move.w	d0,(v_bgscreenposy).w
-		move.w	d0,d1
-		andi.w	#$10,d1
-		move.b	(v_bg1_yblock).w,d2
-		eor.b	d2,d1
-		bne.s	.return
-		eori.b	#$10,(v_bg1_yblock).w
-		sub.w	d3,d0
-		bpl.s	.scrollBottom
-		bset	#0,(v_bg1_scroll_flags).w
-		rts
-	.scrollBottom:
-		bset	#1,(v_bg1_scroll_flags).w
-	.return:
 		rts
 ; End of function BGScroll_YAbsolute
+; ===========================================================================
 
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-; d6 - bit to set for redraw
+; ---------------------------------------------------------------------------
+; Subroutines to update bg position for bg blocks 1, 2 and 3
+; 
+; input:
+;	d4 = background x diff
+; ---------------------------------------------------------------------------
 
 BGScroll_Block1:
-		move.l	(v_bgscreenposx).w,d2
-		move.l	d2,d0
-		add.l	d4,d0
-		move.l	d0,(v_bgscreenposx).w
-		move.l	d0,d1
-		swap	d1
-		andi.w	#$10,d1
-		move.b	(v_bg1_xblock).w,d3
-		eor.b	d3,d1
-		bne.s	.return
-		eori.b	#$10,(v_bg1_xblock).w
-		sub.l	d2,d0
-		bpl.s	.scrollRight
-		bset	d6,(v_bg1_scroll_flags).w
-		bra.s	.return
-	.scrollRight:
-		addq.b	#1,d6
-		bset	d6,(v_bg1_scroll_flags).w
-	.return:
+		add.l	d4,(v_bgscreenposx).w			; update bg position
 		rts
 ; End of function BGScroll_Block1
-
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
+; ===========================================================================
 
 BGScroll_Block2:
-		move.l	(v_bg2screenposx).w,d2
-		move.l	d2,d0
-		add.l	d4,d0
-		move.l	d0,(v_bg2screenposx).w
-		move.l	d0,d1
-		swap	d1
-		andi.w	#$10,d1
-		move.b	(v_bg2_xblock).w,d3
-		eor.b	d3,d1
-		bne.s	.return
-		eori.b	#$10,(v_bg2_xblock).w
-		sub.l	d2,d0
-		bpl.s	.scrollRight
-		bset	d6,(v_bg2_scroll_flags).w
-		bra.s	.return
-	.scrollRight:
-		addq.b	#1,d6
-		bset	d6,(v_bg2_scroll_flags).w
-	.return:
+		add.l	d4,(v_bg2screenposx).w			; update bg position
 		rts
-;-------------------------------------------------------------------------------
+; End of function BGScroll_Block2
+; ===========================================================================
+
 BGScroll_Block3:
-		move.l	(v_bg3screenposx).w,d2
-		move.l	d2,d0
-		add.l	d4,d0
-		move.l	d0,(v_bg3screenposx).w
-		move.l	d0,d1
-		swap	d1
-		andi.w	#$10,d1
-		move.b	(v_bg3_xblock).w,d3
-		eor.b	d3,d1
-		bne.s	.return
-		eori.b	#$10,(v_bg3_xblock).w
-		sub.l	d2,d0
-		bpl.s	.scrollRight
-		bset	d6,(v_bg3_scroll_flags).w
-		bra.s	.return
-	.scrollRight:
-		addq.b	#1,d6
-		bset	d6,(v_bg3_scroll_flags).w
-	.return:
+		add.l	d4,(v_bg3screenposx).w			; update bg position
 		rts
+; End of function BGScroll_Block3
+; ===========================================================================

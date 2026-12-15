@@ -92,12 +92,7 @@ Tit_LoadText:
 		bsr.w	PaletteFadeOut
 		disable_ints
 		bsr.w	ClearScreen
-		lea		(vdp_control_port).l,a5
-		lea		(vdp_data_port).l,a6
-		lea		(v_bgscreenposx).w,a3
-		lea		(v_lvllayout_bg).w,a4		; load background layout
-		move.w	#$6000,d2
-		bsr.w	DrawChunks
+		bsr.w	LoadTilesFromStart_BGOnly		; draw initial background layer
 
 	; Mercury Chunks In ROM
 		copyTilemap	Eni_Title,vram_fg+$208,34,22			; RetroKoH Title Screen Adjustment
@@ -267,6 +262,7 @@ loc_33B6:
 		move.b	#4,(v_vbla_routine).w
 		bsr.w	WaitForVBlank
 		bsr.w	DeformLayers
+		jsr		(ScreenEvents_BGOnly).l		; draw new background tiles
 		bsr.w	PaletteCycle
 
 		move.w	(v_player+obX).w,d0

@@ -23,12 +23,13 @@ LevelSizeLoad:
 
 	; Handle Vertical Wrapping (DeltaW S3K Layout Manager)
 		move.w	#$7C,(v_layout_rowmask).w	; set layout height to $20 rows
+		move.w	#$FF0,(v_screenposy_mask).w	; set level height to $1000 pixels
 		tst.w	(v_limittop).w				; is vertical wrapping enabled?
 		bpl.s	.noWrap						; if not, branch
 		move.w	#$3C,(v_layout_rowmask).w	; set layout height to $10 rows
+		move.w	#$7F0,(v_screenposy_mask).w	; set level height to $800 pixels
 
 	.noWrap:
-		move.w	#$1010,(v_fg_xblock).w		; and v_fg_yblock
 		move.w	#$60,(v_lookshift).w		; default camera shift = $60 (changes when Sonic looks up/down)
 	
 	if CDCamera

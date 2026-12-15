@@ -1,992 +1,865 @@
+; LevelSetup:
+LoadTilesFromStart:
+		clr.w	(f_planedoubleupdate).w
+		lea		(Plane_buffer).w,a0
+		movea.l	(v_16x16).l,a2
+		lea		(v_lvllayout_fg).w,a3
+		move.w	#vram_fg,d7
+		moveq	#0,d0					; clear d0
+		move.b	(v_zone).w,d0				; get current zone ID
+		lsl.w	#4,d0					; multiply by $10
+		lea		LevelSetupArray(pc),a1
+		movea.l	(a1,d0.w),a1
+		jsr	(a1)
+		addq.w	#2,a3
+		move.w	#vram_bg,d7
+		bra.s	LoadTilesFromStart_BG
+; End of function LoadTilesFromStart
+; ===========================================================================
+
 ; ---------------------------------------------------------------------------
 ; Subroutine to draw the level's "background" graphics in strips as the screen moves.
 ; Background only - used by title screen.
 ; ---------------------------------------------------------------------------
 
 ; sub_6886: DrawLevel_Strips_BG: DrawTilesWhenMoving_BGOnly:
-LoadTilesAsYouMove_BGOnly:
-		lea		(vdp_control_port).l,a5
-		lea		(vdp_data_port).l,a6
+LoadTilesFromStart_BGOnly:
+		clr.w	(f_planedoubleupdate).w
+		lea		(Plane_buffer).w,a0
+		movea.l	(v_16x16).l,a2
+		lea		(v_lvllayout_bg).w,a3
+		move.w	#vram_bg,d7
 
-		lea		(v_bg1_scroll_flags).w,a2		; load background redraw flags
-		lea		(v_bgscreenposx).w,a3			; load background position data
-		lea		(v_lvllayout_bg).w,a4			; load background layout
-		move.w	#$6000,d2						; prepare VDP $E000 (BG plane) VRAM setting
-		bsr.w	DrawBG_Top						; draw the top section of the BG
+LoadTilesFromStart_BG:
+		moveq	#0,d0					; clear d0
+		move.b	(v_zone).w,d0				; get current zone ID
+		lsl.w	#4,d0					; multiply by $10
+		lea		LevelSetupArray(pc),a1
+		movea.l	4(a1,d0.w),a1
+		jmp		(a1)
+; End of function LoadTilesFromStart_BGOnly
+; ===========================================================================
 
-		lea		(v_bg2_scroll_flags).w,a2		; load background redraw flags
-		lea		(v_bg2screenposx).w,a3			; load background position data
-		bra.w	DrawBG_Bottom					; draw the bottom section of the BG
-; End of function LoadTilesAsYouMove_BGOnly
+ScreenEvents:
+		lea		(Plane_buffer).w,a0
+		movea.l	(v_16x16).l,a2
+		lea		(v_lvllayout_fg).w,a3
+		move.w	#vram_fg,d7
+		moveq	#0,d0					; clear d0
+		move.b	(v_zone).w,d0				; get current zone ID
+		lsl.w	#4,d0					; multiply by $10
+		lea		LevelEventArray(pc),a1
+		movea.l	(a1,d0.w),a1
+		jsr		(a1)
+		addq.w	#2,a3
+		move.w	#vram_bg,d7
+		bra.s	ScreenEvents_BG
+; ---------------------------------------------------------------------------
+
+ScreenEvents_BGOnly:
+		lea		(Plane_buffer).w,a0
+		movea.l	(v_16x16).l,a2
+		lea		(v_lvllayout_bg).w,a3
+		move.w	#vram_bg,d7
+
+ScreenEvents_BG:
+		moveq	#0,d0					; clear d0
+		move.b	(v_zone).w,d0				; get current zone ID
+		lsl.w	#4,d0					; multiply by $10
+		lea		LevelEventArray(pc),a1
+		movea.l	4(a1,d0.w),a1
+		jmp		(a1)
+; End of function ScreenEvents
 ; ===========================================================================
 
 ; ---------------------------------------------------------------------------
-; Subroutine to draw the level's graphics in strips as the screen moves.
-; Foreground and background - used by levels.
+LevelSetupArray:dc.l	Level_ScreenInit,	GHZ_BackgroundInit	; GHZ
+LevelEventArray:dc.l	Level_ScreenEvent,	GHZ_BackgroundEvent
+		dc.l	Level_ScreenInit,	Plain_BackgroundInit	; LZ
+		dc.l	Level_ScreenEvent,	Plain_BackgroundEvent
+		dc.l	Level_ScreenInit,	MZ_BackgroundInit	; MZ
+		dc.l	Level_ScreenEvent,	MZ_BackgroundEvent
+		dc.l	Level_ScreenInit,	Static_BackgroundInit	; SLZ
+		dc.l	Level_ScreenEvent,	Static_BackgroundEvent
+		dc.l	Level_ScreenInit,	Static_BackgroundInit	; SYZ
+		dc.l	Level_ScreenEvent,	Static_BackgroundEvent
+		dc.l	Level_ScreenInit,	SBZ_BackgroundInit	; SBZ
+		dc.l	Level_ScreenEvent,	SBZ_BackgroundEvent
+		zonewarning LevelSetupArray,$10
+		dc.l	Level_ScreenInit,	GHZ_BackgroundInit	; Ending Sequence
+		dc.l	Level_ScreenEvent,	GHZ_BackgroundEvent
 ; ---------------------------------------------------------------------------
 
-; DrawLevel_Strips: DrawTilesWhenMoving:
+Level_ScreenInit:
+		jsr		Reset_TileOffsetPositionActual(pc)
+		jmp		Refresh_PlaneFull(pc)
+; ===========================================================================
+
+Level_ScreenEvent:
+		jmp		DrawTilesAsYouMove(pc)
+; ===========================================================================
+
+Plain_BackgroundInit:
+		jsr	Reset_TileOffsetPositionEff(pc)
+		jmp	Refresh_PlaneFull(pc)
+; ===========================================================================
+
+Plain_BackgroundEvent:
+		jmp		DrawBGAsYouMove(pc)
+; ===========================================================================
+
+GHZ_BackgroundInit:
+		bsr.s	GHZ_BGCameras
+		bra.s	BGInit_Bands
+; ===========================================================================
+
+GHZ_BackgroundEvent:
+		bsr.s	GHZ_BGCameras
+		bra.s	BGEvent_Bands
+; ===========================================================================
+
+MZ_BackgroundInit:
+		bsr.s	MZ_BGCameras
+		bra.s	BGInit_Bands
+; ===========================================================================
+
+MZ_BackgroundEvent:
+		bsr.s	MZ_BGCameras
+		bra.s	BGEvent_Bands
+; ===========================================================================
+
+Static_BackgroundInit:
+		bsr.s	Static_BGCameras
+		bra.s	BGInit_Bands
+; ===========================================================================
+
+Static_BackgroundEvent:
+		bsr.s	Static_BGCameras
+		bra.s	BGEvent_Bands
+; ===========================================================================
+
+SBZ_BackgroundInit:
+		tst.b	(v_act).w				; is this SBZ act 1?
+		bne.s	Plain_BackgroundInit	; if not, branch
+		bsr.s	SBZ_BGCameras
+		bra.s	BGInit_Bands
+; ===========================================================================
+
+SBZ_BackgroundEvent:
+		tst.b	(v_act).w				; is this SBZ act 1?
+		bne.s	Plain_BackgroundEvent	; if not, branch
+		bsr.s	SBZ_BGCameras
+		bra.s	BGEvent_Bands
+; End of function SBZ_BackgroundEvent
+; ===========================================================================
+
+; ---------------------------------------------------------------------------
+; Subroutines to draw backgrounds split into bands
+;
+; input:
+;	d5.w = number of bands
+;	a4.l = band heights
+; ---------------------------------------------------------------------------
+
+BGInit_Bands:
+		lea		(HScroll_table).w,a5			; load band positions
+		movea.l	a5,a1
+		move.w	d5,d1
+		subq.w	#1,d1
+
+	.loop:
+		move.w	(a1)+,d0				; get band X-position
+		andi.w	#$FFF0,d0				; round down to nearest 16
+		move.w	d0,(a1)+				; save rounded X-position
+		dbf		d1,.loop				; repeat for all bands
+		jsr		Reset_TileOffsetPositionEff(pc)
+		jmp		Refresh_PlaneTileDeform(pc)
+; ---------------------------------------------------------------------------
+
+BGEvent_Bands:
+		lea		(HScroll_table).w,a5			; load band positions
+		moveq	#$20,d6
+		jmp		Draw_BG(pc)
+; End of function BGEvent_Bands
+; ===========================================================================
+
+; ---------------------------------------------------------------------------
+; Background band X-positions for each zone (0 = band doesn't scroll)
+; ---------------------------------------------------------------------------
+
+GHZ_BGCameras:
+		clr.w	(HScroll_table+$000).w			; clouds
+		move.w	(v_bg3screenposx).w,(HScroll_table+$004).w ; distant mountains
+		move.w	(v_bg2screenposx).w,(HScroll_table+$008).w ; hills & waterfalls
+		clr.w	(HScroll_table+$00C).w			; water
+		lea		GHZ_BGDrawArray(pc),a4
+		moveq	#4,d5
+		rts
+; ===========================================================================
+
+MZ_BGCameras:
+		clr.w	(HScroll_table+$000).w			; clouds
+		move.w	(v_bg3screenposx).w,(HScroll_table+$004).w ; mountains
+		move.w	(v_bg2screenposx).w,(HScroll_table+$008).w ; bushes & antique buildings
+		move.w	(v_bgscreenposx).w,(HScroll_table+$00C).w ; dungeon interior
+		lea		MZ_BGDrawArray(pc),a4
+		moveq	#4,d5
+		rts
+; ===========================================================================
+
+Static_BGCameras:
+		clr.w	(HScroll_table+$000).w
+		lea		Static_BGDrawArray(pc),a4
+		moveq	#1,d5
+		rts
+; ===========================================================================
+
+SBZ_BGCameras:
+		clr.w	(HScroll_table+$000).w			; clouds
+		move.w	(v_bg3screenposx).w,(HScroll_table+$004).w ; distant brown buildings
+		move.w	(v_bg2screenposx).w,(HScroll_table+$008).w ; upper black buildings
+		move.w	(v_bgscreenposx).w,(HScroll_table+$00C).w ; lower black buildings
+		lea		SBZ_BGDrawArray(pc),a4
+		moveq	#4,d5
+		rts
+; ===========================================================================
+
+GHZ_BGDrawArray:
+		dc.w	$40, $30, $30, $7FFF
+MZ_BGDrawArray:
+		dc.w	$250, $20, $90, $7FFF
+Static_BGDrawArray:
+		dc.w	$7FFF
+SBZ_BGDrawArray:
+		dc.w	$40, $A0, $70, $7FFF
+; ===========================================================================
+
+; VInt_DrawLevel:
 LoadTilesAsYouMove:
-		lea	(vdp_control_port).l,a5
-		lea	(vdp_data_port).l,a6
-
-	; First, update the background
-		lea		(v_bg1_scroll_flags_dup).w,a2	; load background redraw flags
-		lea		(v_bgscreenposx_dup).w,a3		; load background position data
-		lea		(v_lvllayout_bg).w,a4			; load background layout
-		move.w	#$6000,d2						; prepare VDP $E000 (BG plane) VRAM setting
-		bsr.w	DrawBG_Top						; draw the top section of the BG
-
-		lea		(v_bg2_scroll_flags_dup).w,a2	; load background redraw flags
-		lea		(v_bg2screenposx_dup).w,a3		; load background position data
-		bsr.w	DrawBG_Bottom					; draw the bottom section of the BG
-
-	; REV01 added a third scroll block, though, technically,
-	; the RAM for it was already there in REV00
-		lea		(v_bg3_scroll_flags_dup).w,a2	; load background block 3 redraw flags
-		lea		(v_bg3screenposx_dup).w,a3		; load background block 3 position data
-		bsr.w	DrawBG_Block3				; draw the third block of the BG
-
-	; Then, update the foreground
-		lea		(v_fg_scroll_flags_dup).w,a2	; load foreground redraw flags
-		lea		(v_screenposx_dup).w,a3			; load foreground position data
-		lea		(v_lvllayout_fg).w,a4			; MJ: Load address of foreground layout
-		move.w	#$4000,d2						; prepare VDP $C000 (FG plane) VRAM setting
-
-; ---------------------------------------------------------------------------
-; Drawing FG block strips
-; (Note that 16 is the size of a block in pixels, this goes for all cases)
-; ---------------------------------------------------------------------------
-
-		tst.b	(a2)							; have any of the FG redraw flags been set?
-		beq.s	.return							; if not, branch (no drawing is required)
-
-	; --- FG Top ---
-
-		bclr	#0,(a2)							; clear up redraw flag
-		beq.s	.checkDown						; if it wasn't set, branch
-
-	; Draw new tiles at the top
-		moveq	#-16,d4							; y coordinate - above top of screen
-		moveq	#-16,d5							; x coordinate - before left of screen
-		bsr.w	Calc_VRAM_Pos					; get the plane position
-		moveq	#-16,d4							; y coordinate - above top of screen
-		moveq	#-16,d5							; x coordinate - before left of screen
-		bsr.w	DrawBlocks_LR					; draw a horizontal line of blocks above the screen
-
-; loc_6908:
-.checkDown:
-		bclr	#1,(a2)							; clear down redraw flag
-		beq.s	.checkLeft						; if it wasn't set, branch
-
-	; Draw new tiles at the bottom
-		move.w	#screen_height,d4				; y coordinate - bottom edge of screen
-		moveq	#-16,d5							; x coordinate - before left of screen
-		bsr.w	Calc_VRAM_Pos					; get the plane position
-		move.w	#screen_height,d4				; y coordinate - bottom edge of screen
-		moveq	#-16,d5							; x coordinate - before left of screen
-		bsr.w	DrawBlocks_LR					; draw a horizontal line of blocks below the screen
-
-	; --- FG Left ---
-
-; loc_6922:
-.checkLeft:
-		bclr	#2,(a2)							; clear left redraw flag
-		beq.s	.checkRight						; if it wasn't set, branch
-
-		; Draw new tiles on the left
-		moveq	#-16,d4							; y coordinate - above top of screen
-		moveq	#-16,d5							; x coordinate - before left of screen
-		bsr.w	Calc_VRAM_Pos					; get the plane position
-		moveq	#-16,d4							; y coordinate - above top of screen
-		moveq	#-16,d5							; x coordinate - before left of screen
-		bsr.w	DrawBlocks_TB					; draw a vertical line of blocks to the left of the screen
-
-	; --- FG Right ---
-
-; loc_6938:
-.checkRight:
-		bclr	#3,(a2)							; clear right redraw flag
-		beq.s	.return							; if it wasn't set, branch
-
-		; Draw new tiles on the right
-		moveq	#-16,d4							; y coordinate - above top of screen
-		move.w	#screen_width+16,d5				; Was 320 -- Spirituinsanum top-right corner reloading glitch Fix
-		bsr.w	Calc_VRAM_Pos					; get the plane position
-		moveq	#-16,d4							; y coordinate - above top of screen
-		move.w	#screen_width+16,d5				; Was 320 -- Spirituinsanum top-right corner reloading glitch Fix
-		bra.w	DrawBlocks_TB					; draw a vertical line of blocks to the right of the screen
-
-; locret_6952:
-.return:
-		rts	
+		lea		(vdp_data_port).l,a6
+		lea		(Plane_buffer).w,a0
 ; End of function LoadTilesAsYouMove
 ; ===========================================================================
 
-; ---------------------------------------------------------------------------
-; Subroutine to draw BG block strips - Top scroll section (scroll block A)
-; ---------------------------------------------------------------------------
-
-; sub_6954: DrawBGScrollBlock1:
-DrawBG_Top:
-		tst.b	(a2)							; have any of the BG top section redraw flags been set?
-		beq.w	.return							; if not, branch (no drawing is required)
-
-	; --- BG Top ---
-
-		bclr	#0,(a2)							; clear up redraw flag
-		beq.s	.checkDown						; if it wasn't set, branch
-
-	; Draw new tiles at the top
-		moveq	#-16,d4							; y coordinate - above top of screen
-		moveq	#-16,d5							; x coordinate - before left of screen
-		bsr.w	Calc_VRAM_Pos					; get the plane position
-		moveq	#-16,d4							; y coordinate - above top of screen
-		moveq	#-16,d5							; x coordinate - before left of screen
-		bsr.w	DrawBlocks_LR					; draw a horizontal line of blocks above the screen
-
-	; --- BG Bottom ---
-
-; loc_6972:
-.checkDown:
-		bclr	#1,(a2)							; clear down redraw flag
-		beq.s	.checkLeft						; if it wasn't set, branch
-
-	; Draw new tiles at the bottom
-		move.w	#screen_height,d4				; y coordinate - bottom edge of screen
-		moveq	#-16,d5							; x coordinate - before left of screen
-		bsr.w	Calc_VRAM_Pos					; get the plane position
-		move.w	#screen_height,d4				; y coordinate - bottom edge of screen
-		moveq	#-16,d5							; x coordinate - before left of screen
-		bsr.w	DrawBlocks_LR					; draw a horizontal line of blocks below the screen
-
-	; --- BG Left (Top Section) ---
-
-; loc_698E:
-.checkLeft:
-		bclr	#2,(a2)							; clear left redraw flag
-		beq.s	.checkRight						; if it wasn't set, branch
-
-	; Draw new tiles on the left
-		moveq	#-16,d4							; y coordinate - above top of screen
-		moveq	#-16,d5							; x coordinate - before left of screen
-		bsr.w	Calc_VRAM_Pos					; get the plane position
-		moveq	#-16,d4							; y coordinate - above top of screen
-		moveq	#-16,d5							; x coordinate - before left of screen
-		bsr.w	DrawBlocks_TB					; draw a vertical line of blocks to the left of the screen
-
-	; --- BG Right (Top Section) ---
-
-; loc_69BE:
-.checkRight:
-		bclr	#3,(a2)							; clear right redraw flag
-		beq.s	.checkTopAll					; if it wasn't set, branch
-
-	; Draw new tiles on the right
-		moveq	#-16,d4							; y coordinate - above top of screen
-		move.w	#screen_width+16,d5				; Was 320 -- Spirituinsanum top-right corner reloading glitch Fix
-		bsr.w	Calc_VRAM_Pos					; get the plane position
-		moveq	#-16,d4							; y coordinate - above top of screen
-		move.w	#screen_width+16,d5				; Was 320 -- Spirituinsanum top-right corner reloading glitch Fix
-		bsr.w	DrawBlocks_TB					; draw a vertical line of blocks to the right of the screen
-
-	; locj_6D70:
-	.checkTopAll:
-		bclr	#4,(a2)							; clear top-all redraw flag
-		beq.s	.checkBottomAll					; if it wasn't set, branch
-
-		; Draw entire row at the top
-		moveq	#-16,d4							; Y coordinate = 16px (size of block) above top
-		moveq	#0,d5							; clear X position (start at very left of screen)
-		bsr.w	Calc_VRAM_Pos_2					; get the plane position (ignore d5 = X width)
-		moveq	#-16,d4							; set Y position to top of screen
-		moveq	#0,d5							; clear X position (start at very left of screen)
-		moveq	#(512/16)-1,d6					; set number of blocks to draw horizontally (entire plane's width)
-		bsr.w	DrawBlocks_LR_3					; draw a horizontal line of blocks above the screen
-
-	; locj_6D88:
-	.checkBottomAll:
-		bclr	#5,(a2)							; clear bottom-all redraw flag
-		beq.s	.return							; if it wasn't set, branch
-
-		; Draw entire row at the bottom
-		move.w	#screen_height,d4				; y coordinate - bottom of screen
-		moveq	#0,d5							; clear X position (start at very left of screen)
-		bsr.w	Calc_VRAM_Pos_2					; get the plane position (ignore d5 = X width)
-		move.w	#screen_height,d4				; set Y position to bottom of screen
-		moveq	#0,d5							; clear X position (start at very left of screen)
-		moveq	#(512/16)-1,d6					; set number of blocks to draw horizontally (entire plane's width)
-		bra.w	DrawBlocks_LR_3					; draw a horizontal line of blocks below the screen
-
-; locret_69F2:
-.return:
-		rts	
-; End of function DrawBG_Top
+; VInt_DrawLevel_2:
+LoadTilesAsYouMove_2:
+		move.w	(a0),d0
+		beq.s	LoadTilesAsYouMove_Done
+		clr.w	(a0)+
+		move.w	(a0)+,d1
+		bmi.s	LoadTilesAsYouMove_Col
+		move.w	#$8F02,d2				; VRAM increment at 2 bytes (horizontal level write)
+		move.w	#$80,d3
+		bra.s	LoadTilesAsYouMove_Draw
 ; ===========================================================================
 
-; ---------------------------------------------------------------------------
-; Subroutine to draw BG block strips - Bottom scroll section (below scroll block A)
-; ---------------------------------------------------------------------------
+; VInt_DrawLevel_Col:
+LoadTilesAsYouMove_Col:
+		move.w	#$8F80,d2				; VRAM increment at $80 bytes (vertical level write)
+		moveq	#2,d3
+		andi.w	#$7FFF,d1
 
-; sub_69F4: DrawBGScrollBlock2:
-DrawBG_Bottom:
-		tst.b	(a2)							; have any of the BG bottom section redraw flags been set?
-		beq.w	.return							; if not, branch (no drawing is required)
+; VInt_DrawLevel_Draw:
+LoadTilesAsYouMove_Draw:
+		move.w	d2,vdp_control_port-vdp_data_port(a6)
+		move.w	d0,d2
+		move.w	d1,d4
+		bsr.s	VInt_VRAMWrite
+		move.w	d2,d0
+		add.w	d3,d0
+		move.w	d4,d1
+		bsr.s	VInt_VRAMWrite
+		bra.s	LoadTilesAsYouMove_2
+; ===========================================================================
 
-		cmpi.b	#id_SBZ,(v_zone).w				; is current Zone SBZ?
-		beq.w	Draw_SBZ						; if yes, branch to custom SBZ BG draw logic instead
-
-		bclr	#0,(a2)							; clear left redraw flag (REV01 uses bit 0 for redraw left flag, instead of bit 2 in REV00)
-		beq.s	.checkRight						; branch if already clear
-
-	; Draw new tiles on the left
-		move.w	#screen_height/2,d4				; draw the bottom-left half of the screen
-		moveq	#-16,d5							; x coordinate - left of screen
-		bsr.w	Calc_VRAM_Pos					; get the plane position
-		move.w	#screen_height/2,d4				; draw the bottom-left half of the screen
-		moveq	#-16,d5							; x coordinate - left of screen
-		moveq	#3-1,d6							; draw three rows vertically
-		bsr.w	DrawBlocks_TB_2					; draw three blocks vertically to the left of the screen
-
-; locj_6DD2:
-.checkRight:
-		bclr	#1,(a2)							; clear right redraw flag (REV01 uses bit 1 for redraw right flag, instead of bit 3 in REV00)
-		beq.s	.return							; branch if already clear
-
-	; Draw new tiles on the right
-		move.w	#screen_height/2,d4				; draw the bottom-right half of the screen
-		move.w	#screen_width,d5				; x coordinate - right of screen
-		bsr.w	Calc_VRAM_Pos					; get the plane position
-		move.w	#screen_height/2,d4				; draw the bottom-right half of the screen
-		move.w	#screen_width,d5				; x coordinate - right of screen
-		moveq	#3-1,d6							; draw three blocks
-		bra.w	DrawBlocks_TB_2					; draw three blocks vertically to the right of the screen
-
-; locj_6DF2:
-.return:
+; VInt_DrawLevel_Done:
+LoadTilesAsYouMove_Done:
+		move.w	#$8F02,vdp_control_port-vdp_data_port(a6)
 		rts
-; End of function DrawBG_Bottom
-;===============================================================================
-; ---------------------------------------------------------------------------
-; Special drawing logic for SBZ background (REV01)
-; ---------------------------------------------------------------------------
-
-; locj_6DF4:
-BG_ScrollBlockMap_SBZ:
-		; Offsets to retrieve BG X-positions in DrawBG_XPos_Ptrs and DrawBG_XPosCopy_Ptrs (0/2/4/6)
-		dc.b 0,0,0,0,0,6,6,6,6,6,6,6,6,6,6,4	; $00-$F
-		dc.b 4,4,4,4,4,4,2,2,2,2,2,2,2,2,2,2	; $10-$1F
-		dc.b 2,0								; $20-21
+; End of function LoadTilesAsYouMove_2
 ; ===========================================================================
 
-Draw_SBZ:
-		moveq	#-16,d4							; draw 16px above top of screen
-		bclr	#0,(a2)							; clear flag for redraw top
-		bne.s	.drawTopOrBottom				; branch if it was set
-		bclr	#1,(a2)							; clear flag for redraw bottom
-		beq.s	.checkMore						; branch if already clear
-		move.w	#screen_height,d4				; draw at bottom of screen
+VInt_VRAMWrite:
+		swap	d0
+		clr.w	d0
+		swap	d0
+		lsl.l	#2,d0
+		lsr.w	#2,d0
+		ori.w	#$4000,d0
+		swap	d0
+		move.l	d0,vdp_control_port-vdp_data_port(a6)
 
-; locj_6E28:
-.drawTopOrBottom:
-		lea		(BG_ScrollBlockMap_SBZ+1).l,a0	; +1 to offset -16
-		move.w	(v_bgscreenposy).w,d0			; get current BG Y position
-		add.w	d4,d0							; d0 = v_bgscreenposy + (-16 or +224)
-		andi.w	#$1F0,d0						; round down to nearest 16
-		lsr.w	#4,d0							; divide by 16
-		move.b	(a0,d0.w),d0					; retrieve offset value from input BG_ScrollBlockMap (0/2/4/6)
-		lea		(DrawBG_XPosCopy_Ptrs).l,a3		; dc.w v_bg1_x_pos_copy, v_bg1_x_pos_copy, v_bg2_x_pos_copy, v_bg3_x_pos_copy
-		movea.w	(a3,d0.w),a3					; get pointer to bg block 1/2/3 x pos
-		beq.s	.bgXPos0						; branch if 0
-		moveq	#-16,d5							; x coordinate - left of screen
-		movem.l	d4-d5,-(sp)						; store X and Y positions
-		bsr.w	Calc_VRAM_Pos					; d0 = VDP command for bg nametable
-		movem.l	(sp)+,d4-d5						; restore X and Y positions
-		bsr.w	DrawBlocks_LR					; draw full row on top or bottom of screen
-		bra.s	.checkMore						; check for more work to do
-;===============================================================================
-
-	; locj_6E5E:
-	.bgXPos0:
-		moveq	#0,d5							; clear X position (start at very left of screen)
-		movem.l	d4-d5,-(sp)						; store X and Y positions
-		bsr.w	Calc_VRAM_Pos_2					; get the plane position (ignore d5 = X width)
-		movem.l	(sp)+,d4-d5						; restore X and Y positions
-		moveq	#(512/16)-1,d6					; draw entire row
-		bsr.w	DrawBlocks_LR_3					; draw a horizontal line of blocks above or below the screen
-; ---------------------------------------------------------------------------
-
-; locj_6E72:
-.checkMore:
-		tst.b	(a2)							; are any other redraw flags set?
-		bne.s	.more							; if yes, branch
+.loop:
+		move.l	(a0)+,(a6)
+		dbf	d1,.loop
 		rts
-;===============================================================================
-			
-; locj_6E78:
-.more:
-		moveq	#-16,d4							; y coordinate - top of screen
-		moveq	#-16,d5							; x coordinate - left of screen
-		move.b	(a2),d0							; get remaining redraw flag bits
-		andi.b	#%10101000,d0					; read bits 7, 5 and 3 only ($A8)
-		beq.s	.doMore							; if none are set, branch
-		lsr.b	#1,d0							; shift into bits 6, 4 and 2 respectively
-		move.b	d0,(a2)							; set as new redraw flag bits
-		move.w	#screen_width,d5				; x coordinate - right of screen
+; End of function VInt_VRAMWrite
+; ===========================================================================
 
-	; locj_6E8C:
-	.doMore:
-		lea	(BG_ScrollBlockMap_SBZ).l,a0		; load BG scroll map data for SBZ
-		move.w	(v_bgscreenposy).w,d0			; get current BG Y position
-		andi.w	#$1F0,d0						; round down to nearest 16
-		lsr.w	#4,d0							; divide by 16
-		lea	(a0,d0.w),a0						; advance pointer inside scroll map data for current BG Y position
-		bra.w	DrawBG_ColumnForBGIndex			; draw column					
-;===============================================================================
+Draw_TileColumn:
+		move.w	(a6),d0
+		andi.w	#$FFF0,d0
+		move.w	(a5),d2
+		move.w	d0,(a5)
+		move.w	d2,d3
+		sub.w	d0,d2
+		beq.w	locret_4EAB6
+		tst.b	d2
+		bpl.s	loc_4E948
+		neg.w	d2
+		move.w	d3,d0
+		addi.w	#$150,d0
 
-; locj_6EA4: DrawBGScrollBlock3:
-DrawBG_Block3:
-		tst.b	(a2)							; are any redraw flags set?
-		beq.w	.return							; if not, branch
+loc_4E948:
+		andi.w	#$30,d2
+		cmpi.w	#$10,d2
+		sne	(f_planedoubleupdate).w
+		movem.w	d1/d6,-(sp)
+		bsr.s	Setup_TileColumnDraw
+		movem.w	(sp)+,d1/d6
+		tst.b	(f_planedoubleupdate).w
+		beq.w	locret_4EAB6
+		addi.w	#$10,d0
+; End of function Draw_TileColumn
+; ===========================================================================
 
-		cmpi.b	#id_MZ,(v_zone).w				; is current zone MZ?
-		beq.w	Draw_MZ							; if yes, branch to custom MZ BG draw logic instead
+Setup_TileColumnDraw:
+		move.w	d1,d2
+		andi.w	#$70,d2
+		move.w	d1,d3
+		lsl.w	#4,d3
+		andi.w	#$F00,d3
+		asr.w	#4,d1
+		move.w	d1,d4
+		asr.w	#1,d1
+		and.w	(v_layout_rowmask).w,d1
+		andi.w	#$F,d4
+		moveq	#$10,d5
+		sub.w	d4,d5
+		move.w	d5,d4
+		sub.w	d6,d5
+		bmi.s	loc_4E9FC
+		move.w	d0,d5
+		asr.w	#2,d5
+		andi.w	#$7C,d5
+		add.w	d7,d5
+		add.w	d3,d5
+		move.w	d5,(a0)+
+		move.w	d6,d5
+		subq.w	#1,d6
+		move.w	d6,(a0)+
+		bset	#7,-2(a0)
+		lea	(a0),a1
+		add.w	d5,d5
+		add.w	d5,d5
+		adda.w	d5,a0
+		jsr	Get_LevelChunkColumn(pc)
+		bra.s	sub_4EA4A
+; ---------------------------------------------------------------------------
 
-		bclr	#0,(a2)							; clear flag for redraw left
-		beq.s	.checkRight						; branch if already clear
+loc_4E9FC:
+		neg.w	d5
+		move.w	d5,-(sp)
+		move.w	d0,d5
+		asr.w	#2,d5
+		andi.w	#$7C,d5
+		add.w	d7,d5
+		add.w	d3,d5
+		move.w	d5,(a0)+
+		move.w	d4,d6
+		subq.w	#1,d6
+		move.w	d6,(a0)+
+		bset	#7,-2(a0)
+		lea	(a0),a1
+		add.w	d4,d4
+		add.w	d4,d4
+		adda.w	d4,a0
+		jsr	Get_LevelChunkColumn(pc)
+		bsr.s	sub_4EA4A
+		move.w	(sp)+,d6
+		move.w	d0,d5
+		asr.w	#2,d5
+		andi.w	#$7C,d5
+		add.w	d7,d5
+		move.w	d5,(a0)+
+		move.w	d6,d5
+		subq.w	#1,d6
+		move.w	d6,(a0)+
+		bset	#7,-2(a0)
+		lea	(a0),a1
+		add.w	d5,d5
+		add.w	d5,d5
+		adda.w	d5,a0
 
-	; Draw new tiles on the left
-		move.w	#64,d4							; y coordinate - fourth line from top of screen
-		moveq	#-16,d5							; x coordinate - left of screen
-		bsr.w	Calc_VRAM_Pos					; get the plane position
-		move.w	#64,d4							; y coordinate - fourth line from top of screen
-		moveq	#-16,d5							; x coordinate - left of screen
-		moveq	#3-1,d6							; draw three blocks
-		bsr.w	DrawBlocks_TB_2					; draw three blocks vertically to the left of the screen
+sub_4EA4A:
+		swap	d7
 
-; locj_6ED0:
-.checkRight:
-		bclr	#1,(a2)							; clear flag for redraw right
-		beq.s	.return							; branch if already clear
+loc_4EA4C:
+		move.w	(a5,d2.w),d3
+		move.w	d3,d4
+		andi.w	#$3FF,d3
+		lsl.w	#3,d3
+		move.w	(a2,d3.w),d5
+		swap	d5
+		move.w	4(a2,d3.w),d5
+		move.w	6(a2,d3.w),d7
+		move.w	2(a2,d3.w),d3
+		swap	d3
+		move.w	d7,d3
+		btst	#$B,d4
+		beq.s	loc_4EA84
+		eori.l	#$10001000,d5
+		eori.l	#$10001000,d3
+		swap	d5
+		swap	d3
 
-	; Draw new tiles on the right
-		move.w	#64,d4							; y coordinate - fourth line from top of screen
-		move.w	#screen_width,d5				; x coordinate - right of screen
-		bsr.w	Calc_VRAM_Pos					; get the plane position
-		move.w	#64,d4							; y coordinate - fourth line from top of screen
-		move.w	#screen_width,d5				; x coordinate - right of screen
-		moveq	#3-1,d6							; draw three blocks
-		bra.w	DrawBlocks_TB_2					; draw three blocks vertically to the right of the screen
+loc_4EA84:
+		btst	#$A,d4
+		beq.s	loc_4EA98
+		eori.l	#$8000800,d5
+		eori.l	#$8000800,d3
+		exg	d3,d5
 
-; locj_6EF0:
-.return:
+loc_4EA98:
+		move.l	d5,(a1)+
+		move.l	d3,(a0)+
+		addi.w	#$10,d2
+		andi.w	#$70,d2
+		bne.s	loc_4EAAE
+		addq.w	#4,d1
+		and.w	(v_layout_rowmask).w,d1
+		bsr.s	Get_LevelChunkColumn
+
+loc_4EAAE:
+		dbf	d6,loc_4EA4C
+		swap	d7
+		clr.w	(a0)
+
+locret_4EAB6:
 		rts
-; End of function Draw_SBZ
+; End of function Setup_TileColumnDraw
 ; ===========================================================================
 
-; ---------------------------------------------------------------------------
-; Special drawing logic for MZ background (REV01)
-; ---------------------------------------------------------------------------
+Get_LevelChunkColumn:
+		movea.w	(a3,d1.w),a4
+		move.w	d0,d4
+		asr.w	#7,d4					; signed chunk column
+		moveq	#0,d3					; chunk zero outside the packed row
+		cmp.w	-8(a3),d4				; width of this plane, in chunks
+		bhs.s	.haveChunk
+		move.b	(a4,d4.w),d3
 
-; locj_6EF2:
-BG_ScrollBlockMap_MZ:
-		; Offsets to retrieve BG X-positions in DrawBG_XPos_Ptrs and DrawBG_XPosCopy_Ptrs (0/2/4/6)
-		dc.b 0,0,0,0,0,0,6,6,4,4,4,4,4,4,4,4	; $00-$0F
-		dc.b 4,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2	; $10-$1F
-		dc.b 2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2	; $20-$2F
-		dc.b 2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2	; $30-$3F
-		dc.b 2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2	; $40-$4F
-		dc.b 2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2	; $50-$5F
-		dc.b 2,0								; $60-$61
-; ===========================================================================
-
-Draw_MZ:
-		moveq	#-16,d4					; draw 16px above top of screen
-		bclr	#0,(a2)					; clear flag for redraw top
-		bne.s	.drawTopOrBottom			; branch if it was set
-		bclr	#1,(a2)					; clear flag for redraw bottom
-		beq.s	.checkMore				; branch if already clear
-		move.w	#screen_height,d4			; draw at bottom of screen
-
-; locj_6F66:
-.drawTopOrBottom:
-		lea		(BG_ScrollBlockMap_MZ+1).l,a0		; +1 to offset -16
-		move.w	(v_bgscreenposy).w,d0			; get current BG Y position
-		subi.w	#$200,d0				; minus 512
-		add.w	d4,d0					; d0 = v_bgscreenposy - 512 + (-16 or +224)
-		andi.w	#$7F0,d0				; limit to multiples of $10
-		lsr.w	#4,d0					; divide by 16
-		move.b	(a0,d0.w),d0				; retrieve offset value from input BG_ScrollBlockMap (0/2/4/6)
-		movea.w	DrawBG_XPosCopy_Ptrs(pc,d0.w),a3	; use that value to retrieve relevant BG screen position data
-		beq.s	.bgXPos0				; branch if 0
-		moveq	#-16,d5					; x coordinate - left of screen
-		movem.l	d4-d5,-(sp)				; store X and Y positions
-		bsr.w	Calc_VRAM_Pos				; get the plane position
-		movem.l	(sp)+,d4-d5				; restore X and Y positions
-		bsr.w	DrawBlocks_LR				; draw full row on top or bottom of screen
-		bra.s	.checkMore				; check for more work to do
-;===============================================================================
-
-	; locj_6F9A:
-	.bgXPos0:
-		moveq	#0,d5					; clear X position (start at very left of screen)
-		movem.l	d4-d5,-(sp)				; store X and Y positions
-		bsr.w	Calc_VRAM_Pos_2				; get the plane position (ignore d5 = X width)
-		movem.l	(sp)+,d4-d5				; restore X and Y positions
-		moveq	#(512/16)-1,d6				; set number of blocks to draw horizontally (entire plane's width)
-		bsr.w	DrawBlocks_LR_3				; draw a horizontal line of blocks above or below the screen
-; ---------------------------------------------------------------------------
-
-; locj_6FAE:
-.checkMore:
-		tst.b	(a2)					; are any other redraw flags set?
-		bne.s	.more					; if yes, branch
+	.haveChunk:
+		lsl.w	#7,d3
+		move.w	d0,d4
+		asr.w	#3,d4
+		andi.w	#$E,d4
+		add.w	d4,d3
+		add.l	(v_128x128).l,d3		; offset into the current ROM chunk bank (ChunksInROM)
+		movea.l	d3,a5
 		rts
-;===============================================================================			
-
-; locj_6FB4:
-.more:
-		moveq	#-16,d4					; y coordinate - top of screen
-		moveq	#-16,d5					; x coordinate - left of screen
-		move.b	(a2),d0					; get remaining redraw flag bits
-		andi.b	#%10101000,d0				; read bits 7, 5 and 3 only ($A8)
-		beq.s	.doMore					; if none are set, branch
-		lsr.b	#1,d0					; shift into bits 6, 4 and 2 respectively
-		move.b	d0,(a2)					; set as new redraw flag bits
-		move.w	#screen_width,d5			; x coordinate - right of screen
-
-	; locj_6FC8:
-	.doMore:
-		lea		(BG_ScrollBlockMap_MZ).l,a0		; load BG scroll map data for MZ
-		move.w	(v_bgscreenposy).w,d0			; get current BG Y position
-		subi.w	#$200,d0				; minus 512
-		andi.w	#$7F0,d0				; limit to multiples of $10
-		lsr.w	#4,d0					; divide by 16
-		lea		(a0,d0.w),a0				; advance pointer inside scroll map data for current BG Y position
-		bra.w	DrawBG_ColumnForBGIndex		; draw column
-; End of function Draw_MZ
-;===============================================================================
-; ---------------------------------------------------------------------------
-; Subroutine to draw a full column for given BG camera positions (REV01)
-;
-; input:
-; 	d4.w = Screen Y draw position
-; 	d5.w = Screen X draw position
-;	a0.l = pointer inside given BG_ScrollBlockMap to retrieve DrawBG_XPosCopy_Ptrs values
-;	a2.l = v_bg2_scroll_flags
-; ---------------------------------------------------------------------------
-		
-; locj_6FE4:
-DrawBG_XPosCopy_Ptrs:
-		dc.w v_bgscreenposx_dup		; 0
-		dc.w v_bgscreenposx_dup		; 2
-		dc.w v_bg2screenposx_dup	; 4
-		dc.w v_bg3screenposx_dup	; 6
+; End of function Get_LevelChunkColumn
 ; ===========================================================================
 
-; locj_6FEC:
-DrawBG_ColumnForBGIndex:
-		moveq	#((screen_height+16+16)/16)-1,d6	; prepare number of blocks (entire height of the screen + two extra rows)
-		move.l	#$800000,d7				; prepare plane row advance rate ($80 bytes per row for *512 plane width)
+Draw_TileRow:
+		move.w	(a6),d0
+		and.w	(v_screenposy_mask).w,d0
+		move.w	(a5),d2
+		move.w	d0,(a5)
+		move.w	d2,d3
+		sub.w	d0,d2
+		beq.w	locret_4EC46
+		tst.b	d2
+		bpl.s	loc_4EAFA
+		neg.w	d2
+		move.w	d3,d0
+		addi.w	#$F0,d0
+		and.w	(v_screenposy_mask).w,d0
 
-; locj_6FF4:
-.nextBlock:
-		moveq	#0,d0					; clear d0
-		move.b	(a0)+,d0				; retrieve next offset value from input BG_ScrollBlockMap (0/2/4/6)
-		btst	d0,(a2)					; is matching redraw flag set?
-		beq.s	.skipDraw				; if not, branch
-		movea.w	DrawBG_XPosCopy_Ptrs(pc,d0.w),a3	; use that value to retrieve relevant BG screen position data
-		movem.l	d4-d5/a0,-(sp)				; store X and Y positions, and BG_ScrollBlockMap pointer
-		movem.l	d4-d5,-(sp)				; store X and Y positions
-		bsr.w	GetBlockData				; load block
-		movem.l	(sp)+,d4-d5				; restore X and Y positions
-		bsr.w	Calc_VRAM_Pos				; get the plane position
-		bsr.w	DrawBlock				; draw the tiles from the block correctly
-		movem.l	(sp)+,d4-d5/a0				; restore X and Y positions, and BG_ScrollBlockMap pointer
+loc_4EAFA:
+		andi.w	#$30,d2
+		cmpi.w	#$10,d2
+		sne.b	(f_planedoubleupdate).w
+		movem.w	d1/d6,-(sp)
+		bsr.s	Setup_TileRowDraw
+		movem.w	(sp)+,d1/d6
+		tst.b	(f_planedoubleupdate).w
+		beq.w	locret_4EC46
+		addi.w	#$10,d0
+		and.w	(v_screenposy_mask).w,d0
+		bra.s	Setup_TileRowDraw
+; End of function Draw_TileRow
+; ===========================================================================
 
-	; locj_701C:
-	.skipDraw:
-		addi.w	#16,d4					; advance Y position down by 1 block
-		dbf		d6,.nextBlock				; repeat for number of blocks in the strip
-		clr.b	(a2)					; clear all redraw flags
+Draw_TileRow2:
+		move.w	(a6),d0
+		and.w	(v_screenposy_mask).w,d0
+		move.w	(a5),d2
+		move.w	d0,(a5)
+		move.w	d2,d3
+		sub.w	d0,d2
+		beq.w	locret_4EC46
+		tst.b	d2
+		bpl.s	loc_4EB46
+		neg.w	d2
+		move.w	d3,d0
+		addi.w	#$F0,d0
+		and.w	(v_screenposy_mask).w,d0
+		swap	d1
+
+loc_4EB46:
+		andi.w	#$30,d2
+		cmpi.w	#$10,d2
+		sne	(f_planedoubleupdate).w
+		movem.w	d1/d6,-(sp)
+		bsr.s	Setup_TileRowDraw
+		movem.w	(sp)+,d1/d6
+		tst.b	(f_planedoubleupdate).w
+		beq.w	locret_4EC46
+		addi.w	#$10,d0
+		and.w	(v_screenposy_mask).w,d0
+; End of function Draw_TileRow2
+; ===========================================================================
+
+Setup_TileRowDraw:
+		asr.w	#4,d1
+		move.w	d1,d2
+		move.w	d1,d4
+		asr.w	#3,d1
+		add.w	d2,d2
+		move.w	d2,d3
+		andi.w	#$E,d2
+		add.w	d3,d3
+		andi.w	#$7C,d3
+		andi.w	#$1F,d4
+		moveq	#$20,d5
+		sub.w	d4,d5
+		move.w	d5,d4
+		sub.w	d6,d5
+		bmi.s	loc_4EBB2
+		move.w	d0,d5
+		andi.w	#$F0,d5					; If the length of the write can fit without wrapping the nametable
+		lsl.w	#4,d5
+		add.w	d7,d5
+		add.w	d3,d5
+		move.w	d5,(a0)+
+		move.w	d6,d5
+		subq.w	#1,d6
+		move.w	d6,(a0)+
+		lea	(a0),a1
+		add.w	d5,d5
+		add.w	d5,d5
+		adda.w	d5,a0
+		jsr	Get_LevelAddrChunkRow(pc)
+		bra.s	loc_4EBF2
+; ---------------------------------------------------------------------------
+
+loc_4EBB2:
+		neg.w	d5					; If the length of the write wraps over the length of the nametable
+		move.w	d5,-(sp)
+		move.w	d0,d5
+		andi.w	#$F0,d5
+		lsl.w	#4,d5
+		add.w	d7,d5
+		add.w	d3,d5
+		move.w	d5,(a0)+
+		move.w	d4,d6
+		subq.w	#1,d6
+		move.w	d6,(a0)+
+		lea	(a0),a1
+		add.w	d4,d4
+		add.w	d4,d4
+		adda.w	d4,a0
+		bsr.s	Get_LevelAddrChunkRow
+		bsr.s	loc_4EBF2
+		move.w	(sp)+,d6				; Must place one more write command to account for rollover
+		move.w	d0,d5
+		andi.w	#$F0,d5
+		lsl.w	#4,d5
+		add.w	d7,d5
+		move.w	d5,(a0)+
+		move.w	d6,d5
+		subq.w	#1,d6
+		move.w	d6,(a0)+
+		lea	(a0),a1
+		add.w	d5,d5
+		add.w	d5,d5
+		adda.w	d5,a0
+
+loc_4EBF2:
+		move.w	(a5,d2.w),d3
+		move.w	d3,d4
+		andi.w	#$3FF,d3
+		lsl.w	#3,d3
+		move.l	(a2,d3.w),d5
+		move.l	4(a2,d3.w),d3
+		btst	#$B,d4
+		beq.s	loc_4EC1A
+		eori.l	#$10001000,d5
+		eori.l	#$10001000,d3
+		exg	d3,d5
+
+loc_4EC1A:
+		btst	#$A,d4
+		beq.s	loc_4EC30
+		eori.l	#$8000800,d5
+		eori.l	#$8000800,d3
+		swap	d5
+		swap	d3
+
+loc_4EC30:
+		move.l	d5,(a1)+
+		move.l	d3,(a0)+
+		addq.w	#2,d2
+		andi.w	#$E,d2
+		bne.s	loc_4EC40
+		addq.w	#1,d1
+		bsr.s	Get_ChunkRow
+
+loc_4EC40:
+		dbf	d6,loc_4EBF2
+		clr.w	(a0)
+
+locret_4EC46:
 		rts
-; End of function DrawBG_ColumnForBGIndex
+; End of function Setup_TileRowDraw
 ; ===========================================================================
 
-; ---------------------------------------------------------------------------
-; Subroutine to draw a horizontal row of blocks
-;
-; input:
-; 	d0.l = VDP control port address of plane position (words swapped for convenience)
-; 	d2.w = VRAM address of plane to use (usually $C000 or $E000)
-; 	d4.w = Screen Y draw position
-; 	d5.w = Screen X draw position
-; 	d6.w = Blocks to draw (DrawBlocks_LR_2 only)
-; 	a3.l = Screen position data
-; 	a4.l = Layout address
-; 	a5.l = VDP control port
-; 	a6.l = VDP data port
-; ---------------------------------------------------------------------------
+Get_LevelAddrChunkRow:
+		move.w	d0,d3
+		asr.w	#5,d3
+		and.w	(v_layout_rowmask).w,d3
+		movea.w	(a3,d3.w),a4
 
-; Don't be fooled by the name: this function's for drawing from left to right
-; when the camera's moving up or down!
+Get_ChunkRow:
+		moveq	#0,d3					; chunk zero outside the packed row
+		cmp.w	-8(a3),d1				; width of this plane, in chunks
+		bhs.s	.haveChunk
+		move.b	(a4,d1.w),d3
 
-; DrawBlocks_X: DrawRow:
-DrawBlocks_LR:
-		moveq	#((screen_width+16+16)/16),d6		; prepare number of blocks (entire width of the screen + two extra columns)
-
-; DrawBlocks_X_Alt: DrawRow_Partial:
-DrawBlocks_LR_2:
-		move.l	#$800000,d7				; prepare plane row advance rate ($80 bytes per row for *512 plane width)
-		move.l	d0,d1					; store VDP plane address
-
-	.nextBlock:
-		movem.l	d4-d5,-(sp)				; store X and Y positions
-		bsr.w	GetBlockData				; load block
-		move.l	d1,d0					; load VDP plane address
-		bsr.w	DrawBlock				; draw the tiles from the block correctly
-		addq.b	#4,d1					; increase VDP plane address to the right by 2 tiles (1 block)
-		andi.b	#$7F,d1					; wrap if necessary
-		movem.l	(sp)+,d4-d5				; restore X and Y positions
-		addi.w	#16,d5					; advance X position right by 1 block
-		dbf		d6,.nextBlock				; repeat for number of blocks in the strip
+	.haveChunk:
+		lsl.w	#7,d3
+		move.w	d0,d4
+		andi.w	#$70,d4
+		add.w	d4,d3
+		add.l	(v_128x128).l,d3		; offset into the current ROM chunk bank (ChunksInROM)
+		movea.l	d3,a5
 		rts
-; End of function DrawBlocks_LR
+; End of function Get_LevelAddrChunkRow
 ; ===========================================================================
 
-; ---------------------------------------------------------------------------
-; Alternate version of DrawBlocks_LR_2 introduced in REV01,
-; calling GetBlockData_2 instead (ignore d5 = screen X draw offset)
-; ---------------------------------------------------------------------------
+Refresh_PlaneFull:
+		moveq	#$10-1,d2
 
-; DrawTiles_LR_3: DrawRow_IgnoreX:
-DrawBlocks_LR_3:
-		move.l	#$800000,d7				; prepare plane row advance rate ($80 bytes per row for *512 plane width)
-		move.l	d0,d1					; store VDP plane address
-
-	.nextBlock:
-		movem.l	d4-d5,-(sp)				; store X and Y positions
-		bsr.w	GetBlockData_2				; load block (skip d5 = X draw offset)
-		move.l	d1,d0					; load VDP plane address
-		bsr.w	DrawBlock				; draw the tiles from the block correctly
-		addq.b	#4,d1					; increase VDP plane address to the right by 2 tiles (1 block)
-		andi.b	#$7F,d1					; wrap if necessary
-		movem.l	(sp)+,d4-d5				; restore X and Y positions
-		addi.w	#16,d5					; advance X position right by 1 block
-		dbf		d6,.nextBlock				; repeat for number of blocks in the strip
+.loop:
+		movem.l	d0-d2/a0,-(sp)
+		moveq	#$20,d6
+		jsr	Setup_TileRowDraw(pc)
+		jsr	LoadTilesAsYouMove(pc)
+		movem.l	(sp)+,d0-d2/a0
+		addi.w	#$10,d0
+		dbf	d2,.loop
 		rts
-; End of function DrawBlocks_LR_3
+; End of function Refresh_PlaneFull
 ; ===========================================================================
 
-; ---------------------------------------------------------------------------
-; Subroutine to draw a vertical column of blocks
-;
-; input:
-; 	d0.l = VDP control port address of plane position (words swapped for convenience)
-; 	d2.w = VRAM address of plane to use (usually $C000 or $E000)
-; 	d4.w = Screen Y draw position
-; 	d5.w = Screen X draw position
-; 	d6.w = Blocks to draw (DrawBlocks_TB_2 only)
-; 	a3.l = Screen position data
-; 	a4.l = Layout address
-; 	a5.l = VDP control port
-; 	a6.l = VDP data port
+Refresh_PlaneTileDeform:
+		move.w	(a4)+,d2
+		moveq	#$10-1,d3
+
+loc_4ECF0:
+		cmp.w	d2,d0
+		bmi.s	loc_4ECFA
+		add.w	(a4)+,d2
+		addq.w	#4,a5
+		bra.s	loc_4ECF0
 ; ---------------------------------------------------------------------------
 
-; Don't be fooled by the name: this function's for drawing from top to bottom
-; when the camera's moving left or right!
-
-; DrawBlocks_Y: DrawColumn:
-DrawBlocks_TB:
-		moveq	#((screen_height+16+16)/16)-1,d6	; prepare number of blocks (entire height of the screen + two extra rows)
-
-; DrawBlocks_Y_Alt: DrawColumn_Partial:
-DrawBlocks_TB_2:
-		move.l	#$800000,d7				; prepare plane row advance rate ($80 bytes per row for * 512 plane width)
-		move.l	d0,d1					; store VDP plane address
-
-	.nextBlock:
-		movem.l	d4-d5,-(sp)				; store X and Y positions
-		bsr.w	GetBlockData				; load block
-		move.l	d1,d0					; load VDP plane address
-		bsr.w	DrawBlock				; draw the tiles from the block correctly
-		addi.w	#$100,d1				; increase VDP plane address down by 2 rows (1 block)
-		andi.w	#$FFF,d1				; wrap if necessary
-		movem.l	(sp)+,d4-d5				; restore X and Y positions
-		addi.w	#16,d4					; advance Y position down by 1 block
-		dbf	d6,.nextBlock				; repeat for number of blocks in the strip
+loc_4ECFA:
+		move.w	(a5),d1
+		moveq	#$20,d6
+		movem.l	d0/d2-d3/a0/a4-a5,-(sp)
+		jsr	Setup_TileRowDraw(pc)
+		jsr	LoadTilesAsYouMove(pc)
+		movem.l	(sp)+,d0/d2-d3/a0/a4-a5
+		addi.w	#$10,d0
+		dbf	d3,loc_4ECF0
 		rts
-; End of function DrawBlocks_TB
+; End of function Refresh_PlaneTileDeform
 ; ===========================================================================
 
-; ---------------------------------------------------------------------------
-; Subroutine to draw tiles from a block correctly
-;
-; input:
-; 	d0.l = VDP control port address of plane position (words swapped for convenience)
-; 	d2.w = VRAM address of plane to use (usually $C000 or $E000)
-; 	a0.l = Address of block to draw
-; 	a5.l = VDP control port
-; 	a6.l = VDP data port
-; 	d7.l = plane row advance rate (usually $800000 ($80 per row))
-; ---------------------------------------------------------------------------
-
-; DrawTiles:
-DrawBlock:
-		or.w	d2,d0					; save VRAM plane address to VDP control port plane position
-		swap	d0					; align correctly for VDP
-		btst	#3,(a0)				; Check Y-flip bit	; MJ: checking bit 3 not 4 (Flip)
-		bne.s	.drawFlipY				; if so, branch
-		btst	#2,(a0)				; Check X-flip bit	; MJ: checking bit 2 not 3 (Flip)
-		bne.s	.drawFlipX				; if so, branch
-; ---------------------------------------------------------------------------
-
-.drawNoFlip:
-
-	; --- Normal block ---
-		move.l	d0,(a5)					; set VDP to VRAM write mode with plane address
-		move.l	(a1)+,(a6)				; dump top two tiles
-		add.l	d7,d0					; advance to next row
-		move.l	d0,(a5)					; set VDP to VRAM write mode with plane address
-		move.l	(a1)+,(a6)				; dump bottom two tiles
-		rts	
-; ===========================================================================
-
-.drawFlipX:
-
-	; --- Mirrored block ---
-		move.l	d0,(a5)					; set VDP to VRAM write mode with plane address
-		move.l	(a1)+,d4				; load top two tiles
-		eori.l	#$8000800,d4				; mirror the tiles
-		swap	d4					; swap them over
-		move.l	d4,(a6)					; dump top two tiles (reversed)
-		add.l	d7,d0					; advance to next row
-		move.l	d0,(a5)					; set VDP to VRAM write mode with plane address
-		move.l	(a1)+,d4				; load bottom two tiles
-		eori.l	#$8000800,d4				; mirror the tiles
-		swap	d4					; swap them over
-		move.l	d4,(a6)					; dump bottom two tiles (reversed)
-		rts	
-; ===========================================================================
-
-.drawFlipY:
-		btst	#2,(a0)					; MJ: checking bit 2 not 3 (Flip)
-		bne.s	.drawFlipXY				; if so, branch
-
-	; --- Flipped block ---
-
-		move.l	d0,(a5)					; set VDP to VRAM write mode with plane address
-		move.l	(a1)+,d5				; load top two tiles
-		move.l	(a1)+,d4				; load bottom two tiles
-		eori.l	#$10001000,d4				; flip bottom two tiles
-		move.l	d4,(a6)					; dump bottom two tiles first so they draw at top
-		add.l	d7,d0					; advance to next row
-		move.l	d0,(a5)					; set VDP to VRAM write mode with plane address
-		eori.l	#$10001000,d5				; flip top two tiles
-		move.l	d5,(a6)					; dump top two tiles last so they draw at bottom
-		rts
-; ===========================================================================
-
-.drawFlipXY:
-
-	; --- Flipped & Mirrored block ---
-
-		move.l	d0,(a5)					; set VDP to VRAM write mode with plane address
-		move.l	(a1)+,d5				; load top two tiles
-		move.l	(a1)+,d4				; load bottom two tiles
-		eori.l	#$18001800,d4				; flip and mirror the bottom two tiles
-		swap	d4					; swap them over
-		move.l	d4,(a6)					; dump bottom two tiles first so they draw at top
-		add.l	d7,d0					; advance to next row
-		move.l	d0,(a5)					; set VDP to VRAM write mode with plane address
-		eori.l	#$18001800,d5				; flip and mirror the top two tiles
-		swap	d5					; swap them over
-		move.l	d5,(a6)					; dump top two tiles last so they draw at bottom
-		rts
-; End of function DrawBlocks
-; ===========================================================================
-
-; ---------------------------------------------------------------------------
-; Subroutine to obtain the block data and address
-;
-; input:
-; 	d4.w = Screen Y draw position
-; 	d5.w = Screen X draw position (skipped for GetBlockData_2)
-; 	a3.l = Screen position data
-; 	a4.l = Layout address
-;
-; output:
-; 	a0.l = Address of block ID in chunk RAM
-; 	a1.l = Address of block
-; ---------------------------------------------------------------------------
-
-; DrawBlocks:
-GetBlockData:
-		add.w	(a3),d5					; MJ: load X position to d5
-
-GetBlockData_2:
-		add.w	4(a3),d4				; MJ: load Y position to d4
-		movea.l	(v_16x16).l,a1			; Mercury Blocks In ROM
-
-	; Turn Y coordinate into index into level layout (DeltaW S3K Layout Manager)
-		move.w	d4,d3					; copy Y position to d3
-		lsr.w	#5,d3					; divide Y by $20
-		and.w	(v_layout_rowmask).w,d3	; keep within layout height
-		move.w	(a4,d3.w),d3			; get address of layout row
-	
-	; Turn X coordinate into index into level layout
-		lsr.w	#3,d5					; MJ: divide X position by 8
-		move.w	d5,d0					; MJ: copy to d0
-		lsr.w	#4,d0					; MJ: divide by 10 (Not 20)
-
-	; Get chunk from level layout
-		add.w	d3,d0					; MJ: add calc'd Y pos
-		moveq	#0,d3					; Mercury Chunks In ROM
-		movea.w	d0,a0
-		move.b	(a0),d3					; DW S3K: load correct chunk ID from layout
-	
-	; Turn chunk ID into index into chunk table
-		andi.w	#$FF,d3		; MJ: keep within FF
-		lsl.w	#7,d3		; MJ: multiply by 80
-	
-	; Turn Y coordinate into index into chunk
-		andi.w	#$70,d4		; MJ: keep Y pos within 80 pixels
-
-	; Turn X coordinate into index into chunk
-		andi.w	#$E,d5		; MJ: keep X pos within 10
-	
-	; Get block metadata from chunk
-		add.w	d4,d3		; MJ: add calc'd Y pos to ror'd d3
-		add.w	d5,d3		; MJ: add calc'd X pos to ror'd d3
-		add.l	(v_128x128).l,d3	; Mercury Chunks In ROM
-		movea.l	d3,a0		; MJ: set address (Chunk to read)
-		move.w	(a0),d3					; load block ID from chunk
-
-	; Turn block ID into address
-		andi.w	#$3FF,d3				; get only block ID
-		lsl.w	#3,d3					; multiply by 8 (8 bytes per block)
-		adda.w	d3,a1					; advance block RAM to correct block location
-
-		rts	
-; End of function GetBlockData
-; ===========================================================================
-
-; ---------------------------------------------------------------------------
-; Subroutine to calculate the plane position for VRAM $C000 - $FFFF
-;
-; input:
-; 	d4.w = Screen Y draw position
-; 	d5.w = Screen X draw position (skipped for Calc_VRAM_Pos_2)
-; 	a3.l = Screen position data
-;
-; output:
-; 	d0.l = VDP control port address of plane position (words swapped for convenience)
-; ---------------------------------------------------------------------------
-
-; CalcPlaneC000:
-Calc_VRAM_Pos:
-		add.w	(a3),d5				; add Screen X position
-
-Calc_VRAM_Pos_2:
-		add.w	4(a3),d4				; add Screen Y position
-
-		; Floor the coordinates to the nearest pair of tiles (the size of a block).
-		; Also note that this wraps the value to the size of the plane:
-		; The plane is 64*8 wide, so wrap at $100, and it's 32*8 tall, so wrap at $200
-		andi.w	#$F0,d4					; keep in range of plane Y size ($100) in multiples of 16 pixels (block size)
-		andi.w	#$1F0,d5				; keep in range of plane X size ($200) in multiples of 16 pixels (block size)
-
-		; Transform the adjusted coordinates into a VDP command
-		lsl.w	#4,d4					; multiply Y by 16 (multiples of $100)
-		lsr.w	#2,d5					; divide X by 4 (multiples of 4)
-		add.w	d5,d4					; fuse X to Y
-		moveq	#3,d0					; prepare VDP setting $C000+ address
-		swap	d0					; send to upper word
-		move.w	d4,d0					; load calculated plane position
-		rts						; return (d0 contains VDP control port address)
-; End of function Calc_VRAM_Pos
-; ===========================================================================
-
-; ---------------------------------------------------------------------------
-; Subroutine to	draw the current level graphics to the entire screen,
-; used to load tiles as soon as the level appears
-; ---------------------------------------------------------------------------
-
-LoadTilesFromStart:
-		lea		(vdp_control_port).l,a5
-		lea		(vdp_data_port).l,a6
-
-	; --- Foreground ---
-
-		lea		(v_screenposx).w,a3			; load foreground position data
-		lea		(v_lvllayout_fg).w,a4		; load foreground layout
-		move.w	#$4000,d2					; prepare VDP $C000 (FG plane) VRAM setting
-		bsr.s	DrawChunks					; draw level data to FG plane ($C000)
-
-	; --- Background ---
-
-		lea		(v_bgscreenposx).w,a3		; load background position data
-		lea		(v_lvllayout_bg).w,a4		; load background layout
-		move.w	#$6000,d2					; prepare VDP $E000 (BG plane) VRAM setting
-
-		tst.b	(v_zone).w					; is current zone GHZ? (zone ID = 0)
-		beq.w	Draw_GHZ_BG					; if yes, branch to custom GHZ BG draw logic
-		cmpi.b	#id_MZ,(v_zone).w			; is current zone MZ?
-		beq.w	Draw_MZ_BG					; if yes, branch to custom MZ BG draw logic
-		cmpi.w	#(id_SBZ<<8)+0,(v_zone).w	; is current level SBZ act 1?
-		beq.w	Draw_SBZ_act1_BG			; if yes, branch to custom SBZ act 1 BG draw logic
-		cmpi.b	#id_EndZ,(v_zone).w			; is current zone the ending sequenc?
-		beq.w	Draw_GHZ_BG					; if yes, branch to custom GHZ BG draw logic
-
-	; in all other cases, fall-through to DrawChunks to draw level data to BG plane ($E000) normally...
-
-; End of function LoadTilesFromStart
-
-
-; ---------------------------------------------------------------------------
-; Drawing an entire plane's worth of level graphics
-; ---------------------------------------------------------------------------
-
-; DrawLevel_FullPlane:
+; Refresh_PlaneFullDirect:
 DrawChunks:
-		moveq	#-16,d4					; start Y position at -16 (outside of screen)
-		moveq	#((screen_height+16+16)/16)-1,d6	; prepare number of blocks (entire height of the screen + two extra rows)
-
-	.nextRow:
-		movem.l	d4-d6,-(sp)				; store X position and "strip counter" data
-		moveq	#0,d5					; clear X position (start at very left of screen)
-		move.w	d4,d1					; store Y position in d1
-		bsr.w	Calc_VRAM_Pos				; get plane/VRAM address
-		move.w	d1,d4					; reload Y position back to d4
-		moveq	#0,d5					; reclear X position (start at very left of screen)
-		moveq	#(512/16)-1,d6				; set number of blocks to draw horizontally (entire plane's width)
-		bsr.w	DrawBlocks_LR_2				; draw the horizontal strip
-		movem.l	(sp)+,d4-d6				; restore X position and "strip counter" data
-		addi.w	#16,d4					; advance down to next row
-		dbf	d6,.nextRow				; repeat for all horizontal row strips
-		rts
-; End of function DrawChunks
-; ===========================================================================
-; ---------------------------------------------------------------------------
-; Initialize GHZ background on level start
+		moveq	#$20,d6
+		bra.s	Refresh_PlaneDirect2
 ; ---------------------------------------------------------------------------
 
-Draw_GHZ_BG:
-		moveq	#0,d4					; start Y position at 0 (top of screen)
-		moveq	#((screen_height+16+16)/16)-1,d6	; prepare number of blocks (entire height of the screen + two extra rows)
+Refresh_PlaneScreenDirect:
+		moveq	#$15,d6
 
-	; locj_7224:
-	.nextRow:
-		movem.l	d4-d6,-(sp)				; store X position and "strip counter" data
-		lea	(BG_ScrollBlockMap_GHZ).l,a0		; load BG scroll map data for GHZ
-		move.w	(v_bgscreenposy).w,d0			; get current BG Y position
-		add.w	d4,d0					; d0 = v_bgscreenposy + (-16 or +224)
-		andi.w	#$F0,d0					; limit to multiples of $10, up to one chunk
-		bsr.w	DrawBG_RowForBGIndex			; draw row for BG index from scroll block data
-		movem.l	(sp)+,d4-d6				; restore X position and "strip counter" data
-		addi.w	#16,d4					; advance down to next row
-		dbf	d6,.nextRow				; repeat for all horizontal row strips
+Refresh_PlaneDirect2:
+		move.w	(v_screenposy).w,d0
+		move.w	(v_screenposx).w,d1
+
+Refresh_PlaneDirect:
+		move	#$2700,sr
+		moveq	#$F-1,d2
+
+loc_4ED72:
+		movem.l	d0-d2/d6/a0,-(sp)			; Redraws the entire plane in one go during 68k execution
+		jsr	Setup_TileRowDraw(pc)
+		jsr	LoadTilesAsYouMove(pc)
+		movem.l	(sp)+,d0-d2/d6/a0
+		addi.w	#$10,d0
+		dbf	d2,loc_4ED72
+		move	#$2300,sr
 		rts
 ; ===========================================================================
 
-; locj_724a:
-BG_ScrollBlockMap_GHZ:
-		; Offsets to retrieve BG X-positions in DrawBG_XPos_Ptrs and DrawBG_XPosCopy_Ptrs (0/2/4/6)
-		dc.b 0,0,0,0,6,6,6,4,4,4,0,0,0,0,0,0	; $00-$0F
-; End of function Draw_GHZ_BG
+DrawTilesAsYouMove:
+		lea	(v_screenposx).w,a6
+		lea	(v_screenposx_rounded).w,a5
+		move.w	(v_screenposy).w,d1
+		moveq	#$F,d6
+		jsr	Draw_TileColumn(pc)
+		lea	(v_screenposy).w,a6
+		lea	(v_screenposy_rounded).w,a5
+		move.w	(v_screenposx).w,d1
+		moveq	#$15,d6
+		jmp	Draw_TileRow(pc)
+; End of function DrawTilesAsYouMove
 ; ===========================================================================
 
-; ---------------------------------------------------------------------------
-; Initialize MZ background on level start
+DrawBGAsYouMove:
+		lea	(v_bgscreenposx).w,a6
+		lea	(v_bgscreenposx_rounded).w,a5
+		move.w	(v_bgscreenposy).w,d1
+		moveq	#$F,d6
+		jsr	Draw_TileColumn(pc)
+		lea	(v_bgscreenposy).w,a6
+		lea	(v_bgscreenposy_rounded).w,a5
+		move.w	(v_bgscreenposx).w,d1
+		moveq	#$15,d6
+		jmp	Draw_TileRow(pc)
+; End of function DrawBGAsYouMove
+; ===========================================================================
+
+Draw_BG:
+		movem.l	d5/a4-a5,-(sp)
+		lea	(v_bgscreenposy).w,a6
+		jsr	Get_DeformDrawPosVert(pc)
+		lea	(v_bgscreenposy_rounded).w,a5
+		jsr	Draw_TileRow2(pc)
+		movem.l	(sp)+,d5/a4/a6
+		move.w	(v_bgscreenposy_rounded).w,d6
+		tst.w	(v_bgscreenposy).w
+		bpl.s	Draw_BGNoVert
+		move.w	(v_bgscreenposy).w,d6
+		andi.w	#$FFF0,d6
+
+Draw_BGNoVert:
+		move.w	d6,d1
+
+loc_4EE22:
+		sub.w	(a4)+,d6
+		bmi.s	loc_4EE32
+		move.w	(a6)+,d0
+		andi.w	#$FFF0,d0
+		move.w	d0,(a6)+
+		subq.w	#1,d5
+		bra.s	loc_4EE22
 ; ---------------------------------------------------------------------------
 
-; locj_725a:
-Draw_MZ_BG:
-		moveq	#-16,d4					; start Y position at -16 (outside of screen)
-		moveq	#((screen_height+16+16)/16)-1,d6	; prepare number of blocks (entire height of the screen + two extra rows)
+loc_4EE32:
+		neg.w	d6
+		lsr.w	#4,d6
+		moveq	#$F,d4
+		sub.w	d6,d4
+		bcc.s	loc_4EE40
+		moveq	#0,d4
+		moveq	#$F,d6
 
-	; locj_725E:
-	.nextRow:
-		movem.l	d4-d6,-(sp)				; store X position and "strip counter" data
-		lea	(BG_ScrollBlockMap_MZ+1).l,a0		; +1 to offset -16
-		move.w	(v_bgscreenposy).w,d0			; get current BG Y position
-		subi.w	#$200,d0				; minus 512
-		add.w	d4,d0					; d0 = v_bgscreenposy - 512 + (-16 or +224)
-		andi.w	#$7F0,d0				; limit to multiples of $10
-		bsr.w	DrawBG_RowForBGIndex			; draw row for BG index from scroll block data
-		movem.l	(sp)+,d4-d6				; restore X position and "strip counter" data
-		addi.w	#16,d4					; advance down to next row
-		dbf	d6,.nextRow				; repeat for all horizontal row strips
+loc_4EE40:
+		movem.w	d1/d4-d6,-(sp)
+		movem.l	a4/a6,-(sp)
+		lea	2(a6),a5
+		jsr	Draw_TileColumn(pc)
+		movem.l	(sp)+,a4/a6
+		movem.w	(sp)+,d1/d4-d6
+		addq.w	#4,a6
+		tst.w	d4
+		beq.s	loc_4EE74
+		lsl.w	#4,d6
+		add.w	d6,d1
+		subq.w	#1,d5
+		move.w	(a4)+,d6
+		lsr.w	#4,d6
+		move.w	d4,d0
+		sub.w	d6,d4
+		bpl.s	loc_4EE40
+		move.w	d0,d6
+		moveq	#0,d4
+		bra.s	loc_4EE40
+; ---------------------------------------------------------------------------
+
+loc_4EE74:
+		subq.w	#1,d5
+		beq.s	locret_4EE82
+		move.w	(a6)+,d0
+		andi.w	#$FFF0,d0
+		move.w	d0,(a6)+
+		bra.s	loc_4EE74
+; ---------------------------------------------------------------------------
+
+locret_4EE82:
 		rts
-; End of function Draw_MZ_BG
+; End of function Draw_BG
 ; ===========================================================================
 
-; ---------------------------------------------------------------------------
-; Initialize SBZ act 1 background on level start
+Get_DeformDrawPosVert:
+		move.w	(a4)+,d2
+		move.w	(a6),d0
+		bsr.s	sub_4EE8E
+		addi.w	#$E0,d0
+; End of function Get_DeformDrawPosVert
+; ===========================================================================
+
+sub_4EE8E:
+		cmp.w	d2,d0
+		bmi.s	loc_4EE98
+		add.w	(a4)+,d2
+		addq.w	#4,a5
+		bra.s	sub_4EE8E
 ; ---------------------------------------------------------------------------
 
-; locj_7288: Draw_SBZ_BG:
-Draw_SBZ_act1_BG:
-		moveq	#-16,d4					; start Y position at -16 (outside of screen)
-		moveq	#((screen_height+16+16)/16)-1,d6	; prepare number of blocks (entire height of the screen + two extra rows)
-
-	; locj_728C:
-	.nextRow:
-		movem.l	d4-d6,-(sp)				; store X position and "strip counter" data
-		lea	(BG_ScrollBlockMap_SBZ+1).l,a0		; +1 to offset -16
-		move.w	(v_bgscreenposy).w,d0			; get current BG Y position
-		add.w	d4,d0					; d0 = v_bgscreenposy + (-16 or +224)
-		andi.w	#$1F0,d0				; round down to nearest 16
-		bsr.w	DrawBG_RowForBGIndex			; draw row for BG index from scroll block data
-		movem.l	(sp)+,d4-d6				; restore X position and "strip counter" data
-		addi.w	#16,d4					; advance down to next row
-		dbf	d6,.nextRow				; repeat for all horizontal row strips
+loc_4EE98:
+		move.w	(a5),d1
+		swap	d1
 		rts
-; End of function Draw_SBZ_act1_BG
+; End of function sub_4EE8E
 ; ===========================================================================
 
-; ---------------------------------------------------------------------------
-; Subroutine to draw a full row for given BG camera positions (REV01)
-;
-; input:
-; 	d0.w = v_bgscreenposy rounded down to multiples of $10 (may be limited)
-; 	d4.w = Screen Y draw position
-; 	d5.w = Screen X draw position
-;	a0.l = base pointer to BG_ScrollBlockMap for zone (may be +1)
-; ---------------------------------------------------------------------------
-
-; locj_72B2:
-DrawBG_XPos_Ptrs:
-		dc.w v_bgscreenposx	; 0
-		dc.w v_bgscreenposx	; 2
-		dc.w v_bg2screenposx	; 4
-		dc.w v_bg3screenposx	; 6
+Reset_TileOffsetPositionActual:
+		move.w	(v_screenposx).w,d0
+		move.w	d0,d1
+		andi.w	#$FFF0,d0
+		move.w	d0,(v_screenposx_rounded).w
+		move.w	(v_screenposy).w,d0
+		and.w	(v_screenposy_mask).w,d0
+		move.w	d0,(v_screenposy_rounded).w
+		rts
+; End of function Reset_TileOffsetPositionActual
 ; ===========================================================================
 
-; locj_72Ba:
-DrawBG_RowForBGIndex:
-		lsr.w	#4,d0					; divide input camera Y position by 16
-		move.b	(a0,d0.w),d0				; retrieve offset value from input BG_ScrollBlockMap (0/2/4/6)
-		movea.w	DrawBG_XPos_Ptrs(pc,d0.w),a3		; use that value to retrieve relevant BG screen position data
-		beq.s	.bgXPos0				; branch if 0
-		moveq	#-16,d5					; x coordinate - left of screen
-		movem.l	d4-d5,-(sp)				; store X and Y positions
-		bsr.w	Calc_VRAM_Pos				; get the plane position
-		movem.l	(sp)+,d4-d5				; restore X and Y positions
-		bsr.w	DrawBlocks_LR				; draw full row on top or bottom of screen
-		bra.s	.return					; return
-
-	; locj_72da:
-	.bgXPos0:
-		moveq	#0,d5					; clear X position (start at very left of screen)
-		movem.l	d4-d5,-(sp)				; store X and Y positions
-		bsr.w	Calc_VRAM_Pos_2				; get the plane position (ignore d5 = X width)
-		movem.l	(sp)+,d4-d5				; restore X and Y positions
-		moveq	#(512/16)-1,d6				; set number of blocks to draw horizontally (entire plane's width)
-		bra.w	DrawBlocks_LR_3				; draw a horizontal line of blocks above or below the screen
-
-; locj_72EE:
-.return:
-		rts						; return
-; End of function DrawBG_RowForBGIndex
+Reset_TileOffsetPositionEff:
+		move.w	(v_bgscreenposx).w,d0
+		move.w	d0,d1
+		andi.w	#$FFF0,d0
+		move.w	d0,d2
+		move.w	d0,(v_bgscreenposx_rounded).w
+		move.w	(v_bgscreenposy).w,d0
+		and.w	(v_screenposy_mask).w,d0
+		move.w	d0,(v_bgscreenposy_rounded).w
+		rts
+; End of function Reset_TileOffsetPositionEff
 ; ===========================================================================

@@ -565,7 +565,7 @@ AniArt_Ending_Flower1_Draw:
 		move.w	#$200/2,d3								; d3 = transfer size (words)
 		jsr		(QueueDMATransfer).w
 
-		lea		((v_128x128+$1000)&$FFFFFF).l,a0		; load 2nd big flower from RAM
+		lea		(v_ram_start+$1000).l,a0				; load 2nd big flower from RAM
 		adda.w	d4,a0
 		move.l	a0,d1									; d1 = transfer source
 		move.w	#ArtTile_GHZ_Big_Flower_2*tile_size,d2	; d2 = VRAM address
@@ -603,7 +603,7 @@ AniArt_Ending_Flower3:
 		addq.b	#2,(v_lani3_frame).w
 
 AniArt_Ending_Flower3_Draw:
-		lea		((v_128x128+$1000+$400)&$FFFFFF).l,a0	; load special flower patterns (from RAM)
+		lea		(v_ram_start+$1000+$400).l,a0	; load special flower patterns (from RAM)
 		moveq	#%110,d0
 		and.b	(v_lani3_frame).w,d0
 		add.w	AniArt_Ending_Flower3_FrameOffsets(pc,d0),a0
@@ -621,7 +621,7 @@ AniArt_Ending_Flower4:
 		addq.b	#2,(v_lani4_frame).w		; frame = [0, 2, 4, 6]
 
 AniArt_Ending_Flower4_Draw:
-		lea		((v_128x128+$1000+$A00)&$FFFFFF).l,a0	; load special flower patterns (from RAM)
+		lea		(v_ram_start+$1000+$A00).l,a0	; load special flower patterns (from RAM)
 		moveq	#%110,d0
 		and.b	(v_lani4_frame).w,d0
 		add.w	AniArt_Ending_Flower3_FrameOffsets(pc,d0),a0
