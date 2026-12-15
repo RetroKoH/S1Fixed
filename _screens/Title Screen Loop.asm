@@ -9,6 +9,7 @@ Tit_MainLoop:
 		bsr.w	WaitForVBlank
 		jsr		(ExecuteObjects).l
 		bsr.w	DeformLayers
+		jsr		(ScreenEvents_BGOnly).l		; draw new background tiles
 		jsr		(BuildSprites).l
 
 	; Kilo sprite line limiter fix
@@ -111,6 +112,7 @@ Tit_MainLoop:
 		bsr.w	WaitForVBlank
 		jsr		(ExecuteObjects).l
 		bsr.w	DeformLayers
+		jsr		(ScreenEvents_BGOnly).l		; draw new background tiles
 		jsr		(BuildSprites).l
 
 	; Kilo sprite line limiter fix

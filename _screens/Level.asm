@@ -364,18 +364,19 @@ Level_SkipTtlCard:
 
 		bsr.w	LoadRingFrame					; DeltaW/Malachi Optimized Rings
 		moveq	#palid_Sonic,d0
-		bsr.w	PalLoad_Fade					; load Sonic's palette
+		bsr.w	PalLoad_Fade					; (doesn't actually do anything, the PalFadeIn_Alt call below skips the first palette line)
 		jsr		(AnimateLevelGfx_Init).l
-		bsr.w	LevelSizeLoad
-		bsr.w	DeformLayers
-		bset	#2,(v_fg_scroll_flags).w
+		bsr.w	LevelSizeLoad					; load level size and set default level boundaries
+		bsr.w	DeformLayers					; initialize background deformation
 		bsr.w	LevelDataLoad					; load level art -- Clownacy Level Art Loading + load block mappings and palettes
 		
 	if QuickRestart
 		clr.b	(f_deathflag).w					; clear flag noting we are restarting the level from death
 	endif
 		
-		bsr.w	LoadTilesFromStart
+		disable_ints
+		bsr.w	LoadTilesFromStart				; fully draw the foreground and background once before fade-in
+		enable_ints
 		bsr.w	ColIndexLoad
 		bsr.w	LZWaterFeatures
 		_move.l	#SonicPlayer,(v_player+obAddr).w	; load Sonic object
@@ -528,6 +529,7 @@ Level_MainLoop:
 		bhs.s	Level_SkipDeform					; if dead, skip deformation entirely
 	endif
 		bsr.w	DeformLayers						; otherwise, run deformation as normal
+		jsr		(ScreenEvents).l					; draw new level tiles
 
 Level_SkipDeform:
 

@@ -624,7 +624,8 @@ VBlank_Sega_SkipLoad:
 ; 4 - GM_Title> Tit_MainLoop, LevelSelect, GotoDemo; GM_Credits> Cred_WaitLoop, TryAg_MainLoop
 VBlank_Title:
 		bsr.w	ReadPad_Palette_Sprites_HScroll	; read joypad, DMA palettes, sprites and hscroll
-		bsr.w	LoadTilesAsYouMove_BGOnly		; update background
+		bsr.w	LoadTilesAsYouMove				; update background tiles as title screen scrolls
+
 		tst.w	(v_countdown).w
 		beq.w	.end
 		subq.w	#1,(v_countdown).w				; decrement timer
@@ -669,14 +670,18 @@ VBlank_Level:
 
 		bsr.w		ProcessDMAQueue				; Mercury Use DMA Queue
 
-		startZ80	; removed Z80 macro
-		movem.l	(v_screenposx).w,d0-d7			; copy all camera & bg x/y positions to d0-d7
-		movem.l	d0-d7,(v_screenposx_dup).w		; create duplicates in RAM
-		movem.l	(v_fg_scroll_flags).w,d0-d1		; copy all fg/bg redraw direction flags to d0-d1
-		movem.l	d0-d1,(v_fg_scroll_flags_dup).w	; create duplicates in RAM
-		cmpi.b	#96,(v_hbla_line).w				; is HBlank set to run on line 96 or below? (42% of the way down the screen)
-		bhs.s	VBlank_UpdateScreen						; if yes, branch
-		move.b	#1,(f_hblank_run_snd).w			; set flag to run sound driver on HBlank
+		startZ80
+		bsr.w	LoadTilesAsYouMove				; update level tiles while screen is moving
+
+
+		; The following code handles an awkward visual glitch for the LZ water surface.
+		; If the surface is near the top of the screen (within 96 pixels), the VDP would not have
+		; enough time to do all the transfers in VBlank_UpdateScreen before the palette needs to get
+		; changed for the water. Without this special check, the water surface would violently flicker
+		; whenever it's near the top of the screen. It's a rather dirty workaround, but it works.
+		cmpi.b	#96,(v_hbla_line).w			; is LZ water surface within 96 pixels of the top of the screen?
+		bhs.s	VBlank_UpdateScreen			; if not, do screen updates now
+		move.b	#1,(f_hblank_run_snd).w		; set flag to run sound driver on HBlank
 		addq.l	#4,sp
 		bra.w	VBla_Exit
 ; ===========================================================================
@@ -689,7 +694,6 @@ VBlank_Level:
 ; Demo_Time: VBla_UpdateScreen:
 ; Do_Updates:
 VBlank_UpdateScreen:
-		bsr.w	LoadTilesAsYouMove				; display new tiles if camera has moved
 		jsr		(HUD_Update).l					; update HUD graphics
 		tst.w	(v_countdown).w					; is there time left on the demo?
 		beq.w	.end							; if not, branch
@@ -761,12 +765,8 @@ VBlank_TitleCard:
 		
 		bsr.w	ProcessDMAQueue					; Mercury Use DMA Queue
 
-		startZ80	; removed Z80 macro
-		movem.l	(v_screenposx).w,d0-d7			; copy all camera & bg x/y positions to d0-d7
-		movem.l	d0-d7,(v_screenposx_dup).w		; create duplicates in RAM
-		movem.l	(v_fg_scroll_flags).w,d0-d1		; copy all fg/bg redraw direction flags to d0-d1
-		movem.l	d0-d1,(v_fg_scroll_flags_dup).w	; create duplicates in RAM
-		bsr.w	LoadTilesAsYouMove				; display new tiles if camera has moved
+		startZ80
+		bsr.w	LoadTilesAsYouMove				; update level tiles while screen is moving
 		jmp		(HUD_Update).l					; update HUD graphics
 ; ===========================================================================
 
@@ -1098,6 +1098,7 @@ ClearScreen:
 		; Fixed
 		jsr		(Init_SpriteTable).l
 		clearRAM v_hscrolltablebuffer,v_hscrolltablebuffer_end_padded
+		clr.w	(Plane_buffer).w			; clear plane buffer
 
 		rts	
 ; End of function ClearScreen
