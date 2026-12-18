@@ -13,11 +13,11 @@ TCard_ItemData:
 		dc.w $D0
 		dc.b 2,	0		; zone name (frame number changes)
 		dc.w $E4
-		dc.b 2,	6		; "ZONE"
+		dc.b 2,	7		; "ZONE"
 		dc.w $EA
-		dc.b 2,	7		; act number (frame number changes)
+		dc.b 2,	8		; act number (frame number changes)
 		dc.w $E0
-		dc.b 2,	$A		; oval
+		dc.b 2,	$B		; oval
 ; ---------------------------------------------------------------------------
 ; Title	card configuration data
 ; Format:
@@ -62,19 +62,10 @@ TitleCard:
 TCard_CheckSBZ3:	; Routine 0
 		movea.l	a0,a1						; replace current object with 1st item in list
 		moveq	#0,d0
-		move.b	(v_zone).w,d0
-		cmpi.w	#(id_LZ<<8)+3,(v_zone).w	; check if level is SBZ3
-		bne.s	.not_sbz3					; if not, branch
-		moveq	#5,d0						; load title card number 5 (SBZ)
+		move.b	(v_visualzone).w,d0			; get visual zone/act (Final = 6)
+		move.b	(v_visualact).w,d3			; no need for extra logic
+		move.w	d0,d2						; copy zone to set frame later
 
-	.not_sbz3:
-		move.w	d0,d2
-		cmpi.w	#(id_SBZ<<8)+2,(v_zone).w	; check if level is FZ
-		bne.s	.load_config				; if not, branch
-		moveq	#6,d0						; load title card number 6 (FZ)
-		moveq	#$B,d2						; use "FINAL" mappings
-
-	.load_config:
 		lea		TCard_ConData(pc),a3		; x/y pos data for all items
 		lsl.w	#4,d0						; multiply zone by 16
 		adda.w	d0,a3						; jump to relevant data
@@ -90,15 +81,12 @@ TCard_CheckSBZ3:	; Routine 0
 		move.b	(a2)+,obRoutine(a1)			; -> Card_MoveIn
 		move.b	(a2)+,d0					; get frame number
 		bne.s	.act_number					; branch if not 00 (zone name)
-		move.b	d2,d0						; use zone number instead (or $B for FZ)
+		move.b	d2,d0						; use zone number instead
 
 	.act_number:
-		cmpi.b	#7,d0						; is sprite the act number?
+		cmpi.b	#8,d0						; is sprite the act number?
 		bne.s	.make_sprite				; if not, branch
-		add.b	(v_act).w,d0				; add act number to frame
-		cmpi.b	#3,(v_act).w				; is this act 4? (SBZ3 only)
-		bne.s	.make_sprite				; if not, branch
-		subq.b	#1,d0						; use act 3 frame if act 4 (for SBZ3)
+		add.b	d3,d0						; select the actual Act frame
 
 	.make_sprite:
 		move.b	d0,obFrame(a1)				; display frame	number d0
