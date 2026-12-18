@@ -7,8 +7,7 @@ Art_TitleCardZones:
 	dc.l	Art_TitCardSLZ, ((Art_TitCardSLZ_End-Art_TitCardSLZ)/tile_size)-1
 	dc.l	Art_TitCardSYZ, ((Art_TitCardSYZ_End-Art_TitCardSYZ)/tile_size)-1
 	dc.l	Art_TitCardSBZ, ((Art_TitCardSBZ_End-Art_TitCardSBZ)/tile_size)-1
-; Final Zone is handled as an exception
-; SBZ3 is technically LZ
+	dc.l	Art_TitCardFZ, ((Art_TitCardFZ_End-Art_TitCardFZ)/tile_size)-1
 
 Art_TitCardGHZ:
 	binclude	"artunc/Title and End Cards/Green Hill.unc"

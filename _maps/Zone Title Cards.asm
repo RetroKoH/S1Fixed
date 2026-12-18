@@ -9,12 +9,12 @@ Map_Card:	mappingsTable
 	mappingsTableEntry.w	M_Card_SLZ
 	mappingsTableEntry.w	M_Card_SYZ
 	mappingsTableEntry.w	M_Card_SBZ
+	mappingsTableEntry.w	M_Card_FZ
 	mappingsTableEntry.w	M_Card_Zone
 	mappingsTableEntry.w	M_Card_Act1
 	mappingsTableEntry.w	M_Card_Act2
 	mappingsTableEntry.w	M_Card_Act3
 	mappingsTableEntry.w	M_Card_Oval
-	mappingsTableEntry.w	M_Card_FZ
 
 M_Card_GHZ:	spriteHeader		; GREEN HILL
 	spritePiece	-$4C, -8, 4, 2, 0, 0, 0, 0, 0		; GR
@@ -99,6 +99,13 @@ M_Card_SBZ_End
 
 	endif
 
+M_Card_FZ:	spriteHeader		; FINAL
+	spritePiece	-$24, -8, 3, 2, 0, 0, 0, 0, 0		; FI
+	spritePiece	-$C, -8, 4, 2, 6, 0, 0, 0, 0		; NA
+	spritePiece	$14, -8, 2, 2, $E, 0, 0, 0, 0		; L
+M_Card_FZ_End
+	even
+
 M_Card_Zone:	spriteHeader		; ZONE (starts at $22)
 	spritePiece	-$20, -8, 4, 2, $22, 0, 0, 0, 0
 	spritePiece	0, -8, 4, 2, $2A, 0, 0, 0, 0
@@ -135,11 +142,4 @@ M_Card_Oval:	spriteHeader		; Oval (starts at $44)
 	spritePiece	-$14, 4, 4, 1, $50, 0, 0, 0, 0
 	spritePiece	-$14, $C, 3, 1, $50, 0, 0, 0, 0
 M_Card_Oval_End
-	even
-
-M_Card_FZ:	spriteHeader		; FINAL
-	spritePiece	-$24, -8, 3, 2, 0, 0, 0, 0, 0		; FI
-	spritePiece	-$C, -8, 4, 2, 6, 0, 0, 0, 0		; NA
-	spritePiece	$14, -8, 2, 2, $E, 0, 0, 0, 0		; L
-M_Card_FZ_End
 	even
