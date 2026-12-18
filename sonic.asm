@@ -2729,6 +2729,7 @@ dplcTiles := 0					; 128k Boundary Check for DPLCs End
 		include	"_incObj/33 Pushable Blocks.asm"
 
 		include	"_incObj/-- Cards.asm"
+		include	"_incObj/-- SS Result Chaos Emeralds.asm"
 		include	"_incObj/-- Game Over.asm"
 
 		include	"_incObj/36 Spikes.asm"
