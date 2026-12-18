@@ -321,12 +321,12 @@ Level_TtlCardLoop:
 
 ; Run these checks before proceeding...
 	if SkipTitleCard
-		tst.b	(v_titlecard).w					; is a title card loaded
-		beq.s	.nocard							; if not, branch
+		tst.b	(v_titlecard).w						; is a title card loaded
+		beq.s	.nocard								; if not, branch
 
 		move.w	(v_ttlcardact+obX).w,d0
-		cmp.w	(v_ttlcardact+obTCard_DisplayX).w,d0	; has title card sequence finished?
-		bne.s	Level_TtlCardLoop						; if not, branch
+		cmp.w	(v_ttlcardact+obCard_DisplayX).w,d0	; has title card sequence finished?
+		bne.s	Level_TtlCardLoop					; if not, branch
 
 	.nocard:
 	else

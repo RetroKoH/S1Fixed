@@ -166,7 +166,7 @@ Sonic_Control:	; Routine 2
 		move.b	obStatus(a0),d0
 		andi.w	#maskAir+maskSpin,d0			; player's air and spin states determine Control Mode
 		move.w	Sonic_Modes(pc,d0.w),d1
-		jsr	Sonic_Modes(pc,d1.w)			; handle player control, physics, etc.
+		jsr		Sonic_Modes(pc,d1.w)			; handle player control, physics, etc.
 
 		; S2 and S3K perform this under .player_locked, but we won't (for now).
 		; Objects such as the SBZ pipes manage Sonic's Y while he's locked.
@@ -175,7 +175,7 @@ Sonic_Control:	; Routine 2
 		andi.w	#LevelYWrapMask,obY(a0)			; wrap Sonic's position
 
 	.player_locked:
-		bsr	Sonic_Display					; display sprite, update invincibility/speed shoes
+		bsr		Sonic_Display					; display sprite, update invincibility/speed shoes
 
 	if SuperMod
 		bsr.s	Sonic_Super						; handle Super Sonic logic

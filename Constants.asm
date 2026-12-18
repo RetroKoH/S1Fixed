@@ -110,6 +110,8 @@ id_SBZ:		equ 5
 id_EndZ:	equ 6
 id_SS:		equ 7
 
+id_Final:	equ	id_EndZ+1	; separate Final Zone ID for v_visualzone
+
 ; Vertical level wrapping
 LevelYWrapSize:	equ $800
 LevelYWrapMask:	equ LevelYWrapSize-1
