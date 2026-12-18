@@ -13,7 +13,6 @@ CardType_SpecialResults:	equ 2
 ; ---------------------------------------------------------------------------
 
 ; Entry points used by the screens to spawn the first piece
-; The screen uploads the card tiles before its first object update
 TitleCard:
 		moveq	#CardType_Title,d0
 		bra.s	Card_SetType
@@ -201,36 +200,36 @@ Got_ItemData:
 
 	if ~~ExtraBonuses
 	
-		dc.w $EC			; score
+		dc.w $EC+($10*SMSResults)	; score
 		dc.b 2,	2
 
-		dc.w $FC			; time bonus
+		dc.w $FC+($10*SMSResults)	; time bonus
 		dc.b 2,	3
 
-		dc.w $10C			; ring bonus
+		dc.w $10C+($10*SMSResults)	; ring bonus
 		dc.b 2,	4
 
-		dc.w $CC			; oval -- Modified to accomodate toggles
+		dc.w $CC	; oval -- Modified to accomodate toggles
 		dc.b 2,	(got_pieces-1)
 
 	else
 	
-		dc.w $F0			; time bonus
+		dc.w $F0+($10*SMSResults)	; time bonus
 		dc.b 2,	2
 
-		dc.w $100			; ring bonus
+		dc.w $100+($10*SMSResults)	; ring bonus
 		dc.b 2,	3
 
 		if CoolBonusEnabled
-			dc.w $110		; cool bonus
+			dc.w $110+($10*SMSResults)	; cool bonus
 			dc.b 2,	4
 		endif
 
-		dc.w $CC			; oval -- Modified to accomodate Cool Bonus toggle
+		dc.w $CC	; oval -- Modified to accomodate Cool Bonus toggle
 		dc.b 2,	(got_pieces-1)
 		
 		if PerfectBonusEnabled
-			dc.w $110+($10*CoolBonusEnabled)	; perfect
+			dc.w $110+($10*CoolBonusEnabled)+($10*SMSResults)	; perfect
 			dc.b 2,	got_pieces+3
 		endif
 
@@ -691,9 +690,7 @@ Card_Tally:	; Routine $14
 		cmpi.b	#CardType_SpecialResults,obSubtype(a0)
 		beq.s	.special_done
 
-	if SMSResults
-		rts										; skip setting the post-tally timer in this screen
-	else
+	if ~~SMSResults
 		cmpi.w	#(id_SBZ<<8)+1,(v_zone).w		; is this the SBZ2 ending?
 		bne.s	.wait_finish					; if not, branch
 		move.b	#$C,obRoutine(a0)				; _WaitSBZ2
