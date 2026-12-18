@@ -1,17 +1,92 @@
 ; ---------------------------------------------------------------------------
-; Objects - On-screen cards
+; Objects - Screen cards
 ; ---------------------------------------------------------------------------
 ; OST Constants
 obCard_DisplayX:		equ objoff_30		; 2 bytes | position for card to display on
 obCard_FinalX:			equ objoff_32		; 2 bytes | position for card to finish on
 obCard_Timer:			equ objoff_34		; 2 bytes | delay timer
+
+; Card subtypes
+CardType_Title:				equ 0
+CardType_GotThrough:		equ 1
+CardType_SpecialResults:	equ 2
 ; ---------------------------------------------------------------------------
+
+; Entry points used by the screens to spawn the first piece
+; The screen uploads the card tiles before its first object update
+TitleCard:
+		moveq	#CardType_Title,d0
+		bra.s	Card_SetType
+
+GotThroughCard:
+		moveq	#CardType_GotThrough,d0
+		bra.s	Card_SetType
+
+SSResult:
+		moveq	#CardType_SpecialResults,d0
+
+Card_SetType:
+		move.b	d0,obSubtype(a0)
+		_move.l	#ScreenCard,obAddr(a0)
+; ---------------------------------------------------------------------------
+
+; The actual object starts here
+ScreenCard:
+		moveq	#0,d0
+		move.b	obRoutine(a0),d0
+		move.w	Card_Index(pc,d0.w),d1
+		jmp		Card_Index(pc,d1.w)
+; ===========================================================================
+
+Card_Index:		offsetTable
+		offsetTableEntry.w	Card_Main				; $00
+		offsetTableEntry.w	Card_MoveIn				; $02
+		offsetTableEntry.w	Card_TitleNameWait		; $04 -- title cards' name pieces jump here (instructed by GM_Level)
+		offsetTableEntry.w	Card_Wait				; $06 -- other title pieces wait
+		offsetTableEntry.w	Card_WaitFinish			; $08 -- wait to finish results
+		offsetTableEntry.w	Card_FinishResults		; $0A
+		offsetTableEntry.w	Card_WaitSBZ2			; $0C -- wait to leave SBZ2
+		offsetTableEntry.w	Card_SBZ2MoveOut		; $0E
+		offsetTableEntry.w	Card_Boundary			; $10
+		offsetTableEntry.w	Card_WaitTally			; $12 -- wait to start tallying bonuses
+		offsetTableEntry.w	Card_Tally				; $14
+		offsetTableEntry.w	Card_WaitContinue		; $16 -- wait to show Continue
+		offsetTableEntry.w	Card_Continue			; $18
+		offsetTableEntry.w	Card_ContAni			; $1A
+		offsetTableEntry.w	Card_ResultsHold		; $1C -- settled results piece
+; ===========================================================================
+
+Card_Main:	; Routine 0
+		move.b	obSubtype(a0),d0					; is this a zone title card?
+		beq.s	TCard_Main							; if yes, branch
+		cmpi.b	#CardType_GotThrough,d0				; is this a stage results card?
+		beq.w	Got_Main							; if yes, branch
+		bra.w	SSR_Main							; go to SS results card
+; ===========================================================================
+
+TCard_Main:
+		moveq	#0,d0
+		move.b	(v_visualzone).w,d0					; get visual zone (Final = 6)
+		lsl.w	#4,d0								; multiply zone by 16
+		lea		TCard_Config(pc),a2					; x-position configuration (different for each zone)
+		adda.w	d0,a2								; jump to relevant data
+		lea		TCard_ItemData(pc),a3				; additional data (y-position, routine, frame)
+		lea		(Map_Card).l,a4
+		moveq	#3,d1								; there are 4 items (minus 1 for 1st loop)
+		moveq	#60,d3								; title card display time
+		bsr.w	Card_InitPieces
+
+		move.b	(v_visualzone).w,obFrame(a0)		; set the zone-name mapping for the first card object
+		move.b	(v_visualact).w,d0
+		add.b	d0,object_size*2+obFrame(a0)		; set the ACT frame on the third piece
+		bra.w	Card_MoveIn
+; ===========================================================================
 
 ; ---------------------------------------------------------------------------
 ; Title	card position configuration
 ; Format:
 ; 4 bytes per item (AAAA BBBB); AAAA < obX and obTCard_FinalX; BBBB < obTCard_DisplayX
-; 4 items per level (GREEN HILL, ZONE, ACT X, oval)
+; 4 items per zone (zone name, ZONE, ACT X, oval)
 ; ---------------------------------------------------------------------------
 TitleCardMap:    macro    x
         dc.w	0, $120, $FEB8+x, $F8+x, $3D0+x, $110+x, $1D0+x, $110+x
@@ -31,7 +106,9 @@ TCard_Config:
 		TitleCardMap 	$4C	;0,	$120, $FF04, $144, $41C, $15C, $21C, $15C ; SBZ
 	endif
 
-		dc.w	0,	$120, $FEE4, $124, $62C, $3EC, $1EC, $12C ;TitleCardMap 	$18 (Unused, this causes issues)
+	; Final Zone keeps ACT off-screen. It still moves $240 so GM_Level sees it arrive with ZONE
+	; For this reason, I don't use the macro here
+		dc.w	0,	$120, $FEE4, $124, $62C, $3EC, $1EC, $12C
 ; ===========================================================================
 
 ; ---------------------------------------------------------------------------
@@ -50,65 +127,32 @@ TCard_ItemData:
 		dc.b 2,	$B		; oval
 ; ===========================================================================
 
-; ---------------------------------------------------------------------------
-; Object - zone title cards
-; ---------------------------------------------------------------------------
+; Get number of pieces based on bonus mods enabled
+	if (~~CoolBonusEnabled)&(PerfectBonusEnabled)
+got_pieces = 5
+	else
+got_pieces = 6	
+	endif
 
-TitleCard:
-	; RetroKoH/LavaGaming Object Routine Optimization
-		move.b	obRoutine(a0),d0
-		subq.b	#2,d0
-		beq.w	TCard_MoveIn
-		bpl.w	TCard_Wait		; Routines 4/6
-	; Object Routine Optimization End
-; ---------------------------------------------------------------------------
+Got_Main:
+		moveq	#got_pieces,d1
+		
+	if PerfectBonusEnabled
+		tst.w	(v_perfectringsleft).w			; did you score a Perfect?
+		bne.s	.init_pieces					; if no, branch
+		addq.w	#1,d1							; if yes, include the last (Perfect) piece
+	endif
 
-TCard_Main:	; Routine 0
-		moveq	#0,d0
-		move.b	(v_visualzone).w,d0				; get visual zone (Final = 6)
-		lsl.w	#4,d0							; multiply zone by 16
-		lea		TCard_Config(pc),a2				; x-position configuration (different for each zone)
-		adda.w	d0,a2							; jump to relevant data
-		lea		TCard_ItemData(pc),a3			; additional data (y-position, routine, frame)
-		lea		(Map_Card).l,a4
-		moveq	#3,d1							; there are 4 items (minus 1 for 1st loop)
-		_move.l	#TitleCard,d2
-		moveq	#60,d3							; title card display time
+	.init_pieces:
+		lea		Got_Config(pc),a2				; x-position configuration
+		lea		Got_ItemData(pc),a3				; additional data (y-position, routine, frame)
+		lea		(Map_Got).l,a4
+		moveq	#0,d3							; set the exit X (no timer)
 		bsr.w	Card_InitPieces
 
-		move.b	(v_visualzone).w,obFrame(a0)	; set the zone-name mapping for the first card object
-		move.b	(v_visualact).w,d0
-		add.b	d0,object_size*2+obFrame(a0)	; set the act mapping is the third card object
-; ---------------------------------------------------------------------------
-
-TCard_MoveIn:	; Routine 2
-		bsr.w	Card_Enter
-		bra.w	Card_Display
-; ===========================================================================
-
-TCard_Wait:	; Routine 4/6
-		lea		TCard_MoveOut(pc),a1
-		bra.w	Card_Wait
-; ===========================================================================
-
-TCard_MoveOut:
-		tst.b	obRender(a0)				; is the piece on-screen?
-		bpl.s	TCard_ChangeArt				; if not, branch
-		lea		TCard_ChangeArt(pc),a1		; set code for reaching destination
-		bra.w	Card_Exit
-; ===========================================================================
-
-TCard_ChangeArt:
-		cmpi.b	#4,obRoutine(a0)			; is this the main object? (routine 4)
-		bne.w	DeleteObject				; if not, branch
-
-		moveq	#plcid_Explode,d0
-		jsr		(AddPLC).w					; load explosion patterns
-		moveq	#0,d0
-		move.b	(v_zone).w,d0
-		addi.w	#plcid_GHZAnimals,d0
-		jsr		(AddPLC).w					; load animal patterns
-		bra.w	DeleteObject
+		move.b	(v_visualact).w,d0				; use in case you want this card in SBZ3
+		add.b	d0,object_size*2+obFrame(a0)	; set the ACT frame on the third piece
+		bra.w	Card_MoveIn
 ; ===========================================================================
 
 ; ---------------------------------------------------------------------------
@@ -127,14 +171,14 @@ Got_Config:
 		dc.w $20C,		$14C		; oval -- Modified to accomodate toggles
 	else
 									; score not displayed w/ extra bonuses
-		dc.w $520,	$120			; time bonus (shifted left at start)
-		dc.w $540,	$120			; ring bonus (shifted left at start)
+		dc.w $520,		$120		; time bonus (shifted left at start)
+		dc.w $540,		$120		; ring bonus (shifted left at start)
 
 		if CoolBonusEnabled
 			dc.w $560,	$120		; cool bonus
 		endif
 
-		dc.w $20C,	$14C			; oval -- Modified to accomodate Cool Bonus toggle
+		dc.w $20C,		$14C		; oval -- Modified to accomodate Cool Bonus toggle
 
 		if PerfectBonusEnabled
 			dc.w $560+($20*CoolBonusEnabled),	$120	; perfect
@@ -174,11 +218,11 @@ Got_ItemData:
 		dc.w $F0			; time bonus
 		dc.b 2,	2
 
-		dc.w $100		; ring bonus
+		dc.w $100			; ring bonus
 		dc.b 2,	3
 
 		if CoolBonusEnabled
-			dc.w $110	; cool bonus
+			dc.w $110		; cool bonus
 			dc.b 2,	4
 		endif
 
@@ -186,121 +230,277 @@ Got_ItemData:
 		dc.b 2,	(got_pieces-1)
 		
 		if PerfectBonusEnabled
-			dc.w $110+($10*CoolBonusEnabled)		; perfect
+			dc.w $110+($10*CoolBonusEnabled)	; perfect
 			dc.b 2,	got_pieces+3
 		endif
 
 	endif
-
-; ---------------------------------------------------------------------------
-; Object - "SONIC HAS PASSED" title card (Really need to rename all of this)
-; ---------------------------------------------------------------------------
-
-	if (~~CoolBonusEnabled)&(PerfectBonusEnabled)
-got_pieces = 5
-	else
-got_pieces = 6	
-	endif
-
-GotThroughCard:
-		moveq	#0,d0
-		move.b	obRoutine(a0),d0
-		move.w	Got_Index(pc,d0.w),d1
-		jmp		Got_Index(pc,d1.w)
-; ===========================================================================
-Got_Index:	offsetTable
-		offsetTableEntry.w Got_Main
-		offsetTableEntry.w Got_MoveIn
-		offsetTableEntry.w Got_Wait
-		offsetTableEntry.w Got_Bonus
-		offsetTableEntry.w Got_Wait
-		offsetTableEntry.w Got_NextLevel
-		offsetTableEntry.w Got_Wait
-		offsetTableEntry.w Got_SBZ2_MoveOut
-		offsetTableEntry.w Got_Boundary
 ; ===========================================================================
 
-Got_Main:	; Routine 0
-		tst.l	(v_plc_buffer).w				; are the pattern load cues empty?
-		beq.s	.plc_free						; if yes, branch
-		rts	
-; ===========================================================================
+SSR_Main:
+		moveq	#3+(1*PerfectBonusEnabled),d1	; 3 (or 4) additional items
 
-	.plc_free:
-		moveq	#got_pieces,d1
-		
-	if PerfectBonusEnabled
-		tst.w	(v_perfectringsleft).w			; did you score a Perfect?
-		bne.s	.init_pieces
-		addq.w	#1,d1							; if yes, add 1	to d1 (number of sprites)
-	endif
+	if SpecialStagesWithAllEmeralds
+		btst	#7,(v_continues).w			; is the Continue flag set?
+		beq.s	.init_pieces				; if no, branch
+	else	; SpecialStagesWithAllEmeralds else
+		cmpi.w	#50,(v_rings).w				; do you have 50 or more rings?
+		blo.s	.init_pieces				; if no, branch
+	endif	; SpecialStagesWithAllEmeralds end
+
+		addq.w	#1,d1						; if yes, add the Continue piece at the end
 
 	.init_pieces:
-		lea		Got_Config(pc),a2				; x-position configuration
-		lea		Got_ItemData(pc),a3				; additional data (y-position, routine, frame)
-		lea		(Map_Got).l,a4
-		_move.l	#GotThroughCard,d2
-		moveq	#0,d3							; set the exit X (no timer)
+		lea		SSR_Config(pc),a2			; x-position configuration
+		lea		SSR_ItemData(pc),a3			; additional data (y-position, routine, frame)
+		lea		(Map_SSR).l,a4
+		moveq	#-1,d3						; no exit X or initial timer
 		bsr.w	Card_InitPieces
-
-		move.b	(v_act).w,d0
-		add.b	d0,object_size*2+obFrame(a0)	; Act is the third piece
 ; ---------------------------------------------------------------------------
 
-Got_MoveIn:	; Routine 2
-		bsr.w	Card_Enter
-		beq.s	.at_target
+		moveq	#7,d0						; use "SPECIAL STAGE" text if no emeralds
+		move.b	(v_emeralds).w,d1
+		beq.s	.skip_emeralds				; branch if you have no chaos emeralds
+		moveq	#0,d0						; use "CHAOS EMERALDS" text
+		cmpi.b	#emldCount,d1				; do you have all chaos	emeralds?
+		bne.s	.skip_emeralds				; if not, branch
+		moveq	#8,d0						; use "SONIC GOT THEM ALL" text
+		move.w	#$18,obX(a0)				; shift the all-emeralds heading left 8px
+		move.w	#$118,obCard_DisplayX(a0) 	; shift display X by the same amount
 
-	.chk_visible:
-		bra.w	Card_Display
+	.skip_emeralds:
+		move.b	d0,obFrame(a0)				; set frame for 1st object
+		bra.w	Card_MoveIn
 ; ===========================================================================
 
-	.sbz2_ending:
-		move.b	#$E,obRoutine(a0)				; -> Got_SBZ2_MoveOut
-		bra.w	Got_SBZ2_MoveOut
+; ---------------------------------------------------------------------------
+; Special Result card position configuration
+; ---------------------------------------------------------------------------
+		;    x-start,	x-main
+SSR_Config:
+		dc.w $20,		$120	; "CHAOS EMERALDS"
+		dc.w $320,		$120	; SCORE
+		dc.w $360,		$120	; RING BONUS
+		dc.w $1EC,		$11C	; Oval
+	if PerfectBonusEnabled
+		dc.w $3A0,		$120	; PERFECT
+		dc.w $3E0,		$120	; CONTINUE (Shifted right)
+	else
+		dc.w $3A0,		$120	; CONTINUE
+	endif
 ; ===========================================================================
+
+; ---------------------------------------------------------------------------
+; Special Result data (y-pos, routine, frame)
+; ---------------------------------------------------------------------------
+SSR_ItemData:
+	; y-axis position
+	; routine number, frame	number (changes)
+		dc.w $C4	; "CHAOS EMERALDS"
+		dc.b 2,	0
+		dc.w $118	; SCORE
+		dc.b 2,	1
+		dc.w $128	; RING BONUS
+		dc.b 2,	2
+		dc.w $C4	; Oval
+		dc.b 2,	3
+	if PerfectBonusEnabled
+		dc.w $138	; PERFECT
+		dc.b 2,	9
+		dc.w $148	; CONTINUE (Bumped down)
+		dc.b 2,	6
+	else
+		dc.w $138	; CONTINUE
+		dc.b 2,	6
+	endif
+; ===========================================================================
+
+; ---------------------------------------------------------------------------
+; Subroutine to initialize the on-screen card
+;
+; a0 = first piece slot with obSubtype set, a2 = X records, a3 = Y/routine/frame records
+; a4 = mappings, d1.w = piece count -1
+; d3.w = title card timer (>0), 0 for exit X only (Got), -1 to skip both (SSR)
+; ---------------------------------------------------------------------------
+Card_InitPieces:
+		movea.l	a0,a1							; replace current object with 1st from list
+
+	.loop:
+		_move.l	#ScreenCard,obAddr(a1)			; load object address (and clear obRender)
+		move.b	obSubtype(a0),obSubtype(a1)
+		move.w	(a2)+,d0
+		move.w	d0,obX(a1)						; load start x-position
+		move.w	(a2)+,obCard_DisplayX(a1)		; load main x-position
+		
+		move.w	(a3)+,obScreenY(a1)				; load y-position
+		move.b	(a3)+,obRoutine(a1)				; move-in routine
+		move.b	(a3)+,obFrame(a1)				; set frame number
+
+		move.l	a4,obMap(a1)					; set mappings
+		move.w	#make_art_tile(ArtTile_Title_Card,0,1),obGfx(a1)
+		move.w	#priority0,obPriority(a1)		; RetroKoH/Devon S3K+ Priority Manager
+
+		tst.w	d3								; was a time or exit value given?
+		bmi.s	.next_piece						; if not, branch (SSR card)
+		beq.s	.set_exit_x						; if 00, we will only set an exit X (Got card)
+		move.b	#$78,obDispWid(a1)
+		move.w	d3,obCard_Timer(a1)
+
+	.set_exit_x:
+		move.w	d0,obCard_FinalX(a1)			; set to exit toward their starting X
+
+	.next_piece:
+		lea		object_size(a1),a1
+		dbf		d1,.loop						; repeat for all pieces
+
+		rts
+; ===========================================================================
+
+Card_MoveIn:	; Routine 2
+		bsr.s	Card_Enter
+		bne.w	Card_Display					; if the card is moving, branch
+	
+	; if the card is in place...
+		move.b	obSubtype(a0),d0
+		beq.w	Card_Display					; title card holds here until GM_Level starts the wait
+		cmpi.b	#CardType_GotThrough,d0			; is this a stage results card?
+		beq.w	Got_Arrived						; if yes, branch
+		bra.w	SSR_Arrived						; go to SS results card
+; ===========================================================================
+
+; ---------------------------------------------------------------------------
+; Subroutine to move the card to its target x-position
+;
+; d0.w = target x-position, d1.w = x-speed
+; Z is set if the piece was already at its target
+; ---------------------------------------------------------------------------
+	
+Card_Enter:
+		move.w	obCard_DisplayX(a0),d0			; get target moving-in X-position
+	if SmoothTitleCards
+		move.w	d0,d1							; start from the display X
+		sub.w	obX(a0),d1						; calculate difference to current X-position
+		bpl.s	.pos							; if the result is non-negative, branch
+		neg.w	d1								; otherwise, make it positive
+
+	.pos:
+		lsr.w	#3,d1							; divide difference by 8
+		addq.w	#1,d1							; set lower cap speed to 1px/frame
+	else	; SmoothTitleCards else
+		moveq	#16,d1							; set horizontal speed to 16px right
+	endif	; SmoothTitleCards end
+	; fallthrough
+; ---------------------------------------------------------------------------
+
+; ---- Move toward d0 (DisplayX) at speed d1 ---------------------
+Card_MoveStep:
+		cmp.w	obX(a0),d0						; has item reached the target position?
+		beq.s	.at_target						; if yes, branch and stop
+		bge.s	.step							; if moving right, branch
+		neg.w	d1								; move the opposite way instead
+
+	.step:
+		add.w	d1,obX(a0)						; update position
+		tst.w	d1								; moving to target position leaves Z clear
 
 	.at_target:
-		cmpi.b	#$E,(v_endcardring+obRoutine).w	; is ring bonus object on routine Has_MoveBack?
-		beq.s	.sbz2_ending					; if yes, branch
-		cmpi.b	#4,obFrame(a0)					; is object the ring bonus?
-		bne.s	.chk_visible					; if not, branch
-
-		addq.b	#2,obRoutine(a0)				; goto Has_Wait next, and then Has_Bonus
-		move.w	#180,obCard_Timer(a0)			; set time delay to 3 seconds
-; ---------------------------------------------------------------------------
-
-Got_Wait:	; Routine 4, 8, $C
-		lea		Got_TimeUp(pc),a1
-		bra.w	Card_Wait
+		rts
 ; ===========================================================================
 
-Got_TimeUp:
-		addq.b	#2,obRoutine(a0)
+; For Level Results Cards
+; (Frame 4 is the tally piece in v_endcardring. It can be RING BONUS, COOL BONUS, or the oval)
+Got_Arrived:
+		cmpi.b	#$E,(v_endcardring+obRoutine).w	; has SBZ2 move-out started? (_SBZ2MoveOut)
+		beq.s	Card_StartSBZ2MoveOut			; if yes, branch
+
+		cmpi.b	#4,obFrame(a0)					; does this piece control the results tally?
+		bne.s	Card_SetResultsHold				; if not, branch
+		bra.w	Card_StartResultsWait
+; ===========================================================================
+
+; For Special Results Cards
+SSR_Arrived:
+		cmpi.b	#2,obFrame(a0)					; is this the RING BONUS piece?
+		bne.s	Card_SetResultsHold				; if not, branch
+
+		_move.l	#SSRChaos,(v_ssresemeralds+obAddr).w	; load results emerald(s) as RING BONUS arrives
+		bra.w	Card_StartResultsWait
+; ===========================================================================
+
+Card_SetResultsHold:
+		move.b	#$1C,obRoutine(a0)				; this piece has reached its target
+		bra.s	Card_Display
+; ===========================================================================
+
+Card_ResultsHold:	; Routine $1C
+		cmpi.b	#CardType_GotThrough,obSubtype(a0)	; is this the standard level results card?
+		bne.s	Card_Display					; if no, branch for SSR (only display)
+		cmpi.b	#$E,(v_endcardring+obRoutine).w	; has SBZ2 move-out started?
+		bne.s	Card_Display					; if not, branch
+
+Card_StartSBZ2MoveOut:
+		move.b	#$E,obRoutine(a0)				; -> _SBZ2MoveOut
+		bra.w	Card_SBZ2MoveOut
+; ===========================================================================
+
+; ---------------------------------------------------------------------------
+; Subroutine to display the on-screen card if it is in range
+; ---------------------------------------------------------------------------
+
+Card_Display:
+		move.w	obX(a0),d0
+		cmpi.w	#$80+320+64,d0
+		blo.w	DisplaySprite					; draw if X is below $200
+		rts
+; ===========================================================================
+
+Card_StartResultsWait:
+		move.b	#$12,obRoutine(a0)				; set card to wait for the results tally (_WaitTally)
+		move.w	#180,obCard_Timer(a0)			; set time delay to 3 seconds
+
+Card_TitleNameWait:		; Routine 4
+Card_Wait:				; Routine 6
+Card_WaitFinish:		; Routine 8
+Card_WaitSBZ2:			; Routine $C
+Card_WaitTally:			; Routine $12
+Card_WaitContinue:		; Routine $16
+		subq.w	#1,obCard_Timer(a0)				; decrement timer
+		bcc.w	DisplaySprite					; render if the timer was nonzero
+		clr.w	obCard_Timer(a0)				; restore 0 after the timer wraps to $FFFF
+
+		tst.b	obSubtype(a0)					; is this a title card?
+		beq.s	TCard_MoveOut					; if yes, branch
+		addq.b	#2,obRoutine(a0)				; the results wait precedes its next state
 		bra.w	DisplaySprite
 ; ===========================================================================
 
-Got_Bonus:	; Routine 6
-		bsr.w	DisplaySprite
-		lea		Card_LevelBonuses(pc),a1
-		bsr.w	Card_TallyBonuses
-		bne.s	.exit							; tally is still running
-		addq.b	#2,obRoutine(a0)				; goto Has_Wait next, and then Has_NextLevel
-
-	if ~~SMSResults
-		cmpi.w	#(id_SBZ<<8)+1,(v_zone).w		; is current level SBZ2?
-		bne.s	.not_sbz2						; if not, branch
-		addq.b	#4,obRoutine(a0)				; if yes, goto Has_Wait next, and then Has_MoveBack for SBZ2
-
-	.not_sbz2:
-		move.w	#180,obCard_Timer(a0)			; set time delay to 3 seconds
-	endif
-
-	.exit:
-		rts	
+TCard_MoveOut:
+		tst.b	obRender(a0)					; is the on-screen flag set?
+		bpl.s	TCard_ChangeArt					; if not, branch
+		lea		TCard_ChangeArt(pc),a1			; set the routine to call when the exit finishes
+		bra.w	Card_Exit
 ; ===========================================================================
 
-Got_NextLevel:	; Routine $A
+TCard_ChangeArt:
+		cmpi.b	#4,obRoutine(a0)				; is this the title name piece (_TitleNameWait)?
+		bne.w	DeleteObject					; if not, branch
+
+		moveq	#plcid_Explode,d0
+		jsr		(AddPLC).w						; load explosion patterns
+		moveq	#0,d0
+		move.b	(v_zone).w,d0
+		addi.w	#plcid_GHZAnimals,d0
+		jsr		(AddPLC).w						; load animal patterns
+		bra.w	DeleteObject					; delete after queuing both PLCs
+; ===========================================================================
+
+; To-Do: I think we can make this a single function if we alter Special Stage Entry
+Card_FinishResults:	; Routine $A
+		cmpi.b	#CardType_SpecialResults,obSubtype(a0)	; is this the Special Results?
+		beq.s	.restart								; if yes, branch and exit the Special Stage
+	; SS already has the next level set, so we can skip this part
+
+	.next_level:
 		move.b	(v_zone).w,d0
 		andi.w	#7,d0
 		lsl.w	#3,d0
@@ -310,7 +510,6 @@ Got_NextLevel:	; Routine $A
 		add.w	d1,d0						; combine zone/act numbers into single value
 		move.w	LevelOrder(pc,d0.w),d0		; load level from level order array
 		move.w	d0,(v_zone).w				; set level number
-		tst.w	d0
 		bne.s	.valid_level				; branch if not 0
 		move.b	#id_Sega,(v_gamemode).w		; if no next level is set, return to the SEGA screen
 		bra.w	DisplaySprite				; display sprite for one more frame before returning to SEGA
@@ -324,12 +523,12 @@ Got_NextLevel:	; Routine $A
 		clr.b	(v_lastlamp).w				; clear	lamppost counter
 		tst.b	(f_bigring).w				; has Sonic jumped into	a giant	ring?
 		beq.s	.restart					; if not, branch
-		move.b	#id_Special,(v_gamemode).w	; set game mode to Special Stage (10)
+		move.b	#id_Special,(v_gamemode).w	; enter the Special Stage with the next level already set
 		bra.w	DisplaySprite
 ; ===========================================================================
 
 	.restart:
-		move.b	#1,(f_restart).w			; restart level
+		move.b	#1,(f_restart).w			; set level restart flag
 		bra.w	DisplaySprite
 ; ===========================================================================
 
@@ -416,31 +615,102 @@ LevelOrder:
 	endif
 ; ===========================================================================
 
-Got_SBZ2_MoveOut:	; Routine $E
-		lea		Got_SBZ2(pc),a1
-		bra.w	Card_Exit
+Card_SBZ2MoveOut:	; Routine $E
+		lea		Card_SBZ2_Trigger(pc),a1
+; ---------------------------------------------------------------------------
+
+Card_Exit:
+	if SmoothTitleCards
+		move.w	obCard_DisplayX(a0),d1		; get target moving-in X-position
+		sub.w	obX(a0),d1					; calculate difference to current X-position
+		bpl.s	.positive					; is result positive? if yes, branch
+		neg.w	d1							; otherwise, make it positive
+
+	.positive:
+		lsr.w	#2,d1						; divide difference by 4
+		addq.w	#1,d1						; set lower cap speed to 1px/frame
+	else
+		moveq	#32,d1						; set to move 32px right
+	endif
+
+		move.w	obCard_FinalX(a0),d0		; move toward origin X
+		bsr.w	Card_MoveStep
+		beq.s	.finish						; branch if it was already at its destination
+
+	; .checkOffScreen:
+		move.w	obX(a0),d0
+		cmpi.w	#$80+320+64,d0				; has item moved beyond	$200 on	x-axis?
+	; Title Card offscreen display fix (To-Do: Credit who did this?)
+		bgt.s	.offscreen					; if yes, branch
+		cmpi.w	#$80-64+16,d0				; is the piece still right of $50?
+		bgt.w	DisplaySprite				; if yes, display this piece
+	; Title Card offscreen display fix end
+
+	.offscreen:
+	if ~~SmoothTitleCards
+		rts									; fixed-speed pieces keep moving on later updates
+	endif
+
+	.finish:
+		jmp	(a1)							; run the exit code
 ; ===========================================================================
 
-Got_SBZ2:
-		cmpi.b	#4,obFrame(a0)
-		bne.w	DeleteObject
-		addq.b	#2,obRoutine(a0)
-		clr.b	(f_lockctrl).w			; unlock controls
+Card_SBZ2_Trigger:
+		cmpi.b	#4,obFrame(a0)				; is this the tally piece?
+		bne.w	DeleteObject				; delete the other pieces
+		move.b	#$10,obRoutine(a0)			; use this piece to open the right boundary (_Boundary)
+		clr.b	(f_lockctrl).w				; unlock controls
 		
 	if AmbienceMode
 		rts
 	else
 		move.w	#bgm_FZ,d0
-		move.b	d0,(v_lastbgmplayed).w	; store last played music
-		jmp		(QueueSound1).w			; play FZ music
+		move.b	d0,(v_lastbgmplayed).w		; store last played music
+		jmp		(QueueSound1).w				; play FZ music
 	endif
 ; ===========================================================================
 
-Got_Boundary:	; Routine $10
-		addq.w	#2,(v_limitright).w
-		cmpi.w	#$2100,(v_limitright).w
-		beq.w	DeleteObject
+Card_Boundary:	; Routine $10
+		addq.w	#2,(v_limitright).w			; extend the right boundary by 2px
+		cmpi.w	#$2100,(v_limitright).w		; have we reached the target boundary?
+		beq.w	DeleteObject				; if yes, delete
 		rts	
+; ===========================================================================
+
+Card_Tally:	; Routine $14
+		bsr.w	DisplaySprite
+		lea		Card_LevelBonuses(pc),a1
+		cmpi.b	#CardType_SpecialResults,obSubtype(a0)	; is this a Special results card?
+		bne.s	.tally							; if not, branch
+		lea		Card_SpecialBonuses(pc),a1
+
+	.tally:
+		bsr.w	Card_TallyBonuses
+		bne.s	.done							; if bonus tally is not finished, branch
+		move.b	#8,obRoutine(a0)				; (_WaitFinish)
+		cmpi.b	#CardType_SpecialResults,obSubtype(a0)
+		beq.s	.special_done
+
+	if SMSResults
+		rts										; skip setting the post-tally timer in this screen
+	else
+		cmpi.w	#(id_SBZ<<8)+1,(v_zone).w		; is this the SBZ2 ending?
+		bne.s	.wait_finish					; if not, branch
+		move.b	#$C,obRoutine(a0)				; _WaitSBZ2
+	endif	; ~~SMSResults end
+
+	.wait_finish:
+		move.w	#180,obCard_Timer(a0)			; wait before finishing results or moving out for SBZ2
+
+	.done:
+		rts
+
+	.special_done:
+		tst.l	(v_ssrescontinue+obAddr).w		; did SSR_Main create a Continue piece?
+		beq.s	.wait_finish					; if not, use the normal finish wait
+		move.w	#60,obCard_Timer(a0)			; wait only 60 frames for the Continue jingle
+		move.b	#$16,obRoutine(a0)				; _WaitContinue
+		rts
 ; ===========================================================================
 
 ; ---------------------------------------------------------------------------
@@ -463,416 +733,6 @@ Card_SpecialBonuses:
 		dc.w v_perfectbonus&$FFFF
 	endif
 		dc.w 0
-	
-; ---------------------------------------------------------------------------
-; Object - special stage results screen
-; ---------------------------------------------------------------------------
-
-SSResult:
-		moveq	#0,d0
-		move.b	obRoutine(a0),d0
-		move.w	SSR_Index(pc,d0.w),d1
-		jmp		SSR_Index(pc,d1.w)
-; ===========================================================================
-
-SSR_Index:	offsetTable
-		offsetTableEntry.w SSR_Main
-		offsetTableEntry.w SSR_Move
-		offsetTableEntry.w SSR_Wait
-		offsetTableEntry.w SSR_RingBonus
-		offsetTableEntry.w SSR_Wait
-		offsetTableEntry.w SSR_Exit
-		offsetTableEntry.w SSR_Wait
-		offsetTableEntry.w SSR_Continue
-		offsetTableEntry.w SSR_Wait
-		offsetTableEntry.w SSR_Exit
-		offsetTableEntry.w SSR_ContAni
-; ===========================================================================
-
-SSR_Main:	; Routine 0
-		tst.l	(v_plc_buffer).w			; are the pattern load cues empty?
-		beq.s	.plc_free					; if yes, branch
-		rts	
-; ===========================================================================
-
-	.plc_free:
-		moveq	#3+(1*PerfectBonusEnabled),d1	; 3 (or 4) additional items
-
-	if SpecialStagesWithAllEmeralds
-		btst	#7,(v_continues).w
-		beq.s	.init_pieces				; if no, branch
-	else	; SpecialStagesWithAllEmeralds else
-		cmpi.w	#50,(v_rings).w				; do you have 50 or more rings?
-		blo.s	.init_pieces				; if no, branch
-	endif	; SpecialStagesWithAllEmeralds end
-
-		addq.w	#1,d1						; if yes, add 1	to d1 (number of sprites)
-
-	.init_pieces:
-		lea		SSR_Config(pc),a2			; x-position configuration
-		lea		SSR_ItemData(pc),a3			; additional data (y-position, routine, frame)
-		lea		(Map_SSR).l,a4
-		_move.l	#SSResult,d2
-		moveq	#-1,d3						; no exit X or initial timer
-		bsr.w	Card_InitPieces
-; ---------------------------------------------------------------------------
-
-		moveq	#7,d0
-		move.b	(v_emeralds).w,d1
-		beq.s	.skip_emeralds				; branch if you have no chaos emeralds
-		moveq	#0,d0						; use "CHAOS EMERALDS" text
-		cmpi.b	#emldCount,d1				; do you have all chaos	emeralds?
-		bne.s	.skip_emeralds				; if not, branch
-		moveq	#8,d0						; use "SONIC GOT THEM ALL" text
-		move.w	#$18,obX(a0)
-		move.w	#$118,obCard_DisplayX(a0) 	; change position of text
-
-	.skip_emeralds:
-		move.b	d0,obFrame(a0)				; set frame for 1st object
-; ---------------------------------------------------------------------------
-
-SSR_Move:	; Routine 2
-		bsr.w	Card_Enter
-		beq.s	.at_target
-
-	.chk_visible:
-		bra.w	Card_Display
-; ===========================================================================
-
-	.at_target:
-		cmpi.b	#2,obFrame(a0)				; is object the ring bonus?
-		bne.s	.chk_visible				; if not, branch
-
-		addq.b	#2,obRoutine(a0)			; goto SSR_Wait next, and then SSR_RingBonus
-		move.w	#180,obCard_Timer(a0)		; set time delay to 3 seconds
-		_move.l	#SSRChaos,(v_ssresemeralds+obAddr).w	; load chaos emerald object
-
-SSR_Wait:	; Routine 4, 8, $C, $10
-		lea		SSR_TimeUp(pc),a1
-		bra.w	Card_Wait
-; ===========================================================================
-
-SSR_TimeUp:
-		addq.b	#2,obRoutine(a0)
-		bra.w	DisplaySprite
-; ===========================================================================
-
-SSR_RingBonus:	; Routine 6
-		bsr.w	DisplaySprite
-		lea		Card_SpecialBonuses(pc),a1	; load bonuses to be tallied
-		bsr.w	Card_TallyBonuses			; tally up bonuses
-		bne.s	.exit						; if tally is still running, branch
-
-		addq.b	#2,obRoutine(a0)			; if tally is finished, advance routine
-		move.w	#180,obCard_Timer(a0)		; set time delay to 3 seconds
-		cmpi.w	#50,(v_rings).w				; do you have at least 50 rings?
-		blo.s	.exit						; if not, branch
-
-		move.w	#60,obCard_Timer(a0)		; set time delay to 1 second
-		addq.b	#4,obRoutine(a0)			; goto "SSR_Continue" routine
-
-	.exit:
-		rts	
-; ===========================================================================
-
-SSR_Exit:	; Routine $A, $12
-		move.b	#1,(f_restart).w			; set level restart flag
-		bra.w	DisplaySprite
-; ===========================================================================
-
-SSR_Continue:	; Routine $E
-		move.b	#4,(v_ssrescontinue+obFrame).w	; make mini-Sonic sprite appear
-		move.b	#$14,(v_ssrescontinue+obRoutine).w	; "CONTINUE" object goto SSR_ContAni next
-		move.w	#sfx_Continue,d0
-		jsr		(QueueSound2).w				; play continues jingle
-		addq.b	#2,obRoutine(a0)			; goto SSR_Wait next, and then SSR_Exit
-		move.w	#360,obCard_Timer(a0)		; set time delay to 6 seconds
-		bra.w	DisplaySprite
-; ===========================================================================
-
-SSR_ContAni:	; Routine $14
-		moveq	#$F,d0						; SCE Optimization
-		and.b	(v_vbla_byte).w,d0			; get bits 0-3 of byte that increments every frame
-		bne.w	DisplaySprite				; branch if any bits are set
-		bchg	#0,obFrame(a0)				; Sonic moves his foot every 16th frame
-		bra.w	DisplaySprite
-; ===========================================================================
-
-; ---------------------------------------------------------------------------
-; Special Result card position configuration
-; ---------------------------------------------------------------------------
-		;    x-start,	x-main
-SSR_Config:
-		dc.w $20,		$120	; "CHAOS EMERALDS"
-		dc.w $320,		$120	; SCORE
-		dc.w $360,		$120	; RING BONUS
-		dc.w $1EC,		$11C	; Oval
-	if PerfectBonusEnabled
-		dc.w $3A0,		$120	; PERFECT
-		dc.w $3E0,		$120	; CONTINUE (Shifted right)
-	else
-		dc.w $3A0,		$120	; CONTINUE
-	endif
-
-; ===========================================================================
-
-; ---------------------------------------------------------------------------
-; Title Card data (y-pos, routine, frame)
-; ---------------------------------------------------------------------------
-SSR_ItemData:
-	; y-axis position
-	; routine number, frame	number (changes)
-		dc.w $C4	; "CHAOS EMERALDS"
-		dc.b 2,	0
-		dc.w $118	; SCORE
-		dc.b 2,	1
-		dc.w $128	; RING BONUS
-		dc.b 2,	2
-		dc.w $C4	; Oval
-		dc.b 2,	3
-	if PerfectBonusEnabled
-		dc.w $138	; PERFECT
-		dc.b 2,	9
-		dc.w $148	; CONTINUE (Bumped down)
-		dc.b 2,	6
-	else
-		dc.w $138	; CONTINUE
-		dc.b 2,	6
-	endif
-
-; ---------------------------------------------------------------------------
-; X-axis positions for chaos emeralds
-; ---------------------------------------------------------------------------
-
-	if ~~SevenEmeralds
-SSRC_PosData:
-	; 6 emeralds
-		dc.w $110	; blue
-		dc.w $128	; yellow
-		dc.w $F8	; pink
-		dc.w $140	; green
-		dc.w $E0	; red
-		dc.w $158	; gray
-	else
-SSRC_PosData:
-	; 7 emeralds
-		dc.w $120	; blue
-		dc.w $138	; yellow
-		dc.w $108	; pink
-		dc.w $150	; green
-		dc.w $F0	; red
-		dc.w $168	; gray
-		dc.w $D8	; cyan
-	endif
-; ===========================================================================
-
-; ---------------------------------------------------------------------------
-; Object - chaos emeralds from the special stage results screen
-; ---------------------------------------------------------------------------
-
-SSRChaos:
-		movea.l	a0,a1						; replace current object with 1st emerald
-		lea		SSRC_PosData(pc),a2
-
-	if SSResultsSlots
-		moveq	#emldCount-1,d1				; 5 (or 6 if SevenEmeralds is on).
-	else
-		moveq	#0,d1
-		move.b	(v_emeralds).w,d1			; d1 is number of emeralds
-		subq.b	#1,d1						; subtract 1 from d1
-		bcs.w	DeleteObject				; if you have 0	emeralds, branch
-	endif
-
-		moveq	#0,d2						; bit in emerald array to check
-		lea		(v_emldlist).w,a3			; a3 = bitfield that tells which emeralds we do/don't have (loading to a3 instead of dx saves 4 cycles)
-
-	.loop:
-	if ~~SSResultsSlots
-		btst	d2,(a3)						; did you get the emerald? (Using a bitfield saves 8 cycles here)
-		beq.s   .next_emerald				; if not, skip and check for the next emerald
-	endif
-
-		_move.l	#SSRChaos,obAddr(a1)
-		move.w	(a2)+,obX(a1)				; set x-position
-		move.w	#$F0,obScreenY(a1)			; set y-position
-
-		move.b	d2,obFrame(a1)				; set frame
-
-	if SSResultsSlots
-		btst	d2,(a3)						; did you get the emerald? (Using a bitfield saves 8 cycles here)
-		bne.s   .have_emerald				; if not, skip and check for the next emerald
-		addq.b	#emldCount,obFrame(a1)		; set to one of the new empty frames
-
-	.have_emerald:
-	endif
-
-		_move.l	#SSRC_Flash,obAddr(a1)
-		move.l	#Map_SSRC,obMap(a1)
-		move.w	#make_art_tile(ArtTile_SS_Results_Emeralds,0,1),obGfx(a1)
-		clr.b	obRender(a1)
-		move.w	#priority0,obPriority(a1)	; RetroKoH/Devon S3K+ Priority Manager
-		lea		object_size(a1),a1			; next object
-		addq.b  #1,d2						; check for the next emerald
-		dbf		d1,.loop					; loop for d1 number of	emeralds
-
-		bra.s	SSRC_Flash
-; ===========================================================================
-
-	.next_emerald:
-		addq.b	#1,d2						; check for the next emerald
-		addq.b  #1,d1						; +1 to the loop, to continue checking for the rest of the emeralds
-		dbf		d1,.loop					; loop for d1 number of	emeralds
-; ---------------------------------------------------------------------------
-
-SSRC_Flash:
-	if SSResultsSlots
-		moveq	#emldCount-1,d0
-		cmp.b	obFrame(a0),d0
-		bcs.w	DisplaySprite
-	endif
-
-		btst	#0,(v_framebyte).w			; Odd frame? (Think of it as 'every other number' logic)
-		bne.w	DisplaySprite				; if yes, display
-		rts									; if not, flicker
-; ===========================================================================
-
-; ---------------------------------------------------------------------------
-; Shared card routines
-; ---------------------------------------------------------------------------
-
-; ---- Initialize card ---------------------
-; a0 = first piece slot, a2 = X records, a3 = Y/routine/frame records, a4 = mappings
-; d1.w = piece count -1
-; d2.l = object address
-; d3.w = title card timer (>0), 0 for exit X only, -1 to skip both
-Card_InitPieces:
-		movea.l	a0,a1							; replace current object with 1st from list
-
-	.loop:
-		_move.l	d2,obAddr(a1)
-		move.w	(a2)+,d0
-		move.w	d0,obX(a1)						; load start x-position
-		move.w	(a2)+,obCard_DisplayX(a1)		; load main x-position
-		
-		move.w	(a3)+,obScreenY(a1)				; load y-position
-		move.b	(a3)+,obRoutine(a1)				; move-in routine
-		move.b	(a3)+,obFrame(a1)				; set frame number
-
-		move.l	a4,obMap(a1)					; set mappings
-		move.w	#make_art_tile(ArtTile_Title_Card,0,1),obGfx(a1)
-		clr.b	obRender(a1)
-		move.w	#priority0,obPriority(a1)		; RetroKoH/Devon S3K+ Priority Manager
-
-		tst.w	d3								; was a time or exit value given?
-		bmi.s	.next_piece						; if not, branch
-		beq.s	.set_exit_x						; if 00, we will only set an exit X (no timer)
-		move.b	#$78,obDispWid(a1)
-		move.w	d3,obCard_Timer(a1)
-
-	.set_exit_x:
-		move.w	d0,obCard_FinalX(a1)			; set to exit toward their starting X
-
-	.next_piece:
-		lea		object_size(a1),a1
-		dbf		d1,.loop						; repeat for all pieces
-
-		rts
-; ===========================================================================
-
-; ---- Move toward d0 (DisplayX) at speed d1 ---------------------
-	; Z is set if the piece was already at its target
-Card_Enter:
-		move.w	obCard_DisplayX(a0),d0		; get target moving-in X-position
-	if SmoothTitleCards
-		move.w	d0,d1						; start from the display X
-		sub.w	obX(a0),d1					; calculate difference to current X-position
-		bpl.s	.pos						; is result positive? if yes, branch
-		neg.w	d1							; otherwise, make it positive
-
-	.pos:
-		lsr.w	#3,d1						; divide difference by 8
-		addq.w	#1,d1						; set lower cap speed to 1px/frame
-	else
-		moveq	#16,d1						; set horizontal speed to 16px right
-	endif
-	; fallthrough
-; ---------------------------------------------------------------------------
-
-; ---- Move toward d0 (DisplayX) at speed d1 ---------------------
-Card_MoveStep:
-		cmp.w	obX(a0),d0					; has item reached the target position?
-		beq.s	.at_target					; if yes, branch and stop
-		bge.s	.step						; if not, branch and move
-		neg.w	d1							; move the opposite way instead
-
-	.step:
-		add.w	d1,obX(a0)					; update position
-		tst.w	d1							; moving to X = 0 must leave Z clear
-
-	.at_target:
-		rts
-; ===========================================================================
-
-; ---- Draw the card if X is in range ------------------------------
-Card_Display:
-		move.w	obX(a0),d0
-		bmi.s	.no_display					; branch if item is outside left of screen
-		cmpi.w	#$80+320+64,d0				; has item moved beyond	$200 on	x-axis?
-		bhs.s	.no_display					; if yes, branch
-		bra.w	DisplaySprite
-
-	.no_display:
-		rts
-; ===========================================================================
-
-Card_Wait:
-        tst.w   obCard_Timer(a0)
-        beq.s   .time_up
-        subq.w  #1,obCard_Timer(a0)
-        bra.w   DisplaySprite
-
-.time_up:
-        jmp     (a1)
-; ===========================================================================
-
-Card_Exit:
-	if SmoothTitleCards
-		move.w	obCard_DisplayX(a0),d1		; get target moving-in X-position
-		sub.w	obX(a0),d1					; calculate difference to current X-position
-		bpl.s	.positive					; is result positive? if yes, branch
-		neg.w	d1							; otherwise, make it positive
-
-	.positive:
-		lsr.w	#2,d1						; divide difference by 4
-		addq.w	#1,d1						; set lower cap speed to 1px/frame
-	else
-		moveq	#32,d1						; set to move 32px right
-	endif
-
-		move.w	obCard_FinalX(a0),d0
-		bsr.s	Card_MoveStep
-		beq.s	.finish
-
-	; .checkOffScreen:
-		move.w	obX(a0),d0
-		cmpi.w	#$80+320+64,d0				; has item moved beyond	$200 on	x-axis?
-	; Title Card offscreen display fix (To-Do: Credit who did this?)
-		bgt.s	.offscreen					; if yes, branch
-		cmpi.w	#$80-64+16,d0				; has card moved beyond $50 on the x-axis (to the left)?
-		bgt.w	DisplaySprite				; if not, display card
-	; Title Card offscreen display fix end
-; ===========================================================================
-
-	.offscreen:
-	if ~~SmoothTitleCards
-		rts									; fixed-speed pieces keep moving on later updates
-	endif
-
-	.finish:
-		jmp	(a1)
-
-	.display:
-		jmp	(DisplaySprite).l
 ; ===========================================================================
 
 Card_TallyBonuses:
@@ -886,6 +746,7 @@ Card_TallyBonuses:
 		andi.b	#btnABC,d0					; is A, B or C pressed?
 		beq.s	.start						; if not, branch
 		moveq	#100,d1						; increase score decrement to 100
+
 	.start:
 	endif
 
@@ -893,23 +754,27 @@ Card_TallyBonuses:
 		moveq	#0,d0						; total points to transfer this frame
 
 	.next:
-		move.w	(a1)+,d2					; move bonus score value to d2 (e.g. Ring Bonus)
-		beq.s	.award						; if no bonus to be awarded, branch
-		movea.w	d2,a2						; load bonus' address to a2
+		move.w	(a1)+,d2					; read the next bonus counter address
+		beq.s	.award						; if at the end of the list (00), branch
+		movea.w	d2,a2						; sign-extend the RAM address into a2
 	if SpeedUpScoreTally==2		; Instant Score Tally
 		add.w	(a2),d0						; add value to points transfer
 		clr.w	(a2)						; clear bonus now that it's added
-	else						; Faster/Normal Score Tally
-		move.w	(a2),d2						; move bonus value to d2
-		beq.s	.next						; if no bonus to be awarded, branch
-		if SpeedUpScoreTally==1	; Faster Score Tally
-			cmp.w	d2,d1						; compare this bonus to score decrement
-			blt.s	.subtract					; if it's greater or equal, branch
-			move.w	d2,d1						; else, set the decrement to the remaining bonus
-		.subtract:
-		endif
+	elseif SpeedUpScoreTally==1	; Faster Score Tally
+		move.w	(a2),d2						; move remaining bonus value to d2
+		beq.s	.next						; if bonus counter is empty, branch and check the next one
+		cmp.w	d1,d2						; does this bonus fit within the per-frame limit in d1?
+		bls.s	.subtract					; if yes, subtract the remainder
+		move.w	d1,d2						; cap this bonus at d1
+
+	.subtract:
+		add.w	d2,d0						; add decrement to score
+		sub.w	d2,(a2)						; subtract from this bonus counter
+	else						; Normal Score Tally
+		tst.w	(a2)						; is this bonus empty?
+		beq.s	.next						; if yes, branch
 		add.w	d1,d0						; add decrement to score
-		sub.w	d1,(a2)						; subtract decrement from cool bonus
+		sub.w	d1,(a2)						; subtract from this bonus counter
 	endif
 		bra.s	.next
 
@@ -923,18 +788,36 @@ Card_TallyBonuses:
 		jsr		(AddPoints).l				; add d0 to score and update counter
 		moveq	#3,d0
 		and.b	(v_vbla_byte).w,d0			; read bits 0-1 of VBla byte -- SCE Optimization
-		bne.s	.counting					; branch if either are set
+		bne.s	.counting					; branch if either bit is set
 		move.w	#sfx_Switch,d0
 		jsr		(QueueSound2).w				; play "blip" sound
 
 	.counting:
-		moveq	#1,d0
+		moveq	#1,d0						; note that we are still tallying the bonus
 		rts
 
 	.finished:
 	endif
 		move.w	#sfx_Cash,d0
 		jsr		(QueueSound2).w				; play "ker-ching" sound
-		moveq	#0,d0
+		moveq	#0,d0						; note that bonus tally is finished
 		rts
+; ===========================================================================
+
+Card_Continue:	; Routine $18
+		move.b	#4,(v_ssrescontinue+obFrame).w		; make mini-Sonic sprite appear
+		move.b	#$1A,(v_ssrescontinue+obRoutine).w	; switch the Continue piece to _ContinueAnim
+		move.w	#sfx_Continue,d0
+		jsr		(QueueSound2).w						; play continues jingle
+		move.b	#8,obRoutine(a0)					; _WaitFinish
+		move.w	#360,obCard_Timer(a0)				; set time delay to 6 seconds
+		bra.w	DisplaySprite
+; ===========================================================================
+
+Card_ContAni:	; Routine $1A
+		moveq	#$F,d0						; SCE Optimization
+		and.b	(v_vbla_byte).w,d0			; get bits 0-3 of byte that increments every frame
+		bne.w	DisplaySprite				; branch if any bits are set
+		bchg	#0,obFrame(a0)				; Sonic moves his foot every 16th frame
+		bra.w	DisplaySprite
 ; ===========================================================================
