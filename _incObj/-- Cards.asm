@@ -7,19 +7,8 @@ obCard_FinalX:			equ objoff_32		; 2 bytes | position for card to finish on
 obCard_Timer:			equ objoff_34		; 2 bytes | delay timer
 ; ---------------------------------------------------------------------------
 
-TCard_ItemData:
-	; y-axis position
-	; routine number, frame	number (changes)
-		dc.w $D0
-		dc.b 2,	0		; zone name (frame number changes)
-		dc.w $E4
-		dc.b 2,	7		; "ZONE"
-		dc.w $EA
-		dc.b 2,	8		; act number (frame number changes)
-		dc.w $E0
-		dc.b 2,	$B		; oval
 ; ---------------------------------------------------------------------------
-; Title	card configuration data
+; Title	card position configuration
 ; Format:
 ; 4 bytes per item (AAAA BBBB); AAAA < obX and obTCard_FinalX; BBBB < obTCard_DisplayX
 ; 4 items per level (GREEN HILL, ZONE, ACT X, oval)
@@ -28,7 +17,7 @@ TitleCardMap:    macro    x
         dc.w	0, $120, $FEB8+x, $F8+x, $3D0+x, $110+x, $1D0+x, $110+x
         endm
 
-TCard_ConData:
+TCard_Config:
 		TitleCardMap 	$44	;0,	$120, $FEFC, $13C, $414, $154, $214, $154 ; GHZ
 		TitleCardMap 	$3C	;0,	$120, $FEF4, $134, $40C, $14C, $20C, $14C ; LZ
 		TitleCardMap 	$28	;0,	$120, $FEE0, $120, $3F8, $138, $1F8, $138 ; MZ
@@ -46,6 +35,22 @@ TCard_ConData:
 ; ===========================================================================
 
 ; ---------------------------------------------------------------------------
+; Title Card data (y-pos, routine, frame)
+; ---------------------------------------------------------------------------
+TCard_ItemData:
+	; y-axis position
+	; routine number, frame	number (changes)
+		dc.w $D0
+		dc.b 2,	0		; zone name (frame number changes)
+		dc.w $E4
+		dc.b 2,	7		; "ZONE"
+		dc.w $EA
+		dc.b 2,	8		; act number (frame number changes)
+		dc.w $E0
+		dc.b 2,	$B		; oval
+; ===========================================================================
+
+; ---------------------------------------------------------------------------
 ; Object - zone title cards
 ; ---------------------------------------------------------------------------
 
@@ -58,46 +63,22 @@ TitleCard:
 	; Object Routine Optimization End
 ; ---------------------------------------------------------------------------
 
-; Remove this check with an "actual zone/act" variable
-TCard_CheckSBZ3:	; Routine 0
-		movea.l	a0,a1						; replace current object with 1st item in list
+TCard_Main:	; Routine 0
 		moveq	#0,d0
-		move.b	(v_visualzone).w,d0			; get visual zone/act (Final = 6)
-		move.b	(v_visualact).w,d3			; no need for extra logic
-		move.w	d0,d2						; copy zone to set frame later
+		move.b	(v_visualzone).w,d0				; get visual zone (Final = 6)
+		lsl.w	#4,d0							; multiply zone by 16
+		lea		TCard_Config(pc),a2				; x-position configuration (different for each zone)
+		adda.w	d0,a2							; jump to relevant data
+		lea		TCard_ItemData(pc),a3			; additional data (y-position, routine, frame)
+		lea		(Map_Card).l,a4
+		moveq	#3,d1							; there are 4 items (minus 1 for 1st loop)
+		_move.l	#TitleCard,d2
+		moveq	#60,d3							; title card display time
+		bsr.w	Card_InitPieces
 
-		lea		TCard_ConData(pc),a3		; x/y pos data for all items
-		lsl.w	#4,d0						; multiply zone by 16
-		adda.w	d0,a3						; jump to relevant data
-		lea		TCard_ItemData(pc),a2		; y pos/routine/frame for each item
-		moveq	#3,d1						; there are 4 items (minus 1 for 1st loop)
-
-	.loop:
-		_move.l	#TitleCard,obAddr(a1)
-		move.w	(a3),obX(a1)				; load start x-position
-		move.w	(a3)+,obCard_FinalX(a1)		; load finish x-position (same as start)
-		move.w	(a3)+,obCard_DisplayX(a1)	; load main x-position
-		move.w	(a2)+,obScreenY(a1)			; set y position
-		move.b	(a2)+,obRoutine(a1)			; -> Card_MoveIn
-		move.b	(a2)+,d0					; get frame number
-		bne.s	.act_number					; branch if not 00 (zone name)
-		move.b	d2,d0						; use zone number instead
-
-	.act_number:
-		cmpi.b	#8,d0						; is sprite the act number?
-		bne.s	.make_sprite				; if not, branch
-		add.b	d3,d0						; select the actual Act frame
-
-	.make_sprite:
-		move.b	d0,obFrame(a1)				; display frame	number d0
-		move.l	#Map_Card,obMap(a1)
-		move.w	#make_art_tile(ArtTile_Title_Card,0,1),obGfx(a1)
-		move.b	#$78,obDispWid(a1)
-		clr.b	obRender(a1)
-		move.w	#priority0,obPriority(a1)	; RetroKoH/Devon S3K+ Priority Manager
-		move.w	#60,obCard_Timer(a1)		; set time delay to 1 second
-		lea		object_size(a1),a1			; next object
-		dbf		d1,.loop					; repeat sequence another 3 times
+		move.b	(v_visualzone).w,obFrame(a0)	; set the zone-name mapping for the first card object
+		move.b	(v_visualact).w,d0
+		add.b	d0,object_size*2+obFrame(a0)	; set the act mapping is the third card object
 ; ---------------------------------------------------------------------------
 
 TCard_MoveIn:	; Routine 2
@@ -129,6 +110,87 @@ TCard_ChangeArt:
 		jsr		(AddPLC).w					; load animal patterns
 		bra.w	DeleteObject
 ; ===========================================================================
+
+; ---------------------------------------------------------------------------
+; Stage Result card position configuration
+; ---------------------------------------------------------------------------
+		;    x-start,	x-main
+Got_Config:
+		dc.w 4,			$124		; "SONIC HAS"
+		dc.w -$120,		$120		; "PASSED"
+		dc.w $40C,		$14C		; "ACT" 1/2/3
+
+	if ~~ExtraBonuses
+		dc.w $520,		$120		; score
+		dc.w $540,		$120		; time bonus
+		dc.w $560,		$120		; ring bonus
+		dc.w $20C,		$14C		; oval -- Modified to accomodate toggles
+	else
+									; score not displayed w/ extra bonuses
+		dc.w $520,	$120			; time bonus (shifted left at start)
+		dc.w $540,	$120			; ring bonus (shifted left at start)
+
+		if CoolBonusEnabled
+			dc.w $560,	$120		; cool bonus
+		endif
+
+		dc.w $20C,	$14C			; oval -- Modified to accomodate Cool Bonus toggle
+
+		if PerfectBonusEnabled
+			dc.w $560+($20*CoolBonusEnabled),	$120	; perfect
+		endif
+	endif
+; ===========================================================================
+
+; ---------------------------------------------------------------------------
+; Stage Result card data (y-pos, routine, frame)
+; ---------------------------------------------------------------------------
+Got_ItemData:
+	; y-axis position
+	; routine number, frame	number (changes)
+		dc.w $BC			; "SONIC HAS"
+		dc.b 2,	0
+		dc.w $D0			; "PASSED"
+		dc.b 2,	1
+		dc.w $D6			; "ACT" 1/2/3 -- Modified to accomodate toggles
+		dc.b 2,	got_pieces
+
+	if ~~ExtraBonuses
+	
+		dc.w $EC			; score
+		dc.b 2,	2
+
+		dc.w $FC			; time bonus
+		dc.b 2,	3
+
+		dc.w $10C			; ring bonus
+		dc.b 2,	4
+
+		dc.w $CC			; oval -- Modified to accomodate toggles
+		dc.b 2,	(got_pieces-1)
+
+	else
+	
+		dc.w $F0			; time bonus
+		dc.b 2,	2
+
+		dc.w $100		; ring bonus
+		dc.b 2,	3
+
+		if CoolBonusEnabled
+			dc.w $110	; cool bonus
+			dc.b 2,	4
+		endif
+
+		dc.w $CC			; oval -- Modified to accomodate Cool Bonus toggle
+		dc.b 2,	(got_pieces-1)
+		
+		if PerfectBonusEnabled
+			dc.w $110+($10*CoolBonusEnabled)		; perfect
+			dc.b 2,	got_pieces+3
+		endif
+
+	endif
 
 ; ---------------------------------------------------------------------------
 ; Object - "SONIC HAS PASSED" title card (Really need to rename all of this)
@@ -165,20 +227,24 @@ Got_Main:	; Routine 0
 ; ===========================================================================
 
 	.plc_free:
-		lea		(Got_Config).l,a2
 		moveq	#got_pieces,d1
 		
 	if PerfectBonusEnabled
 		tst.w	(v_perfectringsleft).w			; did you score a Perfect?
-		bne.s	.loop
+		bne.s	.init_pieces
 		addq.w	#1,d1							; if yes, add 1	to d1 (number of sprites)
 	endif
 
 	.init_pieces:
+		lea		Got_Config(pc),a2				; x-position configuration
+		lea		Got_ItemData(pc),a3				; additional data (y-position, routine, frame)
+		lea		(Map_Got).l,a4
 		_move.l	#GotThroughCard,d2
-		lea		(Map_Got).l,a3
-		moveq	#got_pieces,d3					; act number placeholder frame
+		moveq	#0,d3							; set the exit X (no timer)
 		bsr.w	Card_InitPieces
+
+		move.b	(v_act).w,d0
+		add.b	d0,object_size*2+obFrame(a0)	; Act is the third piece
 ; ---------------------------------------------------------------------------
 
 Got_MoveIn:	; Routine 2
@@ -376,58 +442,6 @@ Got_Boundary:	; Routine $10
 		beq.w	DeleteObject
 		rts	
 ; ===========================================================================
-		;    x-start,	x-main,	y-pos,
-		;				routine, frame number
-
-Got_Config:
-		dc.w 4,		$124,	$BC			; "SONIC HAS"
-		dc.b 				2,	0
-
-		dc.w -$120,	$120,	$D0			; "PASSED"
-		dc.b 				2,	1
-
-		dc.w $40C,	$14C,	$D6			; "ACT" 1/2/3 -- Modified to accomodate toggles
-		dc.b 				2,	got_pieces
-
-; ---------------------------------------------------------------------------
-	if ~~ExtraBonuses
-	
-		dc.w $520,	$120,	$EC			; score
-		dc.b 				2,	2
-
-		dc.w $540,	$120,	$FC			; time bonus
-		dc.b 				2,	3
-
-		dc.w $560,	$120,	$10C		; ring bonus
-		dc.b 				2,	4
-
-		dc.w $20C,	$14C,	$CC			; oval -- Modified to accomodate toggles
-		dc.b 				2,	(got_pieces-1)
-
-; ---------------------------------------------------------------------------
-	else
-	
-		dc.w $520,	$120,	$F0			; time bonus
-		dc.b 				2,	2
-
-		dc.w $540,	$120,	$100		; ring bonus
-		dc.b 				2,	3
-
-		if CoolBonusEnabled
-			dc.w $560,	$120,	$110	; cool bonus
-			dc.b 				2,	4
-		endif
-
-		dc.w $20C,	$14C,	$CC			; oval -- Modified to accomodate Cool Bonus toggle
-		dc.b 				2,	(got_pieces-1)
-		
-		if PerfectBonusEnabled
-			dc.w $560+($20*CoolBonusEnabled),	$120,	$110+($10*CoolBonusEnabled)		; perfect
-			dc.b 				2,	got_pieces+3
-		endif
-
-; ---------------------------------------------------------------------------
-	endif
 
 ; ---------------------------------------------------------------------------
 ; Shared results card tally
@@ -482,23 +496,24 @@ SSR_Main:	; Routine 0
 ; ===========================================================================
 
 	.plc_free:
-		lea		(SSR_Config).l,a2			; position, routine & frame settings
 		moveq	#3+(1*PerfectBonusEnabled),d1	; 3 (or 4) additional items
 
-	if SpecialStagesWithAllEmeralds	; Mercury Special Stages Still Appear With All Emeralds
+	if SpecialStagesWithAllEmeralds
 		btst	#7,(v_continues).w
-		beq.s	.loop						; if no, branch
-	else
+		beq.s	.init_pieces				; if no, branch
+	else	; SpecialStagesWithAllEmeralds else
 		cmpi.w	#50,(v_rings).w				; do you have 50 or more rings?
 		blo.s	.init_pieces				; if no, branch
-	endif	; Special Stages Still Appear With All Emeralds	End
+	endif	; SpecialStagesWithAllEmeralds end
 
 		addq.w	#1,d1						; if yes, add 1	to d1 (number of sprites)
 
 	.init_pieces:
+		lea		SSR_Config(pc),a2			; x-position configuration
+		lea		SSR_ItemData(pc),a3			; additional data (y-position, routine, frame)
+		lea		(Map_SSR).l,a4
 		_move.l	#SSResult,d2
-		lea		(Map_SSR).l,a3
-		moveq	#-1,d3						; No act index
+		moveq	#-1,d3						; no exit X or initial timer
 		bsr.w	Card_InitPieces
 ; ---------------------------------------------------------------------------
 
@@ -583,24 +598,47 @@ SSR_ContAni:	; Routine $14
 		bra.w	DisplaySprite
 ; ===========================================================================
 
-		;    x-start,	x-main,	y-pos,
-		;				routine, frame number
+; ---------------------------------------------------------------------------
+; Special Result card position configuration
+; ---------------------------------------------------------------------------
+		;    x-start,	x-main
 SSR_Config:
-		dc.w $20,	$120,	$C4		; "CHAOS EMERALDS"
+		dc.w $20,		$120	; "CHAOS EMERALDS"
+		dc.w $320,		$120	; SCORE
+		dc.w $360,		$120	; RING BONUS
+		dc.w $1EC,		$11C	; Oval
+	if PerfectBonusEnabled
+		dc.w $3A0,		$120	; PERFECT
+		dc.w $3E0,		$120	; CONTINUE (Shifted right)
+	else
+		dc.w $3A0,		$120	; CONTINUE
+	endif
+
+; ===========================================================================
+
+; ---------------------------------------------------------------------------
+; Title Card data (y-pos, routine, frame)
+; ---------------------------------------------------------------------------
+SSR_ItemData:
+	; y-axis position
+	; routine number, frame	number (changes)
+		dc.w $C4	; "CHAOS EMERALDS"
 		dc.b 2,	0
-		dc.w $320,	$120,	$118	; SCORE
+		dc.w $118	; SCORE
 		dc.b 2,	1
-		dc.w $360,	$120,	$128	; RING BONUS
+		dc.w $128	; RING BONUS
 		dc.b 2,	2
-		dc.w $1EC,	$11C,	$C4		; Oval
+		dc.w $C4	; Oval
 		dc.b 2,	3
 	if PerfectBonusEnabled
-		dc.w $3A0,	$120,	$138	; PERFECT
+		dc.w $138	; PERFECT
 		dc.b 2,	9
-	endif
-		dc.w $3A0+($40*PerfectBonusEnabled),	$120,	$138+($10*PerfectBonusEnabled)	; CONTINUE
+		dc.w $148	; CONTINUE (Bumped down)
 		dc.b 2,	6
-; ===========================================================================
+	else
+		dc.w $138	; CONTINUE
+		dc.b 2,	6
+	endif
 
 ; ---------------------------------------------------------------------------
 ; X-axis positions for chaos emeralds
@@ -702,6 +740,11 @@ SSRC_Flash:
 ; Shared card routines
 ; ---------------------------------------------------------------------------
 
+; ---- Initialize card ---------------------
+; a0 = first piece slot, a2 = X records, a3 = Y/routine/frame records, a4 = mappings
+; d1.w = piece count -1
+; d2.l = object address
+; d3.w = title card timer (>0), 0 for exit X only, -1 to skip both
 Card_InitPieces:
 		movea.l	a0,a1							; replace current object with 1st from list
 
@@ -709,28 +752,29 @@ Card_InitPieces:
 		_move.l	d2,obAddr(a1)
 		move.w	(a2)+,d0
 		move.w	d0,obX(a1)						; load start x-position
-		tst.w	d3
-		bmi.s	.load_position
-		move.w	d0,obCard_FinalX(a1)			; Got Through pieces exit toward their start X
-
-	.load_position:
 		move.w	(a2)+,obCard_DisplayX(a1)		; load main x-position
-		move.w	(a2)+,obScreenY(a1)				; load y-position
-		move.b	(a2)+,obRoutine(a1)				; move-in routine
-		moveq	#0,d0
-		move.b	(a2)+,d0						; get frame number
-		cmp.w	d3,d0							; is object the act number? (If SSR, this is $FF)
-		bne.s	.set_frame						; if not, branch
-		add.b	(v_act).w,d0					; add act number to frame number
+		
+		move.w	(a3)+,obScreenY(a1)				; load y-position
+		move.b	(a3)+,obRoutine(a1)				; move-in routine
+		move.b	(a3)+,obFrame(a1)				; set frame number
 
-	.set_frame:
-		move.b	d0,obFrame(a1)					; set frame number
-		move.l	a3,obMap(a1)
+		move.l	a4,obMap(a1)					; set mappings
 		move.w	#make_art_tile(ArtTile_Title_Card,0,1),obGfx(a1)
 		clr.b	obRender(a1)
 		move.w	#priority0,obPriority(a1)		; RetroKoH/Devon S3K+ Priority Manager
+
+		tst.w	d3								; was a time or exit value given?
+		bmi.s	.next_piece						; if not, branch
+		beq.s	.set_exit_x						; if 00, we will only set an exit X (no timer)
+		move.b	#$78,obDispWid(a1)
+		move.w	d3,obCard_Timer(a1)
+
+	.set_exit_x:
+		move.w	d0,obCard_FinalX(a1)			; set to exit toward their starting X
+
+	.next_piece:
 		lea		object_size(a1),a1
-		dbf		d1,.loop						; repeat [got_pieces] times
+		dbf		d1,.loop						; repeat for all pieces
 
 		rts
 ; ===========================================================================
