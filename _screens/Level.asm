@@ -4,6 +4,22 @@
 
 GM_Level:
 		bset	#7,(v_gamemode).w			; add $80 to screen mode (for pre level sequence)
+
+	; Determine visual zone and act before loading title card art
+		move.w	(v_zone).w,d0
+		cmpi.w	#(id_LZ<<8)+3,d0			; is the current level SBZ3 (LZ4)?
+		bne.s	.check_fz					; if not, branch
+		move.w	#(id_SBZ<<8)+2,d0			; note as SBZ3 visually
+		bra.s	.store_visual
+
+	.check_fz:
+		cmpi.w	#(id_SBZ<<8)+2,d0			; is the current level Final Zone (SBZ3)?
+		bne.s	.store_visual				; if not, branch
+		move.w	#(id_FinalZone<<8)+2,d0		; note as Final Zone, visually
+
+	.store_visual:
+		move.w	d0,(v_visualzone).w			; store zone/act to be displayed visually
+
 		tst.w	(f_demo).w
 		bmi.s	Level_NoMusicFade
 
@@ -91,28 +107,14 @@ Level_NoMusicFade:
 		locVRAM	ArtTile_Title_Card*tile_size,d1	; VRAM location to be set AFTER interrupts disabled
 
 		moveq	#0,d0
-		move.b	(v_zone).w,d0
-
-		cmpi.w	#(id_LZ<<8)+3,(v_zone).w	; check if level is SBZ3
-		bne.s	.chkFinal
-		moveq	#$28,d0						; load title card art for SBZ
-		bra.s	.cont
-
-.chkFinal:
-		cmpi.w	#(id_SBZ<<8)+2,(v_zone).w	; check if level is FZ
-		bne.s	.normalLoad
-		lea		Art_TitCardFZ,a0									; load title card patterns
-		move.l	#((Art_TitCardFZ_End-Art_TitCardFZ)/tile_size)-1,d0	; # of tiles
-		bra.s	.load
-
-.normalLoad:
+		move.b	(v_visualzone).w,d0			; get visual zone ID for title cards
 		lsl.w	#3,d0						; zone * 8
-.cont:
 		lea		(Art_TitleCardZones).l,a2	; a2 = Art_TitleCardZones address
 		adda.w	d0,a2						; a2 = Art_TitleCardZones + zone offset (HAME: Replace lea instruction)
-		movea.l	(a2)+,a0					; a0 = zone's art file movea.l?
+		movea.l	(a2)+,a0					; a0 = zone's art file 
 		move.l	(a2),d0						; # of tiles
-.load:
+
+	.load:
 		jsr		(LoadUncArt).w
 
 	; TheBlad768/RetroKoH Title Card Optimization
