@@ -33,8 +33,6 @@ GM_Results:
 		jsr		(ExecuteObjects).l
 		jsr		(BuildSprites).l
 
-		clr.l	(v_fg_scroll_flags).w		; FG and BG1
-		clr.l	(v_bg2_scroll_flags).w		; BG2 and BG3
 		clr.b	(f_water_pal_full).w		; $FFFFF64E in your build
 		move.b	#1,(f_scorecount).w			; draw the starting score
 
