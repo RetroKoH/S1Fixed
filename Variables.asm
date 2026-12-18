@@ -420,10 +420,10 @@ v_vbla_word = v_vbla_count+2 		; low word for vertical interrupt counter (2 byte
 v_vbla_byte = v_vbla_word+1			; low byte for vertical interrupt counter
 v_zone:				ds.b	1		; current zone number
 v_act:				ds.b	1		; current act number
+v_visualzone:		ds.b	1		; current zone shown on title cards
+v_visualact:		ds.b	1		; current act shown on title cards
 v_lives:			ds.b	1		; number of lives
-				ds.b	1		; unused
 v_air:				ds.b	1		; air remaining while underwater
-				ds.b	1		; unused
 v_lastspecial:		ds.b	1		; last special stage number
 				ds.b	1		; unused
 v_continues:		ds.b	1		; number of continues
