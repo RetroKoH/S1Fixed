@@ -187,15 +187,21 @@ v_snddriver_ram:	SMPS_RAM		; sound driver state
 
 v_gamemode:			ds.b	1		; game mode (00=Sega; 04=Title; 08=Demo; 0C=Level; 10=SS; 14=Cont; 18=End; 1C=Credit; +8C=PreLevel)
 v_lastbgmplayed:	ds.b	1		; last bgm played (Used by RestartMusic)
-v_jpadheld_dup:		ds.b	1		; joypad input - held, duplicate (can be overridden by demos)
-v_jpadpressed_dup:	ds.b	1		; joypad input - pressed, duplicate (can be overridden by demos)
-v_jpadheld_actual:	ds.b	1		; joypad input - held, actual
-v_jpadpressed_actual:	ds.b	1	; joypad input - pressed, actual
 
-v_jpadheld_dup_xyz:			ds.b	1	; joypad input - held, duplicate (Hivebrain 6-button support)
-v_jpadpressed_dup_xyz:		ds.b	1	; joypad input - pressed, duplicate (Hivebrain 6-button support)
-v_jpadheld_actual_xyz:		ds.b	1	; joypad input - held, actual (Hivebrain 6-button support)
-v_jpadpressed_actual_xyz:	ds.b	1	; joypad input - pressed, actual (Hivebrain 6-button support)
+; ----- Joypad RAM ----------------------------------------------------------
+v_jpadheld_dup:			ds.b	1	; joypad input - held, duplicate (can be overridden by demos)
+v_jpadpressed_dup:		ds.b	1	; joypad input - pressed, duplicate (can be overridden by demos)
+
+v_jpadheld_actual:		ds.b	1	; joypad input - held, actual
+v_jpadpressed_actual:	ds.b	1	; joypad input - pressed, actual
+v_jpadheld_6btn:		ds.b	1	; joypad input - P1 held (6-button controller extra inputs)
+v_jpadpressed_6btn:		ds.b	1	; joypad input - P1 pressed (6-button controller extra inputs)
+
+v_jpadheld_p2:			ds.b	1	; joypad input - held, actual
+v_jpadpressed_p2:		ds.b	1	; joypad input - pressed, actual
+v_jpadheld_p2_6btn:		ds.b	1	; joypad input - held, actual (Hivebrain 6-button support)
+v_jpadpressed_p2_6btn:	ds.b	1	; joypad input - pressed, actual (Hivebrain 6-button support)
+; ---------------------------------------------------------------------------
 
 	if S3KUnderwaterPalette
 v_watertranstable:	ds.l	1		; address of the water transition table
@@ -206,7 +212,6 @@ v_watertranstable:	ds.l	1		; address of the water transition table
 v_levelheader_id:	ds.w	1		; ID of the Level Header (2 bytes)
 v_vdp_buffer1:		ds.w	1		; VDP register $81 buffer - contains $8134 which is sent to vdp_control_port
 v_sram_errorcode:	ds.l	1		; SRAM error code
-				ds.b	2		; unused
 v_countdown:		ds.w	1		; decrements every time VBlank runs, used as a general purpose frame timer (often for demo timer)
 v_scrposy_vdp:		ds.w	1		; foreground y position, sent to VSRAM during VBlank
 v_bgscrposy_vdp:	ds.w	1		; background y position, sent to VSRAM during VBlank

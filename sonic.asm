@@ -137,9 +137,9 @@ ErrorTrap:
 ; ===========================================================================
 
 EntryPoint:
-		tst.l	(z80_port_1_control).l ; test port A & B control registers
+		tst.l	(port_1_control).l ; test port A & B control registers
 		bne.s	PortA_Ok
-		tst.w	(z80_expansion_control).l ; test port C control register
+		tst.w	(expansion_control).l ; test port C control register
 
 PortA_Ok:
 		bne.s	SkipSetup ; Skip the VDP and Z80 setup code if port A, B or C is ok...?
@@ -294,7 +294,7 @@ zStartupCodeEndLoc:
 
 GameProgram:
 		tst.w	(vdp_control_port).l
-		btst	#6,(z80_expansion_control+1).l
+		btst	#6,(expansion_control+1).l
 		beq.s	CheckSumCheck
 		cmpi.l	#'init',(v_init).w ; has checksum routine already run?
 		beq.w	GameInit	; if yes, branch
@@ -941,18 +941,56 @@ HBlank:
 ; ===========================================================================
 
 ; ---------------------------------------------------------------------------
-; Subroutine to	initialise joypads
+; Subroutine to initialize joypads and check if either port is using
+; a 6-button controller. MSB is set in v_jpadhold_6btn/v_jpadhold_6btn_p2
+; if one has been detected.
+; For reference, see: https://www.plutiedev.com/controllers#6-button
+; ---------------------------------------------------------------------------
+
+; Small helper macro that toggles the TH line and adds the required delay
+; so the controller can output the correct button states. Defined as a macro
+; to avoid repeating the same move/nop sequence over and over.
+PollTH	macro	hiPoll
+		if hiPoll>0
+			move.b	#$40,(a1)				; read D-Pad, B, and C input (hi poll)
+		else
+			move.b	#0,(a1)					; read A and Start input (lo poll)
+		endif
+		nop									; wait a bit after polling
+		nop									; (bus synchronization)
+	endm
 ; ---------------------------------------------------------------------------
 
 JoypadInit:
-		stopZ80
-		waitZ80
-		moveq	#$40,d0
-		move.b	d0,(z80_port_1_control+1).l		; init port 1 (joypad 1)
-		move.b	d0,(z80_port_2_control+1).l		; init port 2 (joypad 2)
-		move.b	d0,(z80_expansion_control+1).l	; init port 3 (expansion/extra)
-		startZ80
-		rts	
+		stopZ80								; stop the Z80
+		waitZ80								; wait until it has fully stopped
+
+		moveq	#$40,d0						; set TH high
+		move.b	d0,(port_1_control+1).l		; init port 1 (joypad 1)
+		move.b	d0,(port_2_control+1).l		; init port 2 (joypad 2)
+		move.b	d0,(expansion_control+1).l	; init port 3 (expansion/extra)
+		
+		lea		(port_1_data+1).l,a1		; load address to read controller 1 data
+		bsr.s	.check6btn					; check whether it's a 6-button controller
+		sne.b	(v_jpadheld_6btn).w			; set P1 to 6-button controller flag if it is
+
+		lea		(port_2_data+1).l,a1		; load address to read controller 2 data
+		bsr.s	.check6btn					; check whether it's a 6-button controller
+		sne.b	(v_jpadheld_p2_6btn).w		; set P2 to 6-button controller flag if it is
+		
+		startZ80							; restart Z80
+		rts									; return
+; ===========================================================================
+
+.check6btn:
+		PollTH	1							; 1st TH poll (hi)
+		PollTH	0							; 2nd TH poll (lo)
+		PollTH	1							; 3rd TH poll (hi)
+		PollTH	0							; 4th TH poll (lo)
+		PollTH	1							; 5th TH poll (hi)
+		PollTH	0							; 6th TH poll (lo)
+		cmpi.b	#%00110011,(a1)				; check if 6th TH poll returned 3-button controller data
+		rts									; CCR check is done after the return
 ; End of function JoypadInit
 ; ===========================================================================
 
@@ -961,65 +999,62 @@ JoypadInit:
 ; ---------------------------------------------------------------------------
 
 ReadJoypads:
-		lea		(v_jpadheld_actual).w,a0	; address where joypad states are written
-		lea		(z80_port_1_data+1).l,a1	; first	joypad port
-		bsr.s	.read						; do the first joypad
-		addq.w	#2,a1						; do the second	joypad
+		lea		(port_1_data+1).l,a1		; first joypad port
+		lea		(v_jpadheld_actual).w,a0	; address where P1 joypad states are written to
 
 	.read:
-		move.b	#0,(a1)						; poll joypad data port (00SA 00DU)
-		nop	
-		nop	
-		move.b	(a1),d0						; get joypad port data (d0 = 00SA 00DU)
-		add.b	d0,d0
-		add.b	d0,d0						; d0 = SA00DU00
-		andi.b	#$C0,d0						; d0 = SA000000
-		move.b	#$40,(a1)					; poll joypad data port again (00CB RLDU)
-		nop	
-		nop	
-		move.b	(a1),d1						; get joypad port data (d1 = 00CB RLDU)
+		bsr.s	.read_3btn					; read standard 3-button inputs for P1
+		tst.b	(a0)						; is P1 using a 6-button controller?
+		bpl.s	.readP2						; if not, branch
+		bsr.s	.read_6btn					; read additional 6-button inputs for P1
 
-	; Hivebrain 6-button support
-		move.b	#0,(a1)						; poll joypad data port
-		nop	
-		nop	
-		move.b	#$40,(a1)
-		nop	
-		nop	
-		move.b	#0,(a1)
-		nop	
-		nop	
-		move.b	#$40,(a1)					; set port to read 00CBMXYZ
-		nop	
-		nop	
-		move.b	(a1),d2						; d2 = 00CBMXYZ
-		
-		andi.b	#%00111111,d1				; d1 = 00CBRLDU
-	; 6-button support end
+	.readP2:
+		lea		(port_2_data+1).l,a1		; set to read second joypad port
+		lea		(v_jpadheld_p2).w,a0		; address where P2 joypad states are written to
 
-		or.b	d1,d0						; fuse together into one joypad bit array
-		not.b	d0
-		move.b	(a0),d1						; get press button data
-		eor.b	d0,d1						; toggle off buttons that are being held
-		move.b	d0,(a0)+					; put raw joypad input (for held buttons) in F604/F606
-		and.b	d0,d1
-		move.b	d1,(a0)+					; put pressed controller input in F605/F607
+		bsr.s	.read_3btn					; read standard 3-button inputs for P2
+		tst.b	(a0)						; is P2 using a 6-button controller?
+		bpl.s	.return						; if not, branch
+		bsr.s	.read_6btn					; read additional 6-button inputs for P2
 
-	; Hivebrain 6-button support
-		not.b	d2							; invert bits, so that 1 = pressed
-		andi.b	#%00001111,d2				; d2 = 0000MXYZ
-		move.b	(a0),d1						; d1 = previous joypad state
-		eor.b	d2,d1
-		move.b	d2,(a0)+					; v_joypad_hold_actual_xyz = 0000MXYZ
-		and.b	d2,d1						; d1 = new joypad inputs only
-		move.b	d1,(a0)+					; v_joypad_press_actual_xyz = 0000MXYZ (new only)
-	; 6-button support end
+	.return:
+		rts									; return
+; ---------------------------------------------------------------------------
 
-		rts	
+.read_3btn:
+		; 3-Button inputs (SACBRLDU)
+		PollTH	1							; 1st TH poll (hi)
+		moveq	#%00111111,d0				; clear all other inputs from the hi-poll (for sanity)
+		and.b	(a1),d0						; write D-Pad, B, and C input states to d0
+		PollTH	0							; 2nd TH poll (lo)
+		moveq	#%00110000,d1				; clear all other inputs from the lo-poll (up and down)
+		and.b	(a1),d1						; write A and Start input states to d1
+		lsl.b	#2,d1						; move A and Start to highest bits
+		or.b	d1,d0						; merge both poll results into d0
+		; write result to v_jpadheld/v_jpadpressed
+
+	.toJpadRam:
+		not.b	d0							; flip bits so that 0=released and 1=pressed
+		move.b	(a0),d1						; get buttons held the previous frame
+		move.b	d0,(a0)+					; write new HELD buttons
+		eor.b	d0,d1						; xor with buttons held this frame
+		and.b	d0,d1						; find buttons pressed this frame
+		move.b	d1,(a0)+					; write new PRESSED buttons
+		rts									; return
+; ---------------------------------------------------------------------------
+
+.read_6btn:
+		; 6-button inputs (0000MXYZ)
+		PollTH	1							; 3rd TH poll (hi)
+		PollTH	0							; 4th TH poll (lo)
+		PollTH	1							; 5th TH poll (hi)
+		PollTH	0							; 6th TH poll (lo)
+		PollTH	1							; 7th TH poll (hi, extra buttons are returned now)
+		moveq	#%00001111,d0				; clear all other inputs from the poll
+		and.b	(a1),d0						; write MODE, X, Y, Z input states to d0
+		bra.s	.toJpadRam					; write result to v_jpadhold_6btn/v_jpadpress_6btn
 ; End of function ReadJoypads
 ; ===========================================================================
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
 
 
 VDPSetupGame:
@@ -1990,11 +2025,38 @@ MusicList:
 		include	"_inc/Oscillatory Routines.asm"
 
 ; ---------------------------------------------------------------------------
-; Subroutine to	change synchronised animation variables (rings, giant rings)
+; Subroutine to test 6-button controller inputs
 ; ---------------------------------------------------------------------------
 
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
+SixButtonController_Test:
+		tst.b	(v_jpadheld_6btn).w		; is a 6-button controller plugged in for P1?
+		bpl.s	.return				; if not, branch
 
+		btst	#bitX,(v_jpadheld_6btn).w	; was X-button HELD?
+		beq.s	.notX				; if not, branch
+		jmp	(CollectRing).l			; add 1 ring every frame
+.notX:
+		btst	#bitY,(v_jpadpressed_6btn).w	; was Y-button PRESSED?
+		beq.s	.notY				; if not, branch
+		jmp	(ExtraLife).l			; add 1 extra life
+.notY:
+		btst	#bitZ,(v_jpadpressed_6btn).w	; was Z-button PRESSED?
+		beq.s	.notZ				; if not, branch
+		lea	(v_player).w,a0			; load Sonic object to a0
+		jmp	(HurtSonic).l			; simulate getting damaged
+.notZ:
+		btst	#bitMode,(v_jpadpressed_6btn).w	; was MODE button PRESSED?
+		beq.s	.return				; if not, branch
+		move.b	#1,(f_restart).w		; restart current level
+
+.return:
+		rts					; return
+; End of function SixButtonController_Test
+; ===========================================================================
+
+; ---------------------------------------------------------------------------
+; Subroutine to	change synchronised animation variables (rings, giant rings)
+; ---------------------------------------------------------------------------
 
 SynchroAnimate:
 
