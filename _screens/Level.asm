@@ -568,6 +568,7 @@ Level_SkipDeform:
 		jsr		(ObjPosLoad).l
 		bsr.w	PaletteCycle
 		bsr.w	OscillateNumDo
+		bsr.w	SixButtonController_Test
 		bsr.w	SynchroAnimate
 		bsr.w	SignpostArtLoad
 		jsr		(AnimateLevelGfx).l

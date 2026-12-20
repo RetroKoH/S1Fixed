@@ -24,10 +24,11 @@ z80_ram:					equ $A00000	; start of Z80 RAM
 z80_ram_end:				equ $A02000	; end of non-reserved Z80 RAM
 
 z80_version:				equ $A10001
-z80_port_1_data:			equ $A10002
-z80_port_1_control:			equ $A10008
-z80_port_2_control:			equ $A1000A
-z80_expansion_control:		equ $A1000C
+port_1_data:				equ $A10002
+port_2_data:				equ $A10004
+port_1_control:				equ $A10008
+port_2_control:				equ $A1000A
+expansion_control:			equ $A1000C
 z80_bus_request:			equ $A11100
 z80_reset:					equ $A11200
 ym2612_a0:					equ $A04000
@@ -147,11 +148,11 @@ btnABC:		equ btnA+btnB+btnC			; A, B or C		($70)
 btnABCSt:	equ btnA+btnB+btnC+btnStart	; A/B/C/Start	($F0)
 
 ; Joypad input (6-button support)
-bitM:		equ 3
+bitMode:	equ 3
 bitX:		equ 2
 bitY:		equ 1
 bitZ:		equ 0
-btnM:		equ 1<<bitM					; Mode			($08)
+btnMode:	equ 1<<bitMode				; Mode			($08)
 btnX:		equ 1<<bitX					; X				($04)
 btnY:		equ 1<<bitY					; Y				($02)
 btnZ:		equ 1<<bitZ					; Z				($01)
