@@ -108,13 +108,39 @@ LevelDataLoad_2:
 ; ---------------------------------------------------------------------------
 
 LevelLayoutLoad:
-		move.w	(v_zone).w,d0
-		ror.b	#2,d0				; lsl.b	#6,d0 > Filter Optimized Shifting
+		move.w	(v_zone).w,d0				; get zone and act
+		ror.b	#2,d0						; lsl.b	#6,d0 > Filter Optimized Shifting
 		lsr.w	#4,d0
+
+	if SkipLevelArtLoad
+	; QuickRestart skips layout decompression if all 4 checks pass
+		move.w	d0,d1						; copy zone offset key to d1
+		addq.w	#1,d1						; reserve zero for an empty cache
+		tst.b	(f_deathflag).w				; is quick restart death flag set?
+		beq.s	.load						; if not, load layout
+		tst.b	(f_restart).w				; is this a direct level restart (after end of level)?
+		beq.s	.load						; if not, load layout
+		tst.b	(f_layoutchanged).w			; did the layout change (LZ3)?
+		bne.s	.load						; if yes, load layout
+		cmp.w	(v_layoutloaded).w,d1		; check current loaded level/act key
+		bne.s	.load						; if not matching, load layout
+		rts									; return if we don't need to reload layout
+
+	.load:
+		move.w	d1,-(sp)					; store key in the stack until layout has been loaded
+	endif
+
 		lea		(Level_Index).l,a0
-		movea.l	(a0,d0.w),a0		; for longword pointers - RetroKoH
-		;adda.w	(a0,d0.w),a0		; for wordlength pointers
+		movea.l	(a0,d0.w),a0				; for longword pointers - RetroKoH
+		;adda.w	(a0,d0.w),a0				; for wordlength pointers
 		lea		(v_lvllayout).w,a1
-		bra.w	KosPlusDec			; MJ: decompress layout
+	if SkipLevelArtLoad
+		bsr.w	KosPlusDec					; MJ: decompress layout
+		move.w	(sp)+,(v_layoutloaded).w	; save key to memory
+		clr.b	(f_layoutchanged).w			; clear dirty flag (for LZ3)
+		rts
+	else
+		bra.w	KosPlusDec					; MJ: decompress layout
+	endif
 ; End of function LevelLayoutLoad
 ; ===========================================================================

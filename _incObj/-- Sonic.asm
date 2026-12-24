@@ -3179,10 +3179,23 @@ GameOver:
 ; ===========================================================================
 
 	.chkTimeOver:
-		move.b	#60,obRestartTimer(a0)			; set time delay to 1 second
 		tst.b	(f_timeover).w					; is TIME OVER tag set?
-		beq.s	.end							; if not, branch
+		bne.s	.timeOver						; if yes, branch
 
+	if QuickRestart
+		cmpi.b	#id_Level,(v_gamemode).w		; use the shorter delay during normal gameplay
+		bne.s	.normalDelay					; use a normal delay if we somehow die in a demo
+		move.b	#15,obRestartTimer(a0)			; wait 15 frames after Sonic leaves the screen
+		rts
+
+	.normalDelay:
+	endif
+		move.b	#60,obRestartTimer(a0)			; 1 second delay
+	
+	.end:
+		rts
+
+	.timeOver:
 		clr.b	obRestartTimer(a0)
 		_move.l	d1,(v_gameovertext1+obAddr).w	; load TIME object
 		_move.l	d1,(v_gameovertext2+obAddr).w	; load OVER object
@@ -3201,10 +3214,6 @@ GameOver:
 		move.b	d0,(v_lastbgmplayed).w	; store last played music
 		jmp		(QueueSound1).w			; play game over music
 	endif
-; ===========================================================================
-
-	.end:
-		rts	
 ; End of function GameOver
 ; ===========================================================================
 

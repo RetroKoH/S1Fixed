@@ -372,14 +372,16 @@ Level_SkipTtlCard:
 		bsr.w	DeformLayers					; initialize background deformation
 		bsr.w	LevelDataLoad					; load level art -- Clownacy Level Art Loading + load block mappings and palettes
 		
-	if QuickRestart
-		clr.b	(f_deathflag).w					; clear flag noting we are restarting the level from death
-	endif
-		
 		disable_ints
 		bsr.w	LoadTilesFromStart				; fully draw the foreground and background once before fade-in
 		enable_ints
+
 		bsr.w	ColIndexLoad
+
+	if QuickRestart
+		clr.b	(f_deathflag).w					; clear flag noting we are restarting the level from death
+	endif
+
 		bsr.w	LZWaterFeatures
 		_move.l	#SonicPlayer,(v_player+obAddr).w	; load Sonic object
 
