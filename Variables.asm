@@ -448,12 +448,13 @@ v_timecent = v_time+3				; time - centiseconds
 v_score:			ds.l	1		; score
 
 	if QuickRestart
-				ds.b	3		; unused
+v_layoutloaded:		ds.w	1		; loaded Level_Index offset + 1 (0 means empty)
+v_colloaded:		ds.w	1		; loaded ColPointers offset + 1 (0 means empty)
+f_layoutchanged:	ds.b	1		; flag noting that the loaded act layout has been modified
 v_currentzonebgm:	ds.b	1		; current bgm (used for BGM check to ensure we don't need to restart music)
 f_deathflag:		ds.b	1		; flag noting level restart from death, allowing quick restarts
-
 	else
-				ds.b	5		; unused
+				ds.b	7		; unused
 	endif
 
 v_centstep:			ds.b	1		; value used to increment centiseconds
@@ -481,7 +482,6 @@ v_emeralds:			ds.b	1		; number of chaos emeralds
 v_emldlist:			ds.b	1		; emerald bitfield
 v_perfectringsleft:	ds.w	1
 v_perfectringsflag:	ds.w	1
-				ds.b	2		; unused
 v_oscillate:		ds.w	1		; oscillation bitfield
 v_timingandscreenvariables:
 v_timingvariables:	ds.b	$40		; values which oscillate - for swinging platforms, et al

@@ -223,11 +223,14 @@ DLE_LZ3:
 		beq.s	loc_6F28
 		move.w	#$1718,(a1)					; modify level layout to open a path out of the endless slide
 											; (Replace this chunk, and the next one, w/ chunks $17 and $18, respectively).
+	if SkipLevelArtLoad
+		st.b	(f_layoutchanged).w			; restore the original layout on a death retry
+	endif
 		move.w	#sfx_Rumbling,d0
-		bsr.w	QueueSound2			; play rumbling sound
+		bsr.w	QueueSound2					; play rumbling sound
 
 loc_6F28:
-	; New DLE by RetroKoH to seal off the boss area near the fight
+	; New DLE by RetroKoH to seal off the boss area near the fight (Gonna change or revert this)
 		tst.b	(f_switch+8).w				; has switch 8 been triggered? (At the start, next to the endless slide)
 		bne.s	DLE_LZ3_BossChk				; if yes, branch
 		cmpi.w	#$1BE8,(v_screenposx).w
