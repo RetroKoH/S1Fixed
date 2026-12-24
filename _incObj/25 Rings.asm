@@ -298,7 +298,7 @@ RLoss_Bounce:	; Routine 2
 		; Ring Timers Fix End
 		; RHS Accidental Ring Deletion Fix
 		cmpi.w	#LevelYWrapTop,(v_limittop).w	; is vertical wrapping enabled?
-		beq.w	.no_wrap						; if so, branch
+		beq.w	.wrap						; if so, branch
 		; Accidental Ring Deletion Fix End
 		move.w	(v_limitbtm).w,d0
 		addi.w	#$E0,d0
@@ -306,7 +306,7 @@ RLoss_Bounce:	; Routine 2
 		blt.w	DeleteObject				; if yes, branch (change to signed to avoid losing them at the top boundary)
 		; Mercury Ring Flashing Effect
 
-	.no_wrap:
+	.wrap:
 	; RetroKoH/DeltaW Enemies Drop Rings Mod
 	; Lost Rings Attract code originally from ReadySonic (Mercury)
 	if EnemyRingsAttract
