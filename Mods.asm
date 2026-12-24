@@ -163,6 +163,11 @@ MotobugBehaviorMod: = 0
 ; Function: Makes Chopper flip over the bridge when jumping in the air, making the leap a little more realistic.
 ChopperAnimationTweak: = 1
 
+; Name: Caterkiller Destruction Mod
+; Credit: RetroKoH (inspired by Sonic 1 Mania (S1 2013 hack))
+; Function: Makes Caterkiller's body break apart and fall away when destroyed (parts don't hurt you in this case).
+CaterkillerDeathMod: = 0
+
 ; Name: Jaws Bubble Generating
 ; Credit: RetroKoH
 ; Function: Makes Jaws produce small bubbles from its back when swimming

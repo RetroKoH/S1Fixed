@@ -5,7 +5,7 @@
 obCat_Inertia:			equ obVelY			; 2 bytes | formerly obInertia. Needed to change after shifting OSTs for the updated Priority Manager.
 										; Caterkiller uses obXVel but doesn't use obYVel (unless broken).
 
-obCat_WaitTime:			equ objoff_29		; 1 byte  | time to wait between actions
+obCat_WaitTime:			equ objoff_29		; 1 byte  | time to wait between actions (Also used by CaterkillerDeathMod for body segments)
 obCat_FloorMap:			equ objoff_2C		; 16 bytes| height map of floor beneath caterkiller (16 bytes)
 obCat_SegmentPos:		equ objoff_3C		; 1 byte  | segment position - starts as 0/4/8/$A, increments as it moves
 obCat_Mode:				equ objoff_3D		; 1 byte  | bit 4 (+$10) = mouth is open/segment moving up; bit 7 (+$80) = update animation
@@ -26,6 +26,9 @@ Cat_Index:	offsetTable
 		offsetTableEntry.w Cat_BodySeg1
 		offsetTableEntry.w Cat_Delete
 		offsetTableEntry.w Cat_Fragment
+	if CaterkillerDeathMod
+		offsetTableEntry.w Cat_Body_Fall
+	endif
 ; ===========================================================================
 
 Cat_Fall:
@@ -212,8 +215,7 @@ Cat_Floor:
 	.undulate_next:
 		subq.b	#2,ob2ndRout(a0)			; goto Cat_Undulate next
 		move.b	#7,obCat_WaitTime(a0)		; set timer for delay
-		clr.w	obVelX(a0)					; stop moving
-		clr.w	obCat_Inertia(a0)
+		clr.l	obVelX(a0)					; stop moving (also clears obCat_Inertia)
 		rts	
 ; ===========================================================================
 
@@ -259,6 +261,24 @@ Cat_BodySeg2:	; Routine 6
 
 Cat_BodySeg1:	; Routine 4, 8
 		movea.w	obCat_Parent(a0),a1			; get obj RAM of head/previous body segment
+
+	if CaterkillerDeathMod
+		cmpi.b	#$E,obRoutine(a1)			; has the preceding segment been detached?
+		beq.w	Cat_Body_Detach				; if yes, branch
+		cmpi.b	#4,obRoutine(a0)			; is this the first body segment?
+		bne.s	.check_status				; if not, branch. Only the first one follows the head
+
+	; Has the head been destroyed?
+		_move.l	obAddr(a1),d0
+		and.l	#$FFFFFF,d0
+		cmpi.l	#ExplosionItem,d0
+		blo.s	.check_status
+		cmpi.l	#ExItem_Animate,d0
+		bls.w	Cat_Body_Detach				; branch if parent is broken head
+
+	.check_status:
+	endif
+
 		tst.b	obStatus(a0)
 		bmi.w	Cat_Body_Break				; branch if caterkiller is broken
 		move.b	obCat_Mode(a1),obCat_Mode(a0)	; copy animation mode flags
@@ -320,6 +340,7 @@ Cat_BodySeg1:	; Routine 4, 8
 		cmpi.b	#$C,obRoutine(a1)
 		beq.s	Cat_Body_Break				; branch if parent is broken body segment
 
+	if ~~CaterkillerDeathMod
 		; Each sub-object deletes itself when it detects that its
 		; parent is going to delete itself. This mostly works, but
 		; does cause the sub-object to linger for one frame longer
@@ -335,6 +356,7 @@ Cat_BodySeg1:	; Routine 4, 8
 		bls.s	.delete						; branch if parent is broken head
 
 	.notexplosion:
+	endif
 		; Is the parent going to delete itself?
 		cmpi.b	#$A,obRoutine(a1)
 		bne.s	.display					; branch if parent is set to delete
@@ -352,8 +374,8 @@ Cat_BodySeg1:	; Routine 4, 8
 
 	.display:
 		jmp		(DisplayAndCollision).l		; S3K TouchResponse
-
 ; ===========================================================================
+
 Cat_FragSpeed:
 		dc.w -$200					; head x speed
 		dc.w -$180					; body x speed
@@ -394,3 +416,55 @@ Cat_Fragment:	; Routine $C
 		bpl.w	Cat_ChkGone					; if not, branch
 		jmp		(DisplayAndCollision).l		; S3K TouchResponse
 ; ===========================================================================
+
+	if CaterkillerDeathMod
+Cat_Body_Detach:
+	; Copy of the Head_Break code that moves the fragments (slightly different)
+		moveq	#0,d0
+		move.b	obRoutine(a0),d0			; get body routine number (4/6/8)
+		move.w	Cat_FragSpeed-4(pc,d0.w),d0	; get speed of specified segment
+		btst	#staFlipX,obStatus(a0)
+		beq.s	.no_xflip
+		neg.w	d0							; reverse if xflipped
+
+	.no_xflip:
+		asr.w	#1,d0
+		move.w	d0,obVelX(a0)				; set x speed
+		move.w	#-$200,obVelY(a0)			; set y speed
+
+		clr.b	obColType(a0)				; clear collision
+		clr.b	obCat_WaitTime(a0)			; start at the visible phase
+		move.b	#$E,obRoutine(a0)			; -> Cat_Body_Fall
+		; Keep the slot alive this frame so the following segment sees routine $E.
+		jmp		(DisplaySprite).l
+; ===========================================================================
+
+Cat_Body_Fall:	; Routine $E
+		jsr		(ObjectFall).l
+
+		move.w	obX(a0),d0
+		sub.w	(v_screenposx).w,d0
+		addi.w	#16,d0
+		cmpi.w	#screen_width+32,d0
+		bhs.w	Cat_Delete					; delete if out of range horizontally
+
+		move.w	obY(a0),d0
+		sub.w	(v_screenposy).w,d0
+		addi.w	#16,d0
+		cmpi.w	#LevelYWrapTop,(v_limittop).w	; is vertical wrapping enabled?
+		bne.s	.check_y					; if not, branch
+		andi.w	#LevelYWrapMask,d0
+
+	.check_y:
+		cmpi.w	#screen_height+32,d0
+		bhs.w	Cat_Delete					; delete if out of range horizontally
+
+		addq.b	#1,obCat_WaitTime(a0)
+		btst	#1,obCat_WaitTime(a0)
+		bne.s	.hide						; two frames visible, two frames hidden
+		jmp		(DisplaySprite).l
+
+	.hide:
+		rts
+; ===========================================================================
+	endif
