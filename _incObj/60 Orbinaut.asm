@@ -4,6 +4,8 @@
 ; OST Constants
 	if SLZOrbinautBehaviourMod	; Mercury SLZ Orbinaut Behaviour Mod
 obOrb_OrbDist:			equ objoff_2E		; 1 byte  | distance of child orbs
+	endif
+	if SLZOrbinautBehaviourMod|OrbinautDeathMod
 obOrb_OrbTimer:			equ objoff_2F		; 1 byte  | frame timer for child orbs
 	endif
 
@@ -195,7 +197,11 @@ Orb_Spikeball:
 		movea.w	obOrb_Parent(a0),a1
 		; does parent object still exist? (d1 = obAddr)?
 		cmp_addr	#Orbinaut,obAddr(a1),d1
+	if OrbinautDeathMod
+		bne.w	OrbSBall_ParentGone			; if not, call break apart function
+	else
 		bne.w	DeleteObject				; if not, delete
+	endif
 		cmpi.b	#2,obFrame(a1)				; is orbinaut angry?
 		bne.w	.circle						; if not, branch
 
@@ -290,6 +296,16 @@ Orb_Pause:			; Orbinaut Routine 6
 		bra.w	DisplayAndCollision
 
 OrbSBall_MoveOut:	; Spikeball Routine 4
+	if OrbinautDeathMod
+	; Has the head been destroyed?
+		movea.w	obOrb_Parent(a0),a1
+		cmp_addr	#ExplosionItem,obAddr(a1),d1
+		blo.s	.countdown
+		cmpi.l	#ExItem_Animate,d1
+		bls.w	OrbSBall_Detach				; branch if parent is broken head
+
+	.countdown:
+	endif	;end OrbinautDeathMod
 		subq.b	#1,obOrb_OrbTimer(a0)		; decrease timer
 		bne.s	OrbSBall_FireOrb			; if it hasn't run out, branch
 		obj_addr	#Orb_Spikeball			; go back to the normal spikeball routine
@@ -300,3 +316,48 @@ OrbSBall_FireOrb:	; Spikeball Routine 2
 		bsr.w	SpeedToPos
 		bra.w	DisplayAndCollision			; S3K TouchResponse
 ; ===========================================================================
+
+	if OrbinautDeathMod
+OrbSBall_ParentGone:
+		; Has the head been destroyed (d1 already holds the parent's obAddr)?
+		cmpi.l	#ExplosionItem,d1
+		blo.w	DeleteObject
+		cmpi.l	#ExItem_Animate,d1
+		bhi.w	DeleteObject
+
+OrbSBall_Detach:
+		clr.b	obColType(a0)				; clear collision
+		clr.w	obVelY(a0)					; stop movement; will start falling next
+		move.b	#$FF,obOrb_OrbTimer(a0)		; start at the visible phase
+		obj_addr	#OrbSBall_Fall
+; ---------------------------------------------------------------------------
+
+OrbSBall_Fall:
+		jsr		(ObjectFall_YOnly).l
+
+		move.w	obX(a0),d0
+		sub.w	(v_screenposx).w,d0
+		addi.w	#16,d0
+		cmpi.w	#screen_width+32,d0
+		bhs.w	DeleteObject				; delete if out of range horizontally
+
+		move.w	obY(a0),d0
+		sub.w	(v_screenposy).w,d0
+		addi.w	#16,d0
+		cmpi.w	#LevelYWrapTop,(v_limittop).w	; is vertical wrapping enabled?
+		bne.s	.check_y					; if not, branch
+		andi.w	#LevelYWrapMask,d0
+
+	.check_y:
+		cmpi.w	#screen_height+32,d0
+		bhs.w	DeleteObject				; delete if out of range horizontally
+
+		addq.b	#1,obOrb_OrbTimer(a0)
+		btst	#1,obOrb_OrbTimer(a0)
+		bne.s	.hide						; two frames visible, two frames hidden
+		jmp		(DisplaySprite).l
+
+	.hide:
+		rts
+; ===========================================================================
+	endif	;end OrbinautDeathMod

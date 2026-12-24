@@ -269,9 +269,8 @@ Cat_BodySeg1:	; Routine 4, 8
 		bne.s	.check_status				; if not, branch. Only the first one follows the head
 
 	; Has the head been destroyed?
-		_move.l	obAddr(a1),d0
-		and.l	#$FFFFFF,d0
-		cmpi.l	#ExplosionItem,d0
+		movea.w	obCat_Parent(a0),a1
+		cmp_addr	#ExplosionItem,obAddr(a1),d0
 		blo.s	.check_status
 		cmpi.l	#ExItem_Animate,d0
 		bls.w	Cat_Body_Detach				; branch if parent is broken head
@@ -347,10 +346,9 @@ Cat_BodySeg1:	; Routine 4, 8
 		; than it should, which is why rolling into a Caterkiller
 		; at high speed causes Sonic to be hurt.
 
-		; Has the head been destroyed?
-		_move.l	obAddr(a1),d0
-		and.l	#$FFFFFF,d0
-		cmpi.l	#ExplosionItem,d0
+	; Has the head been destroyed?
+		movea.w	obCat_Parent(a0),a1
+		cmp_addr	#ExplosionItem,obAddr(a1),d0
 		blo.s	.notexplosion
 		cmpi.l	#ExItem_Animate,d0
 		bls.s	.delete						; branch if parent is broken head

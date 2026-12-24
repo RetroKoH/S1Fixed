@@ -178,6 +178,11 @@ JawsBubbleGenerate: = 0
 ; Function: Makes Jaws chase after Sonic, similar to Chop-Chop in Sonic 2
 JawsBehaviorMod: = 0
 
+; Name: Orbinaut Death Mod
+; Credit: RetroKoH (based on CaterkillerDeathMod)
+; Function: Makes Orbinaut's orbs fall away when the body is destroyed (orbs don't hurt you in this case).
+OrbinautDeathMod: = 0
+
 ; Name: Orbinaut Animation Tweak
 ; Credit: Mercury
 ; Function: Makes Orbinaut "notice" Sonic at a closer range so that it's more likely to happen onscreen, and "get angry" quicker.
