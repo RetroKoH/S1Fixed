@@ -3,7 +3,6 @@
 ; Slight optimization to FadeIn_AddColour by RetroKoH
 ; ---------------------------------------------------------------------------
 
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
 ; This modified function decrements values from _dry_dup while adding to _dry.
 ; if _dry_dup entry == $0000, then the fade should be complete for that palette entry.
 ; if a specific component in _dry_dup's current value == $0, then we don't need to fade that color.

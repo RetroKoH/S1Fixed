@@ -13,9 +13,6 @@
 ;  a2 = respawn table
 ; ---------------------------------------------------------------------------
 
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
-
 ObjPosLoad:
 	; LavaGaming Object Routine Optimization
 		tst.b	(v_opl_routine).w

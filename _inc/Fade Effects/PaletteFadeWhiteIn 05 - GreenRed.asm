@@ -3,7 +3,6 @@
 ; Slight optimization to WhiteIn_DecColour by RetroKoH
 ; ---------------------------------------------------------------------------
 
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
 ; This modified function increments values to _dry_dup while decrementing _dry.
 ; if _dry_dup entry == $0EEE, then the fade should be complete for that palette entry.
 ; if a specific component in _dry_dup's current value == $E, then we don't need to fade that color.

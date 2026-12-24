@@ -4,9 +4,6 @@
 ; d2 = number of characters per line
 ; ===========================================================================
 
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
 ASCText_RenderLine:
 	.loop:
 		moveq	#0,d0
@@ -24,3 +21,4 @@ ASCText_RenderLine:
 		dbf		d2,.loop
 		rts
 ; End of function ASCText_RenderLine
+; ===========================================================================

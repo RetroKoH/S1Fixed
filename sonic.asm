@@ -826,9 +826,6 @@ VBlank_Continue:
 ; Subroutine to read joypad and DMA palettes, sprite table and hscroll table
 ; ---------------------------------------------------------------------------
 
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
-
 ReadPad_Palette_Sprites_HScroll:
 		stopZ80
 		waitZ80
@@ -848,16 +845,13 @@ ReadPad_Palette_Sprites_HScroll:
 		
 		bra.w		ProcessDMAQueue				; Mercury Use DMA Queue
 ; End of function ReadPad_Palette_Sprites_HScroll
+; ===========================================================================
 
 ; ---------------------------------------------------------------------------
 ; Horizontal interrupt
 ; ---------------------------------------------------------------------------
 
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
-
 HBlank:
-
 	if S3KUnderwaterPalette
 		tst.w	(f_hbla_pal).w			; is palette set to change?
 		beq.s	.nochg					; if not, branch
@@ -1110,9 +1104,6 @@ VDPSetupArray:
 ; Subroutine to	clear the screen
 ; ---------------------------------------------------------------------------
 
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
-
 ClearScreen:
 		fillVRAM	0, vram_fg, vram_fg+plane_size_64x32 ; clear foreground namespace
 		fillVRAM	0, vram_bg, vram_bg+plane_size_64x32 ; clear background namespace
@@ -1146,9 +1137,6 @@ ClearScreen:
 ;	d1 = width (cells)
 ;	d2 = height (cells)
 ; ---------------------------------------------------------------------------
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
 
 TilemapToVRAM:
 		lea		(vdp_data_port).l,a6
@@ -1648,9 +1636,6 @@ Pal_SBZCyc10:	binclude	"palette/Cycle - SBZ 10.bin"
 ; Palette cycling routine - Sega logo
 ; ---------------------------------------------------------------------------
 
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
-
 PalCycle_Sega:
 		tst.b	(v_pcyc_time+1).w
 		bne.s	loc_206A
@@ -2135,37 +2120,36 @@ LoadSSRingFrame:
 ; ===========================================================================
 
 ; ---------------------------------------------------------------------------
-; End-of-act signpost pattern loading subroutine
+; End-of-act signpost pattern loading subroutine. Also locks left boundary.
+;
 ; No longer loads signpost art. Actually loads Hidden Points and Ring Flash
 ; ---------------------------------------------------------------------------
 
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
-
 SignpostArtLoad:
-		tst.w	(v_debuguse).w		; is debug mode	being used?
-		bne.w	.exit				; if yes, branch
-		cmpi.b	#2,(v_act).w		; is act number 02 (act 3)?
-		beq.s	.exit				; if yes, branch
+		tst.w	(v_debuguse).w		; is debug mode being used?
+		bne.w	.return				; if yes, do not lock screen or load art
+		cmpi.b	#2,(v_act).w		; is this a third act?
+		beq.s	.return				; if yes, don't load art (due to the boss fight)
 
-		move.w	(v_screenposx).w,d0
-		move.w	(v_limitright).w,d1
-		subi.w	#$100,d1
+		move.w	(v_screenposx).w,d0	; get current X-camera position
+		move.w	(v_limitright).w,d1	; get right level boundary
+		subi.w	#$100,d1			; check for $100 pixels before the right boundary
 		cmp.w	d1,d0				; has Sonic reached the	edge of	the level?
-		blt.s	.exit				; if not, branch
-		tst.b	(f_timecount).w
-		beq.s	.exit
-		cmp.w	(v_limitleft).w,d1
-		beq.s	.exit
-		move.w	d1,(v_limitleft).w	; move left boundary to current screen position
-		moveq	#plcid_Signpost,d0
-		bra.w	NewPLC				; load signpost	patterns
+		blt.s	.return				; if not, branch
 
-.exit:
+		tst.b	(f_timecount).w		; has time already stopped from touching the signpost?
+		beq.s	.return				; if yes, branch
+		cmp.w	(v_limitleft).w,d1	; has left boundary already been locked?
+		beq.s	.return				; if yes, branch
+		move.w	d1,(v_limitleft).w	; move left boundary to current screen position
+		moveq	#plcid_Signpost,d0	; load hidden points and giant ring flash patterns
+		bra.w	NewPLC				; add to new PLC queue
+
+	.return:
 		rts	
 ; End of function SignpostArtLoad
-
 ; ===========================================================================
+
 Demo_GHZ:	binclude	"demodata/Intro - GHZ.bin"
 Demo_MZ:	binclude	"demodata/Intro - MZ.bin"
 Demo_SYZ:	binclude	"demodata/Intro - SYZ.bin"
@@ -2220,379 +2204,18 @@ Demo_EndGHZ2:	binclude	"demodata/Ending - GHZ2.bin"
 
 		include "_inc/Level Drawing.asm"
 
-; ---------------------------------------------------------------------------
-; Subroutine to load level art and data
-; Clownacy Level Art Loading + Filter's Optimized Level Data Loader
-; ---------------------------------------------------------------------------
-
-LevelDataLoad:
-		moveq	#0,d0
-		move.w	(v_levelheader_id).w,d0		; load previously stored level header ID -- RetroKoH
-		lea		(LevelHeaders).l,a2			; a2 = LevelHeaders address
-		adda.w	d0,a2						; a2 = LevelHeaders + zone offset (HAME: Replace lea instruction)
-		move.l	a2,-(sp)					; store LevelHeader location for future use (Data Load)
-
-		move.l	(a2)+,d0					; d0 = 1st longword of data that a2 points to, (zone's first PLC ID and art address).
-
-	if SkipLevelArtLoad
-		tst.b	(f_deathflag).w				; are we restarting from death?
-		bne		LevelDataLoad_2				; if yes, don't load level art
-	endif
-
-	; The auto increment was pointless as a2 is overwritten later, and nothing reads from a2 before then
-		andi.l	#$FFFFFF,d0					; Filter out the high byte, which contains the first PLC ID, leaving the address of the zone's art in d0
-		movea.l	d0,a0						; a0 = address of the zone's art (SOURCE)
-		lea		(v_ram_start).l,a1			; a1 = StartOfRAM (in this context, an art buffer) (DESTINATION)
-		bsr.w	KosPlusDec					; Decompress a0 to a1
-
-	; Move a word of a1 to d3, note that a1 doesn't exactly contain the address of v_128x128/StartOfRAM anymore, after KosDec, a1 now contains v_128x128/StartOfRAM + the size of the file decompressed to it, d3 now contains the length of the file that was decompressed
-		move.w	a1,d3
-		move.w	d3,d7						; Move d3 to d7, for use in seperate calculations
-		andi.w	#$FFF,d3					; Remove the high nibble of the high byte of the length of decompressed file, this nibble is how many $1000 bytes the decompressed art is
-		lsr.w	#1,d3						; Half the value of 'length of decompressed file', d3 becomes the 'DMA transfer length'
-		rol.w	#4,d7						; Rotate (left) length of decompressed file by one nibble
-		andi.w	#$F,d7						; Only keep the low nibble of low byte (the same one filtered out of d3 above), this nibble is how many $1000 bytes the decompressed art is
- 
-.loop:
-		move.w	d7,d2						; Move d7 to d2, note that the ahead dbf removes 1 byte from d7 each time it loops, meaning that the following calculations will have different results each time
-		moveq	#12,d0
-		lsl.w	d0,d2						; Shift (left) d2 by $C, making it high nibble of the high byte, d2 is now the size of the decompressed file rounded down to the nearest $1000 bytes, d2 becomes the 'destination address'
-		move.l	#$FFFFFF,d1					; Fill d1 with $FF
-		move.w	d2,d1						; Move d2 to d1, overwriting the last word of $FF's with d2, this turns d1 into 'StartOfRAM'+'However many $1000 bytes the decompressed art is', d1 becomes the 'source address'
-		jsr		(QueueDMATransfer).w		; Use d1, d2, and d3 to locate the decompressed art and ready for transfer to VRAM
-		move.w	d7,-(sp)					; Store d7 in the Stack
-		move.b	#$C,(v_vbla_routine).w
-		bsr.w	WaitForVBlank
-;		bsr.w	RunPLC
-		move.w	(sp)+,d7					; Restore d7 from the Stack
-		move.w	#$800,d3					; Force the DMA transfer length to be $1000/2 (the first cycle is dynamic because the art's DMA'd backwards)
-		dbf		d7,.loop					; Loop for each $1000 bytes the decompressed art is
-; fallthrough (We keep the next label purely for the QuickRestart mod)
-
-LevelDataLoad_2:
-	; Mercury Blocks In ROM
-		move.l	(a2)+,(v_16x16).l			; store the ROM address for the block mappings
-		andi.l	#$FFFFFF,(v_16x16).l
-
-	; Mercury Chunks In ROM
-		move.l	(a2)+,(v_128x128).l			; store the ROM address for the chunk mappings
-		bsr.w	LevelLayoutLoad
-
-	; Load Level Palette
-		move.b	(a2),d0						; load palette ID byte
-	
-; We won't use the NewSBZ3LevelArt toggle here, because the LZ Palette
-; is always overwritten in Scrap Brain 3
-		cmpi.w	#(id_LZ<<8)+3,(v_zone).w	; is level SBZ3 (LZ4) ?
-		bne.s	.notSBZ3Pal					; if not, branch
-		moveq	#palid_SBZ3,d0				; use SBZ3 palette
-		bra.s	.loadpal					; load the exact SBZ3 palette ID
-
-.notSBZ3Pal:
-		cmpi.b	#id_SBZ,(v_zone).w			; is this Scrap Brain?
-		bne.s	.normalpal					; if not, branch
-		cmpi.w	#(id_SBZ<<8)+1,(v_zone).w	; is level SBZ2?
-		beq.s	.isSBZorFZ					; if yes, branch
-		cmpi.w	#(id_SBZ<<8)+2,(v_zone).w	; is level FZ?
-		bne.s	.normalpal					; if not, branch
-
-.isSBZorFZ:
-	if DynamicPalettes
-		moveq	#palid_SBZ2,d0				; use SBZ2/FZ palette
-		bra.s	.loadpal
-
-.normalpal:
-		add.b	(v_act).w,d0				; set palette based on act
-	else
-		moveq	#palid_SBZ2,d0				; use SBZ2/FZ palette
-.normalpal:
-	endif
-
-.loadpal:
-		bsr.w	PalLoad_Fade				; load palette (based on d0)
-		movea.l	(sp)+,a2
-		addq.w	#4,a2						; read number for 2nd PLC
-
-		cmpi.w	#End_Header,(v_levelheader_id).w	; check for ending, since 0 now points to GHZ
-		beq.s	.skipPLC					; don't load PLCs here
-
-		moveq	#0,d0
-		move.b	(a2),d0						; get 2nd level PLC index
-		bra.w	AddLevelPLC					; load pattern load cues
-
-.skipPLC:
-		rts	
-; End of function LevelDataLoad
-
-; ---------------------------------------------------------------------------
-; Level	layout loading subroutine -- Modified to use longword pointers
-; ---------------------------------------------------------------------------
-
-LevelLayoutLoad:
-		move.w	(v_zone).w,d0
-		ror.b	#2,d0				; lsl.b	#6,d0 > Filter Optimized Shifting
-		lsr.w	#4,d0
-		lea		(Level_Index).l,a0
-		movea.l	(a0,d0.w),a0		; for longword pointers - RetroKoH
-		;adda.w	(a0,d0.w),a0		; for wordlength pointers
-		lea		(v_lvllayout).w,a1
-		bra.w	KosPlusDec			; MJ: decompress layout
-; End of function LevelLayoutLoad
+		include "_inc/LevelLayoutLoad.asm"
 
 		include	"_inc/DynamicLevelEvents.asm"
 
 		include	"_incObj/11 Bridge.asm"
 
-; ---------------------------------------------------------------------------
-; Platform subroutine
-; ---------------------------------------------------------------------------
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
-PlatformObject:
-		lea		(v_player).w,a1
-		tst.w	obVelY(a1)	; is Sonic moving up/jumping?
-		bmi.w	Plat_Exit	; if yes, branch
-
-;		perform x-axis range check
-		move.w	obX(a1),d0
-		sub.w	obX(a0),d0
-		add.w	d1,d0
-		bmi.w	Plat_Exit
-		add.w	d1,d1
-		cmp.w	d1,d0
-		bhs.w	Plat_Exit
-
-Plat_NoXCheck:
-		move.w	obY(a0),d0
-		subq.w	#8,d0
-
-Platform3:
-;		perform y-axis range check
-		move.w	obY(a1),d2
-		move.b	obHeight(a1),d1
-		ext.w	d1
-		add.w	d2,d1
-		addq.w	#4,d1
-		sub.w	d1,d0
-		bhi.w	Plat_Exit
-		cmpi.w	#-$10,d0
-		blo.w	Plat_Exit
-
-		tst.b	obCtrlLock(a1)		; are collisions disabled for Sonic?
-		bmi.w	Plat_Exit			; if yes, branch
-		cmpi.b	#6,obRoutine(a1)	; is Sonic dead?
-		bhs.w	Plat_Exit			; If yes, branch
-		tst.w	(v_debuguse).w		; is debug mode being used?
-		bne.w	Plat_Exit			; if yes, branch
-		add.w	d0,d2
-		addq.w	#3,d2
-		move.w	d2,obY(a1)
-		addq.b	#2,obRoutine(a0)
-
-loc_74AE:
-		btst	#staOnObj,obStatus(a1)
-		beq.s	loc_74DC
-		movea.w	obPlatformAddr(a1),a2	; a2 = object being stood upon (RetroKoH obPlatform SST mod)
-		bclr	#staSonicOnObj,obStatus(a2)
-		clr.b	ob2ndRout(a2)
-		cmpi.b	#4,obRoutine(a2)
-		bne.s	loc_74DC
-		subq.b	#2,obRoutine(a2)
-
-loc_74DC:
-		move.w	a0,obPlatformAddr(a1)
-		clr.b	obAngle(a1)
-		clr.w	obVelY(a1)
-		move.w	obVelX(a1),obInertia(a1)
-		btst	#staAir,obStatus(a1)
-		beq.s	loc_7512
-		move.l	a0,-(sp)
-		movea.l	a1,a0
-		jsr		(Sonic_ResetOnFloor).l
-		movea.l	(sp)+,a0
-
-loc_7512:
-		bset	#staOnObj,obStatus(a1)
-		bset	#staSonicOnObj,obStatus(a0)
-
-Plat_Exit:
-		rts	
-; End of function PlatformObject
-
-; ---------------------------------------------------------------------------
-; Sloped platform subroutine (GHZ collapsing ledges and	SLZ seesaws)
-; ---------------------------------------------------------------------------
-
-SlopeObject:
-		lea	(v_player).w,a1
-		tst.w	obVelY(a1)
-		bmi.w	Plat_Exit
-		move.w	obX(a1),d0
-		sub.w	obX(a0),d0
-		add.w	d1,d0
-		bmi.s	Plat_Exit
-		add.w	d1,d1
-		cmp.w	d1,d0
-		bhs.s	Plat_Exit
-		btst	#renXFlip,obRender(a0)	; is object's sprite flipped horizontally?
-		beq.s	loc_754A				; if not, branch
-		not.w	d0
-		add.w	d1,d0
-
-loc_754A:
-		lsr.w	#1,d0
-		moveq	#0,d3
-		move.b	(a2,d0.w),d3
-		move.w	obY(a0),d0
-		sub.w	d3,d0
-		bra.w	Platform3
-; End of function SlopeObject
-
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
-
-Swing_Solid:
-		lea	(v_player).w,a1
-		tst.w	obVelY(a1)
-		bmi.w	Plat_Exit
-		move.w	obX(a1),d0
-		sub.w	obX(a0),d0
-		add.w	d1,d0
-		bmi.w	Plat_Exit
-		add.w	d1,d1
-		cmp.w	d1,d0
-		bhs.w	Plat_Exit
-		move.w	obY(a0),d0
-		sub.w	d3,d0
-		bra.w	Platform3
-; End of function Obj15_Solid
-; ===========================================================================
-
-; ---------------------------------------------------------------------------
-; Subroutine allowing Sonic to walk or jump off	a platform
-; ---------------------------------------------------------------------------
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
-
-ExitPlatform:
-		move.w	d1,d2
-
-ExitPlatform2:
-		add.w	d2,d2
-		lea		(v_player).w,a1
-		btst	#staAir,obStatus(a1)		; Is Sonic in the air?
-		bne.s	loc_75E0					; if yes, branch and clear bits
-		move.w	obX(a1),d0
-		sub.w	obX(a0),d0
-		add.w	d1,d0
-		bmi.s	loc_75E0
-		cmp.w	d2,d0
-		blo.s	locret_75F2
-
-loc_75E0:
-		bclr	#staOnObj,obStatus(a1)		; Clear Sonic's obObj bit
-		move.b	#2,obRoutine(a0)
-		bclr	#staSonicOnObj,obStatus(a0)	; Clear the object's standing bit
-
-locret_75F2:
-		rts	
-; End of function ExitPlatform
-; ===========================================================================
+		include "_incObj/sub PlatformObject.asm"
 
 		include	"_incObj/15 Swinging Platforms.asm"
 		include	"_incObj/14 GHZ Swinging Ball.asm"
 
-; ---------------------------------------------------------------------------
-; Subroutine to	change Sonic's position with a platform
-; ---------------------------------------------------------------------------
-
-MvSonicOnPtfm:
-		lea		(v_player).w,a1
-		move.w	obY(a0),d0
-		sub.w	d3,d0
-		bra.s	MvSonic2
-; End of function MvSonicOnPtfm
-; ===========================================================================
-
-; ---------------------------------------------------------------------------
-; Subroutine to	change Sonic's position with a platform
-; ---------------------------------------------------------------------------
-
-MvSonicOnPtfm2:
-		lea		(v_player).w,a1
-		move.w	obY(a0),d0
-		subi.w	#9,d0				; Sonic 2 uses a value stored to d3 instead of #9 (likely to account for Tails)
-
-MvSonic2:
-		tst.b	obCtrlLock(a1)		; are collisions disabled for Sonic?
-		bmi.s	locret_7B62			; if yes, branch
-		cmpi.b	#6,obRoutine(a1)	; is Sonic dead?
-		bhs.s	locret_7B62			; if yes, branch
-		tst.w	(v_debuguse).w		; is debug mode being used?
-		bne.s	locret_7B62			; if yes, branch
-		moveq	#0,d1
-		move.b	obHeight(a1),d1
-		sub.w	d1,d0
-		move.w	d0,obY(a1)
-		sub.w	obX(a0),d2
-		sub.w	d2,obX(a1)
-		move.w	obX(a1),d2			; copy for below
-
-	; RetroKoH Move Shields with Sonic
-; NOTE: I don't apply this to invincibiliity for two reasons:
-; 1. It'd be a bit too complicated to apply to the main position, AND all of its subsprites.
-; 2. With the trailing effect, it's not any sort of noticeable issue to have it lag behind slightly.
-		lea		(v_shieldobj).w,a2
-		tst.l	obAddr(a2)
-		beq.s	.noShield
-	; First, check to adjust for balancing
-		move.w	d2,d3				; copy x-pos to d3 for later
-		move.w	#$A,d1
-		move.b	obStatus(a2),d4		; copy shield's status bit
-
-	if CDBalancing
-		cmpi.b	#aniID_Balance2,obAnim(a1)
-		beq.s	.shift
-		cmpi.b	#aniID_Balance3,obAnim(a1)
-		bne.s	.noshift
-		bchg	#staFacing,d4
-		move.w	#4,d1
-	else	
-		cmpi.b	#aniID_Balance,obAnim(a1)
-		bne.s	.noshift
-	endif
-
-	.shift:
-		sub.w	d1,d2
-		btst	#staFlipX,d4	; X-Flip sprite bit
-		beq.s	.noshift
-		add.w	d1,d1
-		add.w	d1,d2
-	.noshift:
-
-	; Finally, apply position
-		move.w	d2,obX(a2)
-		move.w	d0,obY(a2)
-		move.w	d3,d2		; return original x-pos to d2
-	; Move Shields with Sonic End
-	
-.noShield:
-	if SpinDashEnabled==1
-	; RetroKoH Move Spindash dust with Sonic
-		lea		(v_playerdust).w,a2
-		cmpi.b	#1,obAnim(a2)
-		bne.s	locret_7B62
-		move.w	d2,obX(a2)
-		move.w	d0,obY(a2)
-	endif
-
-locret_7B62:
-		rts	
-; End of function MvSonicOnPtfm2
-; ===========================================================================
+		include "_incObj/sub MvSonicOnPtfm.asm"
 		
 		include	"_incObj/17 Spiked Pole Helix.asm"
 
@@ -2600,115 +2223,8 @@ locret_7B62:
 
 		include	"_incObj/19 Giant Ball.asm"
 
-		include	"_incObj/1A Collapsing Ledge (part 1).asm"
+		include	"_incObj/1A Collapsing Ledge.asm"		; contains Ledge_Fragment and SlopeObject_AssumeStoodOn
 		include	"_incObj/53 Collapsing Floors.asm"
-
-; ---------------------------------------------------------------------------
-; Subroutine to	make a platform collapse (GHZ ledge [Obj1A] and floors [Obj53])
-; ---------------------------------------------------------------------------
-
-CollapseObject:
-		moveq	#0,d0
-		move.b	obFrame(a0),d0
-		add.w	d0,d0
-		movea.l	obMap(a0),a3
-		adda.w	(a3,d0.w),a3
-		; S2 BuildSprites
-	; This is actually where we set the number of fragments to be created.
-	; The original game set it in the object code itself.
-		move.w	(a3)+,d1						; amount of pieces the frame consists of
-		subq.w	#2,d1							; set iterator based on piece count, and decrement for the first part created
-		; S2 BuildSprites end
-		bset	#renRawMap,obRender(a0)			; fragment is a single sprite part
-		_move.l	obAddr(a0),d2					; ++DeltaW change
-		move.b	obRender(a0),d3					; ++DeltaW change
-		move.w	obGfx(a0),d4					; ++DeltaW addition
-		move.w	obPriority(a0),d5				; ++DeltaW addition
-		move.b	obDispWid(a0),d6				; ++DeltaW addition
-
-	; RetroKoH Mass Object Load Optimization; Built off of Spirituinsanum's Ring Loss Optimization
-	; Init the first fragment right away (which is already created)
-		move.b	#6,obRoutine(a0)
-		move.l	a3,obMap(a0)					; Set appropriate mapping
-		move.b	(a4)+,obLedge_WaitTime(a0)
-
-	; Here we begin what's replacing SingleObjLoad.
-	; Slight improvement by Malachi
-		lea		(v_lvlobjspace-object_size).w,a1
-		move.w	#v_lvlobjcount,d0
-
-.loop:
-	; REMOVE FindFreeObj. It's the routine that causes such slowdown
-		lea		object_size(a1),a1
-		tst.l	obAddr(a1)					; is object RAM	slot empty?
-		dbeq	d0,.loop					; Branch correction again.
-		bne.s	.endloop					; We're moving this line here.
-
-.loadfrag:
-	; Create fragment object
-		move.b	#6,obRoutine(a1)
-		_move.l	d2,obAddr(a1)						; Obj1A or Obj53
-		addq.w	#6,a3							; Set to next mapping.
-		move.l	a3,obMap(a1)					; Set appropriate mapping
-		move.b	d3,obRender(a1)					; Set render flags accordingly
-		move.w	obX(a0),obX(a1)					; match position
-		move.w	obY(a0),obY(a1)
-		move.w	d4,obGfx(a1)
-		move.w	d5,obPriority(a1)				; RetroKoH/Devon S3K+ Priority Manager
-		move.b	d6,obDispWid(a1)
-		move.b	(a4)+,obLedge_WaitTime(a1)
-		bsr.w	DisplaySprite1
-		subq.w	#1,d0							; account for the slot just used
-		bmi.s	.endloop						; stop if there are no slots left to scan
-		dbf		d1,.loop						; repeat for number of fragments (space permitting)
-
-.endloop:
-	; Mass Object Load Optimization End
-		bsr.w	DisplaySprite
-		move.w	#sfx_Collapse,d0
-		jmp		(QueueSound2).w			; play collapsing sound
-; ===========================================================================
-
-; ---------------------------------------------------------------------------
-; Sloped platform subroutine (GHZ collapsing ledges and	MZ platforms)
-; ---------------------------------------------------------------------------
-
-SlopeObject2:
-		lea		(v_player).w,a1
-		btst	#staOnObj,obStatus(a1)
-		beq.s	locret_856E
-		move.w	obX(a1),d0
-		sub.w	obX(a0),d0
-		add.w	d1,d0
-		lsr.w	#1,d0
-		btst	#renXFlip,obRender(a0)	; is object's sprite flipped horizontally?
-		beq.s	loc_854E				; if not, branch
-		not.w	d0
-		add.w	d1,d0
-
-loc_854E:
-		moveq	#0,d1
-		move.b	(a2,d0.w),d1
-		move.w	obY(a0),d0
-		sub.w	d1,d0
-		moveq	#0,d1
-		move.b	obHeight(a1),d1
-		sub.w	d1,d0
-		move.w	d0,obY(a1)
-		sub.w	obX(a0),d2
-		sub.w	d2,obX(a1)
-
-locret_856E:
-		rts	
-; End of function SlopeObject2
-; ===========================================================================
-
-; ---------------------------------------------------------------------------
-; Collision data for GHZ collapsing ledge
-; ---------------------------------------------------------------------------
-Ledge_SlopeData:
-		binclude	"misc/GHZ Collapsing Ledge Heightmap.bin"
-		even
 
 		include	"_incObj/1C Scenery.asm"
 
@@ -2788,95 +2304,7 @@ dplcTiles := 0					; 128k Boundary Check for DPLCs End
 
 		include	"_incObj/sub SmashObject.asm"
 
-; ===========================================================================
-; Smashed block	fragment speeds
-;
-Smash_FragSpd1:	dc.w $400, -$500	; x-move speed,	y-move speed
-		dc.w $600, -$100
-		dc.w $600, $100
-		dc.w $400, $500
-		dc.w $600, -$600
-		dc.w $800, -$200
-		dc.w $800, $200
-		dc.w $600, $600
-
-Smash_FragSpd2:	dc.w -$600, -$600
-		dc.w -$800, -$200
-		dc.w -$800, $200
-		dc.w -$600, $600
-		dc.w -$400, -$500
-		dc.w -$600, -$100
-		dc.w -$600, $100
-		dc.w -$400, $500
-
-; ---------------------------------------------------------------------------
-; Object code execution subroutine
-; ---------------------------------------------------------------------------
-
-ExecuteObjects:
-		lea		(v_objspace).w,a0			; set address for object RAM
-		moveq	#v_allobjcount,d7
-
-	if ~~ActiveDeathSequence				; RetroKoH Active Death Sequence Mod
-		cmpi.b	#6,(v_player+obRoutine).w	; has Sonic just died?
-		bhs.s	ObjectsDisplayOnly			; if yes, branch
-	endif
-
-; Uses longwords instead of byte IDs. We clear out obRender from the OSTs pulled
-RunObject:
-		move.l	#$FFFFFF,d0					; load bitmask for object addresses to remove obRender
-		and.l	obAddr(a0),d0				; load object address from RAM
-		beq.s	.next_object				; branch if 0
-		movea.l	d0,a1
-		jsr		(a1)						; run the object's code directly
-
-	.next_object:
-		lea		object_size(a0),a0			; next object
-		dbf		d7,RunObject
-		rts	
-; ===========================================================================
-
-; Special section for Special Stage (since we only ever use two objects here)
-SpecialObjects:
-		moveq	#1,d7						; only running the first two objects
-		lea		(v_player).w,a0				; start with Sonic
-		bra.s	RunObject					; we will follow up with the debug object
-; ===========================================================================
-
-; The following only runs if objects are meant to freeze when Sonic dies.
-	if ~~ActiveDeathSequence				; RetroKoH Active Death Sequence Mod
-ObjectsDisplayOnly:
-	; RHS Drowning Fix
-		cmpi.b	#$A,(v_player+obRoutine).w	; Has Sonic drowned?
-		beq.s	RunObject					; If so, run objects a little longer
-	; Drowning Fix End
-		moveq	#v_rsvobjcount,d7			; Run through reserved obj space (before level objects)
-		bsr.s	RunObject
-		moveq	#v_lvlobjcount,d7			; Run through level obj space
-
-	.display:
-		move.l	#$FFFFFF,d0					; load bitmask for object addresses to remove obRender
-		and.l	obAddr(a0),d0				; load object address from RAM
-		beq.s	.next_object				; if there's no object, branch
-		tst.b	obRender(a0)				; was the object displayed on the previous frame?
-		bpl.s	.next_object				; if not, skip it
-
-	; If this is a multi-sprite object, then we cannot use its 'priority'
-	; value to display it as it's being used for coordinate data.
-	; This fix is applied from s2disasm.
-		pea		.next_object(pc)			; continue the display-only loop after queuing the sprite
-		btst	#renMultiDraw,obRender(a0)	; is this a multi-sprite object?
-		beq.w	DisplaySprite				; if not, display using the object's 'priority' value.
-		move.w	#priority4,d0				; use priority 4 for multi-sprite objects
-		bra.w	DisplaySprite2
-
-	.next_object:
-		lea		object_size(a0),a0			; next level object
-		dbf		d7,.display
-		rts
-	endif
-; End of function ExecuteObjects
-; ===========================================================================
+		include "_inc/Objects.asm"
 
 		include	"_incObj/sub SpeedToPos.asm"
 		include	"_incObj/sub DisplaySprite.asm"
@@ -3093,427 +2521,7 @@ dplcTiles := 0					; 128k Boundary Check for DPLCs End
 		include	"_incObj/sub FindNearestTile & FindFloor & FindWall.asm"
 ; ---------------------------------------------------------------------------
 
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
-
-Sonic_WalkSpeed:
-		move.l	#v_collision1&$FFFFFF,(v_collindex).w	; MJ: load first collision data location
-		cmpi.b	#$C,(v_top_solid_bit).w					; MJ: is second collision set to be used?
-		beq.s	.first									; MJ: if not, branch
-		move.l	#v_collision2&$FFFFFF,(v_collindex).w	; MJ: load second collision data location
-.first:
-		move.b	(v_lrb_solid_bit).w,d5					; MJ: load L/R/B soldity bit
-		move.l	obX(a0),d3
-		move.l	obY(a0),d2
-		move.w	obVelX(a0),d1
-		ext.l	d1
-		asl.l	#8,d1
-		add.l	d1,d3
-		move.w	obVelY(a0),d1
-		ext.l	d1
-		asl.l	#8,d1
-		add.l	d1,d2
-		swap	d2
-		swap	d3
-		move.b	d0,(v_anglebuffer_right).w
-		move.b	d0,(v_anglebuffer_left).w
-		move.b	d0,d1
-		addi.b	#$20,d0
-		bpl.s	loc_14D1A
-		move.b	d1,d0
-		bpl.s	loc_14D14
-		subq.b	#1,d0
-
-loc_14D14:
-		addi.b	#$20,d0
-		bra.s	loc_14D24
-; ===========================================================================
-
-loc_14D1A:
-		move.b	d1,d0
-		bpl.s	loc_14D20
-		addq.b	#1,d0
-
-loc_14D20:
-		addi.b	#$1F,d0
-
-loc_14D24:
-		andi.b	#$C0,d0
-		beq.w	loc_14DF0
-		cmpi.b	#$80,d0
-		beq.w	loc_14F7C
-		andi.b	#$38,d1
-		bne.s	loc_14D3C
-		addq.w	#8,d2
-	; Ralakimus Rolling Push Sensor Fix
-		btst	#staSpin,obStatus(a0)	; Is Sonic rolling?
-		beq.s	loc_14D3C				; If not, branch
-		subq.w	#5,d2					; If so, move push sensor up a bit
-	; Rolling Push Sensor Fix End
-
-loc_14D3C:
-		cmpi.b	#$40,d0
-		beq.w	loc_1504A
-		bra.w	loc_14EBC
-; End of function Sonic_WalkSpeed
-
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
-
-Sonic_CalcHeadRoom:
-		move.l	#v_collision1&$FFFFFF,(v_collindex).w	; MJ: load first collision data location
-		cmpi.b	#$C,(v_top_solid_bit).w					; MJ: is second collision set to be used?
-		beq.s	.first									; MJ: if not, branch
-		move.l	#v_collision2&$FFFFFF,(v_collindex).w	; MJ: load second collision data location
-.first:
-		move.b	(v_lrb_solid_bit).w,d5					; MJ: load L/R/B soldity bit
-		move.b	d0,(v_anglebuffer_right).w
-		move.b	d0,(v_anglebuffer_left).w
-		addi.b	#$20,d0
-		andi.b	#$C0,d0
-		cmpi.b	#$40,d0
-		beq.w	loc_14FD6
-		cmpi.b	#$80,d0
-		beq.w	Sonic_CheckCeilingDist
-		cmpi.b	#$C0,d0
-		beq.w	sub_14E50
-
-; End of function Sonic_CalcHeadRoom
-
-; ---------------------------------------------------------------------------
-; Subroutine to	make Sonic land	on the floor after jumping
-; ---------------------------------------------------------------------------
-
-Sonic_HitFloor:
-		move.l	#v_collision1&$FFFFFF,(v_collindex).w	; MJ: load first collision data location
-		cmpi.b	#$C,(v_top_solid_bit).w					; MJ: is second collision set to be used?
-		beq.s	.first									; MJ: if not, branch
-		move.l	#v_collision2&$FFFFFF,(v_collindex).w	; MJ: load second collision data location
-
-	.first:
-		move.b	(v_top_solid_bit).w,d5					; MJ: load L/R/B soldity bit
-		move.w	obY(a0),d2
-		move.w	obX(a0),d3
-		moveq	#0,d0
-		move.b	obHeight(a0),d0
-		ext.w	d0
-		add.w	d0,d2
-		move.b	obWidth(a0),d0
-		ext.w	d0
-		add.w	d0,d3
-		lea	(v_anglebuffer_right).w,a4
-		movea.w	#$10,a3
-		clr.w	d6
-		bsr.w	FindFloor_Player	; MJ: check solidity
-		move.w	d1,-(sp)
-		move.w	obY(a0),d2
-		move.w	obX(a0),d3
-		moveq	#0,d0
-		move.b	obHeight(a0),d0
-		ext.w	d0
-		add.w	d0,d2
-		move.b	obWidth(a0),d0
-		ext.w	d0
-		sub.w	d0,d3
-		lea	(v_anglebuffer_left).w,a4
-		movea.w	#$10,a3
-		clr.w	d6
-		bsr.w	FindFloor_Player	; MJ: check solidity
-		move.w	(sp)+,d0
-		clr.b	d2
-
-loc_14DD0:
-		move.b	(v_anglebuffer_left).w,d3
-		cmp.w	d0,d1
-		ble.s	loc_14DDE
-		move.b	(v_anglebuffer_right).w,d3
-		exg	d0,d1
-
-loc_14DDE:
-		btst	#0,d3
-		beq.s	locret_14DE6
-		move.b	d2,d3
-
-locret_14DE6:
-		rts	
-
-; End of function Sonic_HitFloor
-
-; ===========================================================================
-
-loc_14DF0:
-		addi.w	#$A,d2
-		lea	(v_anglebuffer_right).w,a4
-		movea.w	#$10,a3
-		clr.w	d6
-		bsr.w	FindFloor_Player	; MJ: check solidity
-		clr.b	d2
-
-loc_14E0A:
-		move.b	(v_anglebuffer_right).w,d3
-		btst	#0,d3
-		beq.s	locret_14E16
-		move.b	d2,d3
-
-locret_14E16:
-		rts	
-
-		include	"_incObj/sub ObjFloorDist.asm"
-
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
-
-sub_14E50:
-		move.w	obY(a0),d2
-		move.w	obX(a0),d3
-		moveq	#0,d0
-		move.b	obWidth(a0),d0
-		ext.w	d0
-		sub.w	d0,d2
-		move.b	obHeight(a0),d0
-		ext.w	d0
-		add.w	d0,d3
-		lea	(v_anglebuffer_right).w,a4
-		movea.w	#$10,a3
-		clr.w	d6
-		bsr.w	FindWall	; MJ: check solidity
-		move.w	d1,-(sp)
-		move.w	obY(a0),d2
-		move.w	obX(a0),d3
-		moveq	#0,d0
-		move.b	obWidth(a0),d0
-		ext.w	d0
-		add.w	d0,d2
-		move.b	obHeight(a0),d0
-		ext.w	d0
-		add.w	d0,d3
-		lea	(v_anglebuffer_left).w,a4
-		movea.w	#$10,a3
-		clr.w	d6
-		bsr.w	FindWall	; MJ: check solidity
-		move.w	(sp)+,d0
-		move.b	#-$40,d2
-		bra.w	loc_14DD0
-
-; End of function sub_14E50
-
-; ---------------------------------------------------------------------------
-; Subroutine to	stop Sonic when	he jumps at a wall to his right
-; ---------------------------------------------------------------------------
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
-
-Sonic_CheckRightWallDist: ;sub_14EB4:
-		move.w	obY(a0),d2
-		move.w	obX(a0),d3
-
-loc_14EBC:
-		addi.w	#$A,d3
-		lea		(v_anglebuffer_right).w,a4
-		movea.w	#$10,a3
-		clr.w	d6
-		bsr.w	FindWall	; MJ: check solidity
-		move.b	#-$40,d2
-		bra.w	loc_14E0A
-
-; End of function Sonic_CheckRightWallDist
-
-; ---------------------------------------------------------------------------
-; Subroutine to	detect when an object hits a wall to its right
-; ---------------------------------------------------------------------------
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
-
-ObjHitWallRight:
-		add.w	obX(a0),d3
-		move.w	obY(a0),d2
-		lea	(v_anglebuffer_right).w,a4
-		clr.b	(a4)
-		movea.w	#$10,a3
-		clr.w	d6
-		moveq	#$D,d5		; MJ: set solid type to check
-		bsr.w	FindWall	; MJ: check solidity
-		move.b	(v_anglebuffer_right).w,d3
-		btst	#0,d3
-		beq.s	locret_14F06
-		move.b	#-$40,d3
-
-locret_14F06:
-		rts	
-
-; End of function ObjHitWallRight
-
-; ---------------------------------------------------------------------------
-; Subroutine preventing	Sonic from running on walls and	ceilings when he
-; touches them
-; ---------------------------------------------------------------------------
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
-
-Sonic_CheckCeilingDist: ;Sonic_DontRunOnWalls:
-		move.w	obY(a0),d2
-		move.w	obX(a0),d3
-		moveq	#0,d0
-		move.b	obHeight(a0),d0
-		ext.w	d0
-		sub.w	d0,d2
-		eori.w	#$F,d2
-		move.b	obWidth(a0),d0
-		ext.w	d0
-		add.w	d0,d3
-		lea	(v_anglebuffer_right).w,a4
-		movea.w	#-$10,a3
-		move.w	#$800,d6	; MJ: $1000/2
-		bsr.w	FindFloor_Player	; MJ: check solidity
-		move.w	d1,-(sp)
-		move.w	obY(a0),d2
-		move.w	obX(a0),d3
-		moveq	#0,d0
-		move.b	obHeight(a0),d0
-		ext.w	d0
-		sub.w	d0,d2
-		eori.w	#$F,d2
-		move.b	obWidth(a0),d0
-		ext.w	d0
-		sub.w	d0,d3
-		lea	(v_anglebuffer_left).w,a4
-		movea.w	#-$10,a3
-		move.w	#$800,d6	; MJ: $1000/2
-		bsr.w	FindFloor_Player	; MJ: check solidity
-		move.w	(sp)+,d0
-		move.b	#-$80,d2
-		bra.w	loc_14DD0
-; End of function Sonic_DontRunOnWalls
-
-; ===========================================================================
-
-; Called by Sonic_WalkSpeed
-loc_14F7C:
-		subi.w	#$A,d2
-		eori.w	#$F,d2
-		lea	(v_anglebuffer_right).w,a4
-		movea.w	#-$10,a3
-		move.w	#$800,d6	; MJ: $1000/2
-		bsr.w	FindFloor_Player	; MJ: check solidity
-		move.b	#-$80,d2
-		bra.w	loc_14E0A
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
-
-ObjHitCeiling:
-		move.w	obY(a0),d2
-		move.w	obX(a0),d3
-		moveq	#0,d0
-		move.b	obHeight(a0),d0
-		ext.w	d0
-		sub.w	d0,d2
-		eori.w	#$F,d2
-		lea	(v_anglebuffer_right).w,a4
-		movea.w	#-$10,a3
-		move.w	#$800,d6	; MJ: $1000/2
-		moveq	#$D,d5		; MJ: set solid type to check
-		bsr.w	FindFloor	; MJ: check solidity
-		move.b	(v_anglebuffer_right).w,d3
-		btst	#0,d3
-		beq.s	locret_14FD4
-		move.b	#-$80,d3
-
-locret_14FD4:
-		rts	
-; End of function ObjHitCeiling
-
-; ===========================================================================
-
-loc_14FD6:
-		move.w	obY(a0),d2
-		move.w	obX(a0),d3
-		moveq	#0,d0
-		move.b	obWidth(a0),d0
-		ext.w	d0
-		sub.w	d0,d2
-		move.b	obHeight(a0),d0
-		ext.w	d0
-		sub.w	d0,d3
-		eori.w	#$F,d3
-		lea	(v_anglebuffer_right).w,a4
-		movea.w	#-$10,a3
-		move.w	#$400,d6	; MJ: $800/2
-		bsr.w	FindWall	; MJ: check solidity
-		move.w	d1,-(sp)
-		move.w	obY(a0),d2
-		move.w	obX(a0),d3
-		moveq	#0,d0
-		move.b	obWidth(a0),d0
-		ext.w	d0
-		add.w	d0,d2
-		move.b	obHeight(a0),d0
-		ext.w	d0
-		sub.w	d0,d3
-		eori.w	#$F,d3
-		lea	(v_anglebuffer_left).w,a4
-		movea.w	#-$10,a3
-		move.w	#$400,d6	; MJ: $800/2
-		bsr.w	FindWall	; MJ: check solidity
-		move.w	(sp)+,d0
-		move.b	#$40,d2
-		bra.w	loc_14DD0
-
-; ---------------------------------------------------------------------------
-; Subroutine to	stop Sonic when	he jumps at a wall to his left
-; ---------------------------------------------------------------------------
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
-
-Sonic_CheckLeftWallDist:	;Sonic_HitWall:
-		move.w	obY(a0),d2
-		move.w	obX(a0),d3
-
-loc_1504A:
-		subi.w	#$A,d3
-		eori.w	#$F,d3
-		lea		(v_anglebuffer_right).w,a4
-		movea.w	#-$10,a3
-		move.w	#$400,d6	; MJ: $800/2
-		bsr.w	FindWall	; MJ: check solidity
-		move.b	#$40,d2
-		bra.w	loc_14E0A
-; End of function Sonic_HitWall
-
-; ---------------------------------------------------------------------------
-; Subroutine to	detect when an object hits a wall to its left
-; ---------------------------------------------------------------------------
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
-
-ObjHitWallLeft:
-		add.w	obX(a0),d3
-		move.w	obY(a0),d2
-		eori.w	#$F,d3		; added instruction to fix engine bug
-		lea		(v_anglebuffer_right).w,a4
-		clr.b	(a4)
-		movea.w	#-$10,a3
-		move.w	#$400,d6	; MJ: $800/2
-		moveq	#$D,d5		; MJ: set solid type to check
-		bsr.w	FindWall	; MJ: check solidity
-		move.b	(v_anglebuffer_right).w,d3
-		btst	#0,d3
-		beq.s	locret_15098
-		move.b	#$40,d3
-
-locret_15098:
-		rts	
-; End of function ObjHitWallLeft
-
-; ===========================================================================
+		include "_incObj/Sonic Collision.asm"
 
 		include	"_incObj/66 Rotating Junction.asm"
 
@@ -3587,9 +2595,6 @@ locret_178A2:
 ; Subroutine to	move a boss
 ; ---------------------------------------------------------------------------
 
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
-
 BossMove:
 	; DeltaW Optimized Object Movement
 		movem.w	obVelX(a0),d0/d2		; load horizontal speed (d0) and vertical speed (d2)
@@ -3604,9 +2609,6 @@ BossMove:
 ; ---------------------------------------------------------------------------
 ; Subroutine to	make a boss flash white
 ; ---------------------------------------------------------------------------
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
 
 BossFlash:
 		lea		(v_palette+$22).w,a1	; load 2nd palette, 2nd entry

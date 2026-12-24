@@ -3,9 +3,6 @@
 ; Based on MarkeyJester's original Full Fade in from black
 ; ---------------------------------------------------------------------------
 
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
-
 PaletteWhiteIn:
 		move.w	#$3F,(v_pfade_start).w	; start position = 0; size = $40
 		moveq	#0,d0
@@ -34,10 +31,7 @@ PaletteWhiteIn:
 		move.b	#$12,(v_vbla_routine).w	; KoH: wait for V-blank again (so colors transfer)
 		bra		WaitForVBlank				; KoH: ''
 ; End of function PaletteWhiteIn
-
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
+; ===========================================================================
 
 WhiteIn_FromWhite:
 		moveq	#0,d0
@@ -69,10 +63,7 @@ WhiteIn_FromWhite:
 .exit:
 		rts	
 ; End of function WhiteIn_FromWhite
-
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
+; ===========================================================================
 
 WhiteIn_DecColour:
 		move.b	(a1),d5		; KoH: load target blue (d5 = 0B)
@@ -99,3 +90,4 @@ WhiteIn_DecColour:
 		move.w	d3,(a0)+	; KoH: save new colour
 		rts					; KoH: return	
 ; End of function WhiteIn_DecColour
+; ===========================================================================

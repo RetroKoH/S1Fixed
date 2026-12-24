@@ -357,7 +357,7 @@ LZWindTunnels:
 	; RetroKoH Floor Check (This prevents a floor clip in LZ3)
 		move.l	a0,-(sp)
 		movea.l	a1,a0						; a0 = Sonic
-		jsr		(Sonic_HitFloor).l
+		jsr		(Sonic_FindFloor).l
 		tst.w	d1
 		bpl.s	.skip
 		subq.w	#1,obY(a0)

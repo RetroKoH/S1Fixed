@@ -1,10 +1,9 @@
 ; ---------------------------------------------------------------------------
-; Subroutine to	convert	mappings (etc) to proper Megadrive sprites
+; Subroutine to convert mappings (etc) into proper Mega Drive sprites
+; and queue them into a linked sprite buffer table (transferred in VBlank).
+;
 ; Ported from S3K by DeltaW
 ; ---------------------------------------------------------------------------
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
 
 Init_SpriteTable:
 		lea		(v_spritetablebuffer).w,a1
@@ -20,7 +19,7 @@ Init_SpriteTable:
 		dbf		d2,.loop
 		move.b	d0,-5(a1)
 		rts
-; ---------------------------------------------------------------------------
+; ===========================================================================
 
 
 BuildSprites:

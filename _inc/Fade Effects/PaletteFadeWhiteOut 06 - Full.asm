@@ -3,9 +3,6 @@
 ; Based on MarkeyJester's original Full Fade to black
 ; ---------------------------------------------------------------------------
 
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
-
 PaletteWhiteOut:
 		move.w	#$3F,(v_pfade_start).w		; start position = 0; size = $40
 		moveq	#7,d4						; KoH: set repeat times
@@ -21,10 +18,7 @@ PaletteWhiteOut:
 		dbf		d4,.mainloop
 		rts
 ; End of function PaletteWhiteOut
-
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
+; ===========================================================================
 
 WhiteOut_ToWhite:
 		moveq	#0,d0
@@ -48,10 +42,7 @@ WhiteOut_ToWhite:
 		dbf		d0,.addcolour2
 		rts	
 ; End of function WhiteOut_ToWhite
-
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
+; ===========================================================================
 
 WhiteOut_AddColour:
 		move.w	(a0),d5		; KoH: load colour
@@ -79,3 +70,4 @@ WhiteOut_AddColour:
 		move.w	d5,(a0)+	; KoH: save new colour
 		rts					; KoH: return
 ; End of function WhiteOut_AddColour
+; ===========================================================================

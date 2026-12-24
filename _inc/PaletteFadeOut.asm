@@ -7,9 +7,6 @@
 		include "_inc/Fade Effects/PaletteFadeOut 06 - Full.asm"
 	else
 
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
-
 PaletteFadeOut:
 		move.w	#$3F,(v_pfade_start).w	; set start position = 0; size = $40
 

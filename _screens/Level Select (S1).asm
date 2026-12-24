@@ -178,9 +178,6 @@ LevSel_NotSpecial:
 ; Subroutine to	change what you're selecting in the level select
 ; ---------------------------------------------------------------------------
 
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
-
 LevSelControls:
 		move.b	(v_jpadpressed_actual).w,d1
 		andi.b	#btnUp+btnDn,d1	; is up/down pressed and held?
@@ -247,9 +244,6 @@ LevSel_NoMove:
 ; ---------------------------------------------------------------------------
 ; Subroutine to load level select text
 ; ---------------------------------------------------------------------------
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
 
 LevSelTextLoad:
 

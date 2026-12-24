@@ -64,9 +64,6 @@ EndDemo_Levels:	binclude	"misc/Demo Level Order - Ending.bin"
 ; Ending sequence demo loading subroutine
 ; ---------------------------------------------------------------------------
 
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
-
 EndingDemoLoad:
 		moveq	#0,d0
 		move.w	(v_creditsnum).w,d0
