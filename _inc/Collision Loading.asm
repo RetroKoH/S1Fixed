@@ -1,17 +1,37 @@
-
-	if DynamicCollision
-
 ; ---------------------------------------------------------------------------
 ; Collision index pointer loading subroutine
 ; ---------------------------------------------------------------------------
 
 ColIndexLoad:
+		move.l	#v_collision1&$FFFFFF,(v_collindex).w ; select the first table even when reusing collision RAM
 		moveq	#0,d0
-		move.w	(v_zone).w,d0
+
+	if DynamicCollision
+		move.w	(v_zone).w,d0				; get zone and act
 		ror.b	#2,d0						; lsl.b	#6,d0 > Filter Optimized Shifting
 		lsr.w	#4,d0
 		add.w	d0,d0						; multiply by two, since each level has two collision files
-		move.l	#v_collision1&$FFFFFF,(v_collindex).w
+	else
+		move.b	(v_zone).w,d0				; get zone
+		lsl.w	#3,d0						; each zone has two longword pointers
+	endif
+
+	if SkipLevelArtLoad
+	; QuickRestart skips collision decompression if all 3 checks pass
+		move.w	d0,d1						; copy zone offset key to d1
+		addq.w	#1,d1						; reserve zero for an empty cache
+		tst.b	(f_deathflag).w				; is quick restart death flag set?
+		beq.s	.load						; if not, load collision
+		cmp.w	(v_colloaded).w,d1			; check current loaded level/act key
+		bne.s	.load						; if not matching, load collision
+		tst.b	(f_restart).w				; is this a direct level restart (after end of level)?
+		beq.s	.load						; if not, load collision
+		rts									; return if we don't need to reload collision
+
+	.load:
+		move.w	d1,-(sp)					; store key in the stack until collision has been loaded
+	endif
+
 		move.w	d0,-(sp)
 		movea.l	ColPointers(pc,d0.w),a0		; MJ: get first collision set
 		lea		(v_collision1).w,a1
@@ -19,9 +39,18 @@ ColIndexLoad:
 		move.w	(sp)+,d0
 		movea.l	ColPointers+4(pc,d0.w),a0	; MJ: get second collision set
 		lea		(v_collision2).w,a1
+
+	if SkipLevelArtLoad
+		bsr.w	KosPlusDec
+		move.w	(sp)+,(v_colloaded).w		; save key to memory
+		rts
+	else
 		bra.w	KosPlusDec
+	endif
 ; End of function ColIndexLoad
 ; ===========================================================================
+
+	if DynamicCollision
 
 ; ---------------------------------------------------------------------------
 ; Collision index pointers
@@ -81,26 +110,6 @@ ColPointers:
 ; ===========================================================================
 
 	else
-
-; ---------------------------------------------------------------------------
-; Collision index pointer loading subroutine
-; ---------------------------------------------------------------------------
-
-ColIndexLoad:
-		moveq	#0,d0
-		move.b	(v_zone).w,d0
-		lsl.w	#3,d0				; MJ: multiply by 8 not 4
-		move.l	#v_collision1&$FFFFFF,(v_collindex).w
-		move.w	d0,-(sp)
-		movea.l	ColPointers(pc,d0.w),a0		; MJ: get first collision set
-		lea	(v_collision1).w,a1
-		bsr.w	KosPlusDec
-		move.w	(sp)+,d0
-		movea.l	ColPointers+4(pc,d0.w),a0	; MJ: get second collision set
-		lea	(v_collision2).w,a1
-		bra.w	KosPlusDec
-; End of function ColIndexLoad
-; ===========================================================================
 
 ; ---------------------------------------------------------------------------
 ; Collision index pointers

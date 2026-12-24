@@ -166,23 +166,28 @@ DynWater_LZ3:
 		bne.s	.routine2
 
 		move.w	#$900,d1
-		cmpi.w	#$600,d0	; has screen reached position?
-		blo.s	.setWaterTarget	; if not, branch
+		cmpi.w	#$600,d0					; has screen reached position?
+		blo.s	.setWaterTarget				; if not, branch
 		cmpi.w	#$3C0,(v_player+obY).w
 		blo.s	.setWaterTarget
-		cmpi.w	#$600,(v_player+obY).w ; is Sonic in a y-axis range?
-		bhs.s	.setWaterTarget	; if not, branch
+		cmpi.w	#$600,(v_player+obY).w		; is Sonic in a y-axis range?
+		bhs.s	.setWaterTarget				; if not, branch
 
-		move.w	#$4C8,d1	; set new water height
+		move.w	#$4C8,d1					; set new water height
 		movea.w	(v_lvllayout_fg+(layout_row_ptrs*5)).w,a2 ; get address of layout row
 		move.w	#$F8F9,$C(a2)				; update level layout
-		move.b	#1,(v_water_routine).w ; use second routine next
+		move.b	#1,(v_water_routine).w		; use second routine next
+
+	if SkipLevelArtLoad
+		clr.b	(f_layoutchanged).w			; original layout has been restored, clear flag
+	endif
+
 		move.w	#sfx_Rumbling,d0
-		bsr.w	QueueSound2 ; play sound $B7 (rumbling)
+		bsr.w	QueueSound2					; play sound $B7 (rumbling)
 
 	.setWaterTarget:
 		move.w	d1,(v_waterpos_target).w
-		move.w	d1,(v_waterpos_base).w ; change water height instantly
+		move.w	d1,(v_waterpos_base).w		; change water height instantly
 		rts	
 ; ===========================================================================
 
@@ -190,7 +195,7 @@ DynWater_LZ3:
 		subq.b	#1,d2
 		bne.s	.routine3
 		move.w	#$4C8,d1
-		cmpi.w	#$760,d0				; has screen reached next position? (Tweaked to fix a minor water level bug)
+		cmpi.w	#$760,d0					; has screen reached next position? (Tweaked to fix a minor water level bug)
 		blo.s	.setwater2
 		move.w	#$308,d1
 		cmpi.w	#$1400,d0
