@@ -872,7 +872,7 @@ Sonic_StopAtWall:
 		move.b	obAngle(a0),d0
 		add.b	d1,d0
 		move.w	d0,-(sp)
-		bsr.w	Sonic_WalkSpeed
+		bsr.w	Sonic_CalcRoomAhead
 		move.w	(sp)+,d0
 		tst.w	d1
 		bpl.s	.exit
@@ -1462,7 +1462,7 @@ Sonic_Jump:
 		moveq	#0,d0
 		move.b	obAngle(a0),d0				; get floor angle
 		addi.b	#$80,d0						; invert it
-		bsr.w	Sonic_CalcHeadRoom
+		bsr.w	Sonic_CalcRoomAbove
 		cmpi.w	#6,d1						; does Sonic have enough room to jump?
 		blt.w	.exit						; if not, branch
 		move.w	#$680,d2					; jump strength
@@ -2453,7 +2453,7 @@ Sonic_JumpCollision:
 ; Floor Mode if moving downward
 ; ---------------------------------------------------------------------------
 ;Sonic_AirMode_Floor:
-		bsr.w	Sonic_CheckLeftWallDist
+		bsr.w	Sonic_FindWallLeft_Quick_UsePos
 		tst.w	d1
 		bpl.s	.chkRightWall
 		sub.w	d1,obX(a0)
@@ -2465,7 +2465,7 @@ Sonic_JumpCollision:
 	endc	; Wall Jump end
 
 	.chkRightWall:
-		bsr.w	Sonic_CheckRightWallDist
+		bsr.w	Sonic_FindWallRight_Quick_UsePos
 		tst.w	d1
 		bpl.s	.chkFloor
 		add.w	d1,obX(a0)
@@ -2477,7 +2477,7 @@ Sonic_JumpCollision:
 	endc	; Wall Jump end
 
 	.chkFloor:
-		bsr.w	Sonic_HitFloor
+		bsr.w	Sonic_FindFloor
 		tst.w	d1
 		bpl.s	.exit						; branch if Sonic hasn't hit floor
 		move.b	obVelY(a0),d2
@@ -2551,7 +2551,7 @@ Sonic_JumpCollision:
 ; ---------------------------------------------------------------------------
 
 Sonic_AirMode_LeftWall: ;loc_13680:
-		bsr.w	Sonic_CheckLeftWallDist
+		bsr.w	Sonic_FindWallLeft_Quick_UsePos
 		tst.w	d1
 		bpl.s	.chkCeiling					; branch if distance is positive (not inside wall)
 		sub.w	d1,obX(a0)					; align to wall
@@ -2561,7 +2561,7 @@ Sonic_AirMode_LeftWall: ;loc_13680:
 ; ===========================================================================
 
 	.chkCeiling:
-		bsr.w	Sonic_CheckCeilingDist
+		bsr.w	Sonic_FindCeiling
 		tst.w	d1
 		bpl.s	.chkFloor					; branch if distance is positive (not inside ceiling)
 		sub.w	d1,obY(a0)					; align to ceiling
@@ -2576,7 +2576,7 @@ Sonic_AirMode_LeftWall: ;loc_13680:
 	.chkFloor:
 		tst.w	obVelY(a0)
 		bmi.s	.exit						; branch if Sonic is moving up
-		bsr.w	Sonic_HitFloor
+		bsr.w	Sonic_FindFloor
 		tst.w	d1
 		bpl.s	.exit
 		add.w	d1,obY(a0)					; align to floor
@@ -2596,7 +2596,7 @@ Sonic_AirMode_LeftWall: ;loc_13680:
 ; ---------------------------------------------------------------------------
 
 Sonic_AirMode_Ceiling: ;loc_136E2:
-		bsr.w	Sonic_CheckLeftWallDist
+		bsr.w	Sonic_FindWallLeft_Quick_UsePos
 		tst.w	d1
 		bpl.s	.chkRightWall				; branch if Sonic hasn't hit left wall
 		sub.w	d1,obX(a0)					; align to wall
@@ -2608,7 +2608,7 @@ Sonic_AirMode_Ceiling: ;loc_136E2:
 	endc	; Wall Jump end
 
 	.chkRightWall:
-		bsr.w	Sonic_CheckRightWallDist
+		bsr.w	Sonic_FindWallRight_Quick_UsePos
 		tst.w	d1
 		bpl.s	.chkCeiling					; branch if Sonic hasn't hit right wall
 		add.w	d1,obX(a0)					; align to wall
@@ -2620,7 +2620,7 @@ Sonic_AirMode_Ceiling: ;loc_136E2:
 	endc	; Wall Jump end
 
 	.chkCeiling:
-		bsr.w	Sonic_CheckCeilingDist
+		bsr.w	Sonic_FindCeiling
 		tst.w	d1
 		bpl.s	.exit						; branch if Sonic hasn't hit ceiling
 		sub.w	d1,obY(a0)					; align to ceiling
@@ -2650,7 +2650,7 @@ Sonic_AirMode_Ceiling: ;loc_136E2:
 ; ---------------------------------------------------------------------------
 
 Sonic_AirMode_RightWall: ;loc_1373E:
-		bsr.w	Sonic_CheckRightWallDist
+		bsr.w	Sonic_FindWallRight_Quick_UsePos
 		tst.w	d1
 		bpl.s	.chkCeiling					; branch if Sonic hasn't hit right wall
 		add.w	d1,obX(a0)					; align to wall
@@ -2660,7 +2660,7 @@ Sonic_AirMode_RightWall: ;loc_1373E:
 ; ===========================================================================
 
 	.chkCeiling:
-		bsr.w	Sonic_CheckCeilingDist
+		bsr.w	Sonic_FindCeiling
 		tst.w	d1
 		bpl.s	.chkFloor					; branch if Sonic hasn't hit ceiling
 		sub.w	d1,obY(a0)					; align to ceiling
@@ -2675,7 +2675,7 @@ Sonic_AirMode_RightWall: ;loc_1373E:
 	.chkFloor:
 		tst.w	obVelY(a0)
 		bmi.s	.exit						; branch if Sonic is moving up
-		bsr.w	Sonic_HitFloor
+		bsr.w	Sonic_FindFloor
 		tst.w	d1
 		bpl.s	.exit						; branch if Sonic hasn't hit the floor
 		add.w	d1,obY(a0)					; align to floor

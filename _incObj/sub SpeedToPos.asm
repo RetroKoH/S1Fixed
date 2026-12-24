@@ -2,9 +2,6 @@
 ; Subroutine translating object	speed to update	object position
 ; ---------------------------------------------------------------------------
 
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
-
 SpeedToPos:
 	; RHS/DeltaW Optimized Object Movement
 		movem.w	obVelX(a0),d0/d2	; load horizontal speed (d0) and vertical speed (d2)
@@ -14,6 +11,7 @@ SpeedToPos:
 		add.l	d2,obY(a0)			; apply to y-axis position
 		rts
 ; End of function SpeedToPos
+; ===========================================================================
 
 SpeedToPos_XOnly:
 	; Hivebrain Optimized Object Movement
@@ -22,6 +20,7 @@ SpeedToPos_XOnly:
 		add.l	d0,obX(a0)			; apply to x-axis position
 		rts
 ; End of function SpeedToPos_XOnly
+; ===========================================================================
 
 SpeedToPos_YOnly:
 	; Hivebrain Optimized Object Movement
@@ -30,13 +29,11 @@ SpeedToPos_YOnly:
 		add.l	d0,obY(a0)			; apply to y-axis position
 		rts
 ; End of function SpeedToPos_YOnly
+; ===========================================================================
 
 ; ---------------------------------------------------------------------------
 ; Subroutine to	make an	object fall downwards, increasingly fast
 ; ---------------------------------------------------------------------------
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
 
 ObjectFall:
 	; RHS/DeltaW Optimized Object Movement
@@ -48,6 +45,7 @@ ObjectFall:
 		add.l	d2,obY(a0)			; apply to y-axis position
 		rts
 ; End of function ObjectFall
+; ===========================================================================
 
 ObjectFall_YOnly:
 	; Hivebrain Optimized Object Movement
@@ -57,3 +55,4 @@ ObjectFall_YOnly:
 		add.l	d0,obY(a0)			; apply to y-axis position
 		rts
 ; End of function ObjectFall_YOnly
+; ===========================================================================

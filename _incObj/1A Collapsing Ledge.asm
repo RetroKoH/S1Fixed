@@ -65,7 +65,7 @@ Ledge_WalkOff:	; Routine $A
 		moveq	#48,d1						; width
 		lea		(Ledge_SlopeData).l,a2		; heightmap
 		move.w	obX(a0),d2
-		bsr.w	SlopeObject2				; update Sonic's y position
+		bsr.w	SlopeObject_AssumeStoodOn				; update Sonic's y position
 		jmp		(RememberState_DisplayOnly).l
 ; End of function Ledge_WalkOff
 ; ===========================================================================
@@ -110,11 +110,17 @@ Ledge_Delete:	; Routine 8
 ; ===========================================================================
 
 ; ---------------------------------------------------------------------------
-; Disintegration data for collapsing ledges
+; Disintegration data for collapsing platforms. Each byte represents a number
+; of frames to wait before the individual platform fragment starts falling.
 ; ---------------------------------------------------------------------------
-Ledge_FragTiming:
-		dc.b $1C, $18, $14, $10, $1A, $16, $12,	$E, $A,	6, $18,	$14, $10, $C, 8, 4
-		dc.b $16, $12, $E, $A, 6, 2, $14, $10, $C, 0
+
+Ledge_FragTiming: ; 25 fragments, matching sprite piece order of ledge
+		dc.b $1C, $18, $14, $10
+		dc.b $1A, $16, $12, $0E, $0A, $06
+		dc.b $18, $14, $10, $0C, $08, $04
+		dc.b $16, $12, $0E, $0A, $06, $02
+		dc.b $14, $10, $0C
+		even
 ; ===========================================================================
 
 Ledge_Fragment:
@@ -125,4 +131,64 @@ Ledge_Fragment_2:
 		moveq	#$18,d1						; number of fragments, minus 1
 		addq.b	#2,obFrame(a0)				; use frame consisting of smaller pieces
 		bra.w	CollapseObject
+; ===========================================================================
+
+; ---------------------------------------------------------------------------
+; Alternate version of SlopeObject subroutine that assumes Sonic is already
+; standing on the platform (skipping the relevant checks).
+; (GHZ collapsing ledges, MZ platforms, and SLZ Seesaws)
+; 
+; input:
+;	d1.w = platform half width
+;	d2.w = X-position of platform
+;	a2 = address of heightmap data
+; ---------------------------------------------------------------------------
+
+; SlopeObject2:
+SlopeObject_AssumeStoodOn:
+		lea		(v_player).w,a1
+		btst	#staOnObj,obStatus(a1)	; is Sonic standing on a platform object?
+		beq.s	.return					; if not, branch
+
+		move.w	obX(a1),d0
+		sub.w	obX(a0),d0
+		add.w	d1,d0
+		lsr.w	#1,d0
+		btst	#renXFlip,obRender(a0)	; is ledge mirrored horizontally?
+		beq.s	.alignSonic				; if not, branch
+		not.w	d0
+		add.w	d1,d0
+
+	; loc_854E:
+	.alignSonic:
+		moveq	#0,d1
+		move.b	(a2,d0.w),d1			; get relevant byte from Ledge_SlopeData
+		move.w	obY(a0),d0
+		sub.w	d1,d0
+		moveq	#0,d1
+		move.b	obHeight(a1),d1
+		sub.w	d1,d0
+		move.w	d0,obY(a1)				; align Sonic to slope (Y-axis)
+		sub.w	obX(a0),d2
+		sub.w	d2,obX(a1)				; align Sonic to slope (X-axis)
+
+	; locret_856E:
+	.return:
+		rts	
+; End of function SlopeObject_AssumeStoodOn
+; ===========================================================================
+
+; ---------------------------------------------------------------------------
+; Collision data for GHZ collapsing ledge (not to scale):
+;
+;            $2F > /---------- < $30
+;                 /
+;                /
+; $20 > --------/ < $21
+;
+; Each step is repeated once.
+; ---------------------------------------------------------------------------
+Ledge_SlopeData:
+		binclude	"misc/GHZ Collapsing Ledge Heightmap.bin"
+		even
 ; ===========================================================================

@@ -2,8 +2,6 @@
 ; Oscillating number subroutines
 ; ---------------------------------------------------------------------------
 
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
 ; Initialise the values
 
 OscillateNumInit:
@@ -11,14 +9,14 @@ OscillateNumInit:
 		lea		.baselines(pc),a2	; Optimization
 		moveq	#$20,d1
 
-.loop:
+	.loop:
 		move.w	(a2)+,(a1)+	; copy baseline values to RAM
 		dbf		d1,.loop
-		rts	
-
-
+		rts
 ; ===========================================================================
-.baselines:	dc.w %0000000001111100	; oscillation direction bitfield
+
+.baselines:
+		dc.w %0000000001111100	; oscillation direction bitfield
 		dc.w $80, 0
 		dc.w $80, 0
 		dc.w $80, 0
@@ -36,13 +34,11 @@ OscillateNumInit:
 		dc.w $80, 0
 		dc.w $80, 0
 		even
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
+; ===========================================================================
 
 ; Oscillate values
 
 OscillateNumDo:
-
 	if ~~ActiveDeathSequence				; RetroKoH Active Death Sequence Mod
 		cmpi.b	#6,(v_player+obRoutine).w	; has Sonic just died?
 		bhs.s	.end						; if yes, branch

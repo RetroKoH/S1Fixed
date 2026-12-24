@@ -73,7 +73,7 @@ CFlo_Touch:	; Routine 2
 
 CFlo_Collapse:	; Routine 4
 		tst.b	obCFloor_WaitTime(a0)		; has time delay reached zero?
-		beq.w	CFlo_Collapse_Now			; if yes, branch
+		beq.w	CFlo_Collapse_NoReset			; if yes, branch
 		move.b	#1,obCFloor_TouchFlag(a0)	; set object as	"touched"
 		subq.b	#1,obCFloor_WaitTime(a0)	; decrement timer
 ; ---------------------------------------------------------------------------
@@ -127,25 +127,102 @@ CFlo_Delete:	; Routine 8
 ; ===========================================================================
 
 ; ---------------------------------------------------------------------------
-; Disintegration data for collapsing ledges (MZ, SLZ, SBZ)
+; Disintegration data for collapsing platforms (MZ, SLZ, SBZ).
+; Each byte represents a number of frames to wait before the individual
+; platform fragment starts falling.
 ; ---------------------------------------------------------------------------
 
-CFlo_FragTiming_0:
-		dc.b $1E, $16, $E, 6, $1A, $12,	$A, 2		; unused
-CFlo_FragTiming_1:
-		dc.b $16, $1E, $1A, $12, 6, $E,	$A, 2
+CFlo_FragTiming_Swipe: ; 8 fragments, going left to right (unused)
+		dc.b $1E, $16, $0E, $06
+		dc.b $1A, $12, $0A, $02
+		even
+
+CFlo_FragTiming_Shuffle: ; 8 fragments, shuffled order
+		dc.b $16, $1E, $1A, $12
+		dc.b $06, $0E, $0A, $02
+		even
 ; ===========================================================================
 
 CFlo_Fragment:
-		clr.b	obCFloor_TouchFlag(a0)
+		clr.b	obCFloor_TouchFlag(a0)		; reset collapsing flag
 
-CFlo_Collapse_Now:
-		lea		CFlo_FragTiming_0(pc),a4
-		btst	#0,obSubtype(a0)			; is subtype = 0?
-		beq.s	.type_0						; if yes, branch
-		lea		CFlo_FragTiming_1(pc),a4
+CFlo_Collapse_NoReset:
+		; After looking through all object layouts, it appears that type A (swipe)
+		; is never used anywhere in the game. The developers probably preferred
+		; the visual flair of type B (shuffled) and ended up using it everywhere.
+		lea		CFlo_FragTiming_Swipe(pc),a4	; use left-to-right collapse data by default
+		btst	#0,obSubtype(a0)				; is least significant bit in subtype set?
+		beq.s	.setupFrag						; if not, branch
+		lea		CFlo_FragTiming_Shuffle(pc),a4	; use shuffled collapse data instead
 
-	.type_0:
-		moveq	#7,d1
-		addq.b	#1,obFrame(a0)				; use broken frame which comprises 8 sprites
+	.setupFrag:
+		moveq	#7,d1						; fragmentate floor into 8 pieces
+		addq.b	#1,obFrame(a0)				; advance to next frame which consists of 8 sprite pieces
 ; fallthrough to CollapseObject
+; ===========================================================================
+
+; ---------------------------------------------------------------------------
+; Subroutine to	make a platform collapse (GHZ ledge [Obj1A] and floors [Obj53])
+; ---------------------------------------------------------------------------
+
+CollapseObject:
+		moveq	#0,d0
+		move.b	obFrame(a0),d0
+		add.w	d0,d0
+		movea.l	obMap(a0),a3
+		adda.w	(a3,d0.w),a3
+		; S2 BuildSprites
+	; This is actually where we set the number of fragments to be created.
+	; The original game set it in the object code itself.
+		move.w	(a3)+,d1						; amount of pieces the frame consists of
+		subq.w	#2,d1							; set iterator based on piece count, and decrement for the first part created
+		; S2 BuildSprites end
+		bset	#renRawMap,obRender(a0)			; fragment is a single sprite part
+		_move.l	obAddr(a0),d2					; ++DeltaW change
+		move.b	obRender(a0),d3					; ++DeltaW change
+		move.w	obGfx(a0),d4					; ++DeltaW addition
+		move.w	obPriority(a0),d5				; ++DeltaW addition
+		move.b	obDispWid(a0),d6				; ++DeltaW addition
+
+	; RetroKoH Mass Object Load Optimization; Built off of Spirituinsanum's Ring Loss Optimization
+	; Init the first fragment right away (which is already created)
+		move.b	#6,obRoutine(a0)
+		move.l	a3,obMap(a0)					; Set appropriate mapping
+		move.b	(a4)+,obLedge_WaitTime(a0)
+
+	; Here we begin what's replacing SingleObjLoad.
+	; Slight improvement by Malachi
+		lea		(v_lvlobjspace-object_size).w,a1
+		move.w	#v_lvlobjcount,d0
+
+.loop:
+	; REMOVE FindFreeObj. It's the routine that causes such slowdown
+		lea		object_size(a1),a1
+		tst.l	obAddr(a1)					; is object RAM	slot empty?
+		dbeq	d0,.loop					; Branch correction again.
+		bne.s	.endloop					; We're moving this line here.
+
+.loadfrag:
+	; Create fragment object
+		move.b	#6,obRoutine(a1)
+		_move.l	d2,obAddr(a1)						; Obj1A or Obj53
+		addq.w	#6,a3							; Set to next mapping.
+		move.l	a3,obMap(a1)					; Set appropriate mapping
+		move.b	d3,obRender(a1)					; Set render flags accordingly
+		move.w	obX(a0),obX(a1)					; match position
+		move.w	obY(a0),obY(a1)
+		move.w	d4,obGfx(a1)
+		move.w	d5,obPriority(a1)				; RetroKoH/Devon S3K+ Priority Manager
+		move.b	d6,obDispWid(a1)
+		move.b	(a4)+,obLedge_WaitTime(a1)
+		bsr.w	DisplaySprite1
+		subq.w	#1,d0							; account for the slot just used
+		bmi.s	.endloop						; stop if there are no slots left to scan
+		dbf		d1,.loop						; repeat for number of fragments (space permitting)
+
+.endloop:
+	; Mass Object Load Optimization End
+		bsr.w	DisplaySprite
+		move.w	#sfx_Collapse,d0
+		jmp		(QueueSound2).w			; play collapsing sound
+; ===========================================================================

@@ -3,9 +3,6 @@
 ; Credit: Vladikcomper (from Sonic EraZor)
 ; ---------------------------------------------------------------------------
 
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
-
 AnimateLevelGfx_Init:
 		; Clear animated art slot RAM
 		lea		(Anim_Counters).w,a1

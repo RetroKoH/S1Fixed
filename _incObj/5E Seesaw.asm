@@ -92,7 +92,7 @@ See_StoodOn:	; Routine 4
 		jsr		(ExitPlatform).l			; goto See_Slope next if Sonic leaves seesaw
 		moveq	#48,d1						; width -- moveq saves 4 cycles
 		move.w	obX(a0),d2
-		jmp		(SlopeObject2).l
+		jmp		(SlopeObject_AssumeStoodOn).l
 ; ===========================================================================
 
 ; ---------------------------------------------------------------------------

@@ -12,18 +12,12 @@ Hud_1:		dc.l 1
 ; Subroutine to	load time numbers patterns
 ; ---------------------------------------------------------------------------
 
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
-
 Hud_Mins:
 		lea		Hud_1(pc),a2	; Optimized from (Hud_1).l
 		moveq	#0,d6
 		bra.s	loc_1C9BA
 ; End of function Hud_Mins
-
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
+; ===========================================================================
 
 Hud_Secs:
 		lea		Hud_10(pc),a2	; Optimized from (Hud_10).l
@@ -79,9 +73,6 @@ loc_1C9D6:
 ; ---------------------------------------------------------------------------
 ; Subroutine to	load time/ring bonus numbers patterns
 ; ---------------------------------------------------------------------------
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
 
 Hud_TimeRingBonus:
 		lea		Hud_1000(pc),a2	; Optimized from (Hud_1000).l
@@ -147,9 +138,6 @@ Hud_ClrBonusLoop:
 ; ---------------------------------------------------------------------------
 ; Subroutine to	load uncompressed lives	counter	patterns
 ; ---------------------------------------------------------------------------
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
 
 Hud_Lives:
 		locVRAM	(ArtTile_Lives_Counter+9)*tile_size,d0	; set VRAM address

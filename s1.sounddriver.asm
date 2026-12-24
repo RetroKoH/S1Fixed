@@ -161,8 +161,6 @@ SoundPriorities:	; Expanded Sound Index
 ; (Called by horizontal & vert. interrupts)
 ; ---------------------------------------------------------------------------
 
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
 ; sub_71B4C:
 UpdateMusic:
 		stopZ80
@@ -304,9 +302,7 @@ DoStartZ80:
 	.end:
 		rts
 ; End of function UpdateMusic
-
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
+; ===========================================================================
 
 ; sub_71C4E: UpdateDAC:
 DACUpdateTrack:
@@ -324,6 +320,7 @@ DACUpdateTrack:
 		jsr	CoordFlag(pc)
 		bra.s	.sampleloop
 ; ===========================================================================
+
 ; loc_71C6E:
 .notcoord:
 		tst.b	d5			; Is it a sample?
@@ -375,9 +372,7 @@ DACUpdateTrack:
 ; Also, $8C-$8D are so slow you may want to skip them.
 ; byte_71CC4:
 DAC_sample_rate:
-
-; Proto Percussion (OrionNavattan)
-	if ProtoPercussion
+	if ProtoPercussion	; Proto Percussion (OrionNavattan)
 		dc.b dpcmLoopCounter(8320)
 		dc.b dpcmLoopCounter(7630)
 		dc.b dpcmLoopCounter(6390)
@@ -390,8 +385,7 @@ DAC_sample_rate:
 	endif
 		dc.b $FF, $FF
 		even
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
+; ===========================================================================
 
 ; sub_71CCA:
 FMUpdateTrack:
@@ -408,9 +402,7 @@ FMUpdateTrack:
 		jsr		DoModulation(pc)
 		bra.w	FMUpdateFreq
 ; End of function FMUpdateTrack
-
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
+; ===========================================================================
 
 ; sub_71CEC:
 FMDoNext:
@@ -441,9 +433,7 @@ FMDoNext:
 		jsr	SetDuration(pc)
 		bra.w	FinishTrackUpdate
 ; End of function FMDoNext
-
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
+; ===========================================================================
 
 ; sub_71D22:
 FMSetFreq:
@@ -457,9 +447,7 @@ FMSetFreq:
 		move.w	d6,SMPS_Track.Freq(a5)	; Store new frequency
 		rts	
 ; End of function FMSetFreq
-
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
+; ===========================================================================
 
 ; sub_71D40:
 SetDuration:
@@ -484,8 +472,7 @@ SetDuration:
 TrackSetRest:
 		bset	#1,SMPS_Track.PlaybackControl(a5)	; Set 'track at rest' bit
 		clr.w	SMPS_Track.Freq(a5)			; Clear frequency
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
+; ---------------------------------------------------------------------------
 
 ; sub_71D60:
 FinishTrackUpdate:
@@ -509,9 +496,7 @@ FinishTrackUpdate:
 .locret:
 		rts	
 ; End of function FinishTrackUpdate
-
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
+; ===========================================================================
 
 ; sub_71D9E: NoteFillUpdate
 NoteTimeoutUpdate:
@@ -534,9 +519,7 @@ NoteTimeoutUpdate:
 .locret:
 		rts	
 ; End of function NoteTimeoutUpdate
-
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
+; ===========================================================================
 
 ; sub_71DC6:
 DoModulation:
@@ -581,9 +564,7 @@ DoModulation:
 .locret:
 		rts	
 ; End of function DoModulation
-
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
+; ===========================================================================
 
 ; sub_71E18:
 FMPrepareNote:
@@ -702,8 +683,6 @@ PauseMusic:
 ; Subroutine to	play a sound or	music track
 ; ---------------------------------------------------------------------------
 
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
 ; Sound_Play:
 CycleSoundQueue:
 		movea.l	(Go_SoundPriorities).l,a0
@@ -742,9 +721,7 @@ CycleSoundQueue:
 .locret:
 		rts
 ; End of function CycleSoundQueue
-
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
+; ===========================================================================
 
 ; Sound_ChkValue:
 PlaySoundID:
@@ -803,24 +780,25 @@ ptr_flgend
 ; Sound_E1: PlaySega:
 PlaySegaSound:
 	; ValleyBell Panning Reset Fix
-		move.b	#$B6,d0						; Register: FM3/6 Panning
-		move.b	#$C0,d1						; Value: Enable both channels
-		jsr	WriteFMII(pc)					; Write to YM2612 Port 1 (for FM6) [sub_72764]
+		move.b	#$B6,d0							; Register: FM3/6 Panning
+		move.b	#$C0,d1							; Value: Enable both channels
+		jsr		WriteFMII(pc)					; Write to YM2612 Port 1 (for FM6) [sub_72764]
 	; Fix end
+
 	; Puto Sega Sound Fix
-		lea	(SegaPCM).l,a2					; Load the SEGA PCM sample into a2. It's important that we use a2 since a0 and a1 are going to be used up ahead when reading the joypad ports 
-		move.l	#SegaPCM_End-SegaPCM,d3				; Load the size of the SEGA PCM sample into d3 
+		lea		(SegaPCM).l,a2					; Load the SEGA PCM sample into a2. It's important that we use a2 since a0 and a1 are going to be used up ahead when reading the joypad ports 
+		move.l	#SegaPCM_End-SegaPCM,d3			; Load the size of the SEGA PCM sample into d3 
 		move.b	#$2A,(ym2612_a0).l				; $A04000 = $2A -> Write to DAC channel	  
 PlayPCM_Loop:	  
 		move.b	(a2)+,(ym2612_d0).l				; Write the PCM data (contained in a2) to $A04001 (YM2612 register D0) 
-		move.w	#$7,d0						; Write the pitch ($7 in this case) to d0 
-		dbf	d0,*						; Decrement d0; jump to itself if not 0. (for pitch control, avoids playing the sample too fast)  
-		subi.l	#1,d3						; Subtract 1 from the PCM sample size 
+		move.w	#$15,d0							; Write the pitch (was $7, now $15) to d0 
+		dbf		d0,*							; Decrement d0; jump to itself if not 0. (for pitch control, avoids playing the sample too fast)  
+		subi.l	#1,d3							; Subtract 1 from the PCM sample size 
 		beq.s	return_PlayPCM					; If d3 = 0, we finished playing the PCM sample, so stop playing, leave this loop, and unfreeze the 68K 
 		lea		(v_jpadheld_actual).w,a0		; address where JoyPad states are written 
 		lea		(port_1_data+1).l,a1			; address where JoyPad states are read from 
-		jsr	(ReadJoypads.read).w				; Read only the first joypad port. It's important that we do NOT do the two ports, we don't have the cycles for that 
-		btst	#bitStart,(v_jpadheld_actual).w			; Check for Start button 
+		jsr		(ReadJoypads.read_3btn).w		; Read only the first joypad port. It's important that we do NOT do the two ports, we don't have the cycles for that 
+		btst	#bitStart,(v_jpadheld_actual).w	; Check for Start button 
 		bne.s	return_PlayPCM					; If start is pressed, stop playing, leave this loop, and unfreeze the 68K 
 		bra.s	PlayPCM_Loop					; Otherwise, continue playing PCM sample
 
@@ -1358,8 +1336,7 @@ Sound_PlaySpecial:
 ;SpecSFX_SpecSFXChannelRAM:
 		dc.l (v_snddriver_ram.v_spcsfx_fm4_track)&$FFFFFF
 		dc.l (v_snddriver_ram.v_spcsfx_psg3_track)&$FFFFFF
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
+; ===========================================================================
 
 ; Snd_FadeOut1: Snd_FadeOutSFX: FadeOutSFX:
 StopSFX:
@@ -1433,9 +1410,7 @@ StopSFX:
 
 		rts	
 ; End of function StopSFX
-
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
+; ===========================================================================
 
 ; Snd_FadeOut2: FadeOutSFX2: FadeOutSpecialSFX:
 StopSpecialSFX:
@@ -1489,8 +1464,7 @@ FadeOutMusic:
 		clr.b	SMPS_RAM.v_music_dac_track.PlaybackControl(a6)	; Stop DAC track
 		clr.b	SMPS_RAM.f_speedup(a6)				; Disable speed shoes tempo
 		rts	
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
+; ===========================================================================
 
 ; sub_72504:
 DoFadeOut:
@@ -1549,9 +1523,7 @@ DoFadeOut:
 
 		rts	
 ; End of function DoFadeOut
-
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
+; ===========================================================================
 
 ; sub_7256A:
 FMSilenceAll:
@@ -1606,8 +1578,7 @@ StopAllSound:
 		move.b	#$80,SMPS_RAM.v_sound_id(a6)	; set music to $80 (silence)
 		jsr	FMSilenceAll(pc)
 		bra.w	PSGSilenceAll
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
+; ===========================================================================
 
 ; sub_725CA:
 InitMusicPlayback:
@@ -1650,9 +1621,7 @@ InitMusicPlayback:
 	; Sound driver fixes end
 	
 ; End of function InitMusicPlayback
-
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
+; ===========================================================================
 
 ; sub_7260C:
 TempoWait:
@@ -1707,8 +1676,7 @@ SlowDownMusic:
 		move.b	SMPS_RAM.v_1up_ram_copy+SMPS_RAM.v_tempo_mod(a6),SMPS_RAM.v_1up_ram_copy+SMPS_RAM.v_main_tempo_timeout(a6)
 		clr.b	SMPS_RAM.v_1up_ram_copy+SMPS_RAM.f_speedup(a6)
 		rts	
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
+; ===========================================================================
 
 ; sub_7267C:
 DoFadeIn:
@@ -1783,8 +1751,7 @@ FMNoteOn:
 ; locret_726FC:
 .locret:
 		rts	
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
+; ===========================================================================
 
 ; sub_726FE:
 FMNoteOff:
@@ -1822,19 +1789,19 @@ WriteFMIorII:
 		bne.s	WriteFMIIPart					; Branch if for part II
 		add.b	SMPS_Track.VoiceControl(a5),d0	; Add in voice control bits
 ; End of function WriteFMIorII
+; ---------------------------------------------------------------------------
 ;		move.b	SMPS_Track.VoiceControl(a5), d2
 ;		subq.b	#4, d2						; Is this bound for part I or II?
 ;		bcc.s	WriteFMIIPart				; If yes, branch
 ;		addq.b	#4, d2						; Add in voice control bits
 ;		add.b	d2, d0						;
 
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
 ; Strangely, despite this driver being SMPS 68k Type 1b,
 ; WriteFMI and WriteFMII are the Type 1a versions.
 ; In Sonic 1's prototype, they were the Type 1b versions.
 ; I wonder why they were changed?
+
 ; sub_7272E:
-; ---------------------------------------------------------------------------
 WriteFMI:
 		move.b	(ym2612_a0).l,d2
 		btst	#7,d2		; Is FM busy?
@@ -1858,7 +1825,7 @@ WriteFMIIPart:
 		move.b	SMPS_Track.VoiceControl(a5),d2	; Get voice control bits
 		bclr	#2,d2							; Clear chip toggle
 		add.b	d2,d0							; Add in to destination register
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
+; ---------------------------------------------------------------------------
 
 ; sub_72764:
 WriteFMII:
@@ -1917,8 +1884,7 @@ FMFrequencies:
 		MakeFMFrequenciesOctave 5
 		MakeFMFrequenciesOctave 6
 		MakeFMFrequenciesOctave 7
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
+; ===========================================================================
 
 ; sub_72850:
 PSGUpdateTrack:
@@ -1937,9 +1903,7 @@ PSGUpdateTrack:
 		jsr	PSGUpdateFreq(pc)	; It would be better if this were a jmp and the rts was removed
 		rts
 ; End of function PSGUpdateTrack
-
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
+; ===========================================================================
 
 ; sub_72878:
 PSGDoNext:
@@ -1970,9 +1934,7 @@ PSGDoNext:
 		jsr	SetDuration(pc)
 		bra.w	FinishTrackUpdate
 ; End of function PSGDoNext
-
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
+; ===========================================================================
 
 ; sub_728AC:
 PSGSetFreq:
@@ -1992,9 +1954,7 @@ PSGSetFreq:
 		jsr		FinishTrackUpdate(pc)
 		bra.w	PSGNoteOff
 ; End of function PSGSetFreq
-
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
+; ===========================================================================
 
 ; sub_728DC:
 PSGDoNoteOn:
@@ -2006,9 +1966,7 @@ PSGDoNoteOn:
 		add.w	SMPS_Track.ModulationVal(a5),d6		; add modulation frequency to d6		
 		; Bugfix end		
 ; End of function PSGDoNoteOn
-
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
+; ---------------------------------------------------------------------------
 
 ; sub_728E2:
 PSGUpdateFreq:
@@ -2036,14 +1994,12 @@ PSGUpdateFreq:
 .locret:
 		rts	
 ; End of function PSGUpdateFreq
-
 ; ===========================================================================
 ; loc_72920:
 PSGSetRest:
 		bset	#1,SMPS_Track.PlaybackControl(a5)	; Set 'track at rest' bit
 		rts	
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
+; ===========================================================================
 
 ; sub_72926:
 PSGUpdateVolFX:
@@ -2074,9 +2030,7 @@ PSGDoVolFX_Loop:
 		add.w	d0,d6		; Add volume envelope value to volume
 		; removed redundant check as it's performed below (We could also branch to PSGSendVolume?)
 ; End of function PSGUpdateVolFX
-
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
+; ---------------------------------------------------------------------------
 
 ; sub_7296A:
 SetPSGVolume:
@@ -2115,8 +2069,7 @@ PSGCheckNoteTimeout:
 VolEnvHold:
 		subq.b	#2,SMPS_Track.VolEnvIndex(a5)		; Decrement volume envelope index -- Clownacy PSG fading fix #1 > #2
 		bra.s	PSGDoVolFX_Loop						; Replace rts w/ a branch to a loop for proper fading -- Clownacy PSG fading fix
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
+; ===========================================================================
 
 ; sub_729A0:
 PSGNoteOff:
@@ -2136,9 +2089,7 @@ SendPSGNoteOff:
 locret_729B4:
 		rts	
 ; End of function PSGNoteOff
-
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
+; ===========================================================================
 
 ; sub_729B6:
 PSGSilenceAll:
@@ -2149,8 +2100,8 @@ PSGSilenceAll:
 		move.b	#$FF,(a0)	; Silence noise channel
 		rts	
 ; End of function PSGSilenceAll
-
 ; ===========================================================================
+
 ; ---------------------------------------------------------------------------
 ; PSG Note Values: c-1 to a-6
 ;
@@ -2184,8 +2135,7 @@ PSGFrequencies:
 		MakePSGFrequencies 1045.42,   1107.52,   1177.47,   1242.89,   1316.00,   1398.25,   1491.47,   1575.50,   1669.55,   1747.82,   1864.34,   1962.46
 		MakePSGFrequencies 2071.49,   2193.34,   2330.42,   2485.78,   2601.40,   2796.51,   2943.69,   3107.23,   3290.01,   3495.64,   3608.40,   3857.25
 		MakePSGFrequencies 4142.98,   4302.32,   4660.85,   4863.50,   5084.56,   5326.69,   5887.39,   6214.47,   6580.02, 223721.56
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
+; ===========================================================================
 
 ; sub_72A5A:
 CoordFlag:
@@ -2193,7 +2143,6 @@ CoordFlag:
 		lsl.w	#2,d5
 		jmp	coordflagLookup(pc,d5.w)
 ; End of function CoordFlag
-
 ; ===========================================================================
 ; loc_72A64:
 coordflagLookup:
@@ -2447,8 +2396,7 @@ cfSetVoice:
 		tst.b	SMPS_RAM.f_voice_selector(a6)	; Are we updating a SFX track?
 		bmi.s	SetVoice		; If yes, branch
 		movea.l	SMPS_RAM.v_special_voice_ptr(a6),a1 ; Special SFX voice pointer
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
+; ---------------------------------------------------------------------------
 
 ; sub_72C4E:
 SetVoice:
@@ -2498,12 +2446,11 @@ SetVoice:
 locret_72CAA:
 		rts	
 ; End of function SetVoice
-
 ; ===========================================================================
+
 ; byte_72CAC:
 FMSlotMask:	dc.b 8,	8, 8, 8, $A, $E, $E, $F
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
+; ===========================================================================
 
 ; sub_72CB4:
 SendVoiceTL:
