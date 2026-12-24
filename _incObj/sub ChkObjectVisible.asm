@@ -5,9 +5,6 @@
 ;	d0 = flag set if object is off screen
 ; ---------------------------------------------------------------------------
 
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
-
 ChkObjectVisible:
 		move.w	obX(a0),d0	; get object x-position
 		sub.w	(v_screenposx).w,d0 ; subtract screen x-position
@@ -32,6 +29,7 @@ ChkObjectVisible:
 		moveq	#1,d0		; object is off screen
 		rts	
 ; End of function ChkObjectVisible
+; ===========================================================================
 
 ; ---------------------------------------------------------------------------
 ; Subroutine to	check if an object is off screen
@@ -40,9 +38,6 @@ ChkObjectVisible:
 ; output:
 ;	d0 = flag set if object is off screen
 ; ---------------------------------------------------------------------------
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
 
 ChkPartiallyVisible:
 		moveq	#0,d1
@@ -73,6 +68,7 @@ ChkPartiallyVisible:
 		moveq	#1,d0
 		rts	
 ; End of function ChkPartiallyVisible
+; ===========================================================================
 
 ; ---------------------------------------------------------------------------
 ; Subroutine to check if an object is off screen
@@ -81,10 +77,7 @@ ChkPartiallyVisible:
 ; output:
 ;    d0 = flag set if object is off screen
 ; ---------------------------------------------------------------------------
- 
-; ||||||||||||||| S U B R O U T I N E |||||||||||||||||||||||||||||||||||||||
- 
- 
+
 ChkSizedObjVisible:
 	; Devon Checking For Solids Fix
 		moveq	#0,d1				; Get object's width
@@ -128,3 +121,4 @@ ChkSizedObjVisible:
 		moveq	#1,d0				; Not visible
 		rts 
 ; End of function ChkSizedObjVisible
+; ===========================================================================

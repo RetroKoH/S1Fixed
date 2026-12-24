@@ -3,9 +3,6 @@
 ; Slight optimization to FadeOut_DecColour by RetroKoH
 ; ---------------------------------------------------------------------------
 
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
-
 FadeOut_DecColour:
 		tst.w	(a0)			; Does this colour entry need to be faded out?
 		beq.s	.next			; if not, branch and jump to the next palette entry
@@ -35,3 +32,4 @@ FadeOut_DecColour:
 		addq.w	#2,a0		; next colour
 		rts	
 ; End of function FadeOut_DecColour
+; ===========================================================================

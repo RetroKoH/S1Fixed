@@ -2,9 +2,6 @@
 ; Subroutine to	update the HUD in the Special Stage
 ; ---------------------------------------------------------------------------
 
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
-
 HUD_Update_SS:
 		lea		(vdp_data_port).l,a6
 		tst.w	(v_debuguse).w				; is debug mode	on?
@@ -186,13 +183,11 @@ HudDebug_SS:				; XREF: HUD_Update
 .finish:
 		rts	
 ; End of function HUD_Update_SS
+; ===========================================================================
 
 ; ---------------------------------------------------------------------------
 ; Subroutine to	load "0" on the	HUD in the Special Stage
 ; ---------------------------------------------------------------------------
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
 
 Hud_LoadZero_SS:				; XREF: HUD_Update_SS
 		locVRAM	(ArtTile_SS_HUD+$32)*tile_size				; ($4560) set VRAM address -- RetroKoH VRAM Overhaul	
@@ -200,14 +195,12 @@ Hud_LoadZero_SS:				; XREF: HUD_Update_SS
 		moveq	#2,d2									; Optimized from move.w
 		bra.w	loc_1C83E
 ; End of function Hud_LoadZero_SS
+; ===========================================================================
 
 	if HUDCentiseconds=1	;Mercury HUD Centiseconds
 ; ---------------------------------------------------------------------------
 ; Subroutine to	load " on the HUD in the Special Stage
 ; ---------------------------------------------------------------------------
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
 
 Hud_LoadMarks_SS:				; XREF: HUD_Update_SS
 		locVRAM	(ArtTile_SS_HUD-6)*tile_size					; Adjust HUD art and set new location
@@ -215,14 +208,12 @@ Hud_LoadMarks_SS:				; XREF: HUD_Update_SS
 		moveq	#2,d2									; Optimized from move.w
 		bra.w	loc_1C83E
 ; End of function Hud_LoadMarks_SS
+; ===========================================================================
 	endif	; HUD Centiseconds End
 
 ; ---------------------------------------------------------------------------
 ; Subroutine to	load uncompressed HUD patterns ("E", "0", colon) in Special Stage
 ; ---------------------------------------------------------------------------
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
 
 Hud_Base_SS:				; XREF: GM_Special
 		lea		(vdp_data_port).l,a6
@@ -237,13 +228,11 @@ Hud_Base_SS:				; XREF: GM_Special
 		moveq	#$E,d2									; Optimized from move.w
 		bra.w	loc_1C83E
 ; End of function Hud_Base_SS
+; ===========================================================================
 
 ; ---------------------------------------------------------------------------
 ; Subroutine to	load debug mode	numbers	patterns in Special Stage
 ; ---------------------------------------------------------------------------
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
 
 HudDb_XY_SS:				; XREF: HudDebug_SS
 		locVRAM	(ArtTile_SS_HUD+$16)*tile_size				; ($41E0) set VRAM address -- RetroKoH VRAM Overhaul
@@ -256,13 +245,11 @@ HudDb_XY_SS:				; XREF: HudDebug_SS
 		move.w	(v_player+obY).w,d1 ; load Sonic's y-position
 		bra.w	HudDb_XY2
 ; End of function HudDb_XY_SS
+; ===========================================================================
 
 ; ---------------------------------------------------------------------------
 ; Subroutine to	load uncompressed lives	counter	patterns in Special Stage
 ; ---------------------------------------------------------------------------
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
 
 Hud_Lives_SS:				; XREF: Hud_ChkLives_SS
 		locVRAM	(ArtTile_SS_Lives+9)*tile_size,d0		; ($4700) set VRAM address
@@ -275,3 +262,4 @@ Hud_Lives_SS:				; XREF: Hud_ChkLives_SS
 		bra.w	Hud_LivesLoop
 		;rts
 ; End of function Hud_Lives_SS
+; ===========================================================================

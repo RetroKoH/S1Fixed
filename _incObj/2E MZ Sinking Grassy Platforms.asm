@@ -46,7 +46,7 @@ SGrass_Slope:
 		moveq	#75,d1					; width
 		lea		SGrass_Collision(pc),a2	; pointer to heightmap
 		move.w	obX(a0),d2				; axis position
-		bsr.w	SlopeObject2
+		bsr.w	SlopeObject_AssumeStoodOn
 		bra.w	SGrass_ChkDel
 ; ===========================================================================
 

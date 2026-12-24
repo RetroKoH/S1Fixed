@@ -32,10 +32,7 @@ PalFadeIn_Alt:							; start position and size are already set
 		move.b	#$12,(v_vbla_routine).w	; MJ: wait for V-blank again (so colors transfer)
 		bra		WaitForVBlank				; MJ: ''	
 ; End of function PaletteFadeIn
-
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
+; ===========================================================================
 
 FadeIn_FromBlack:
 		moveq	#0,d0
@@ -68,9 +65,7 @@ FadeIn_FromBlack:
 .exit:
 		rts	
 ; End of function FadeIn_FromBlack
-
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
+; ===========================================================================
 
 FadeIn_AddColour:
 		move.b	(a1),d5			; MJ: load blue

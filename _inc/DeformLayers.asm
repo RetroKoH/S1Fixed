@@ -815,9 +815,6 @@ loc_6610:
 ; Subroutine to	scroll the level vertically as Sonic moves
 ; ---------------------------------------------------------------------------
 
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
-
 ScrollVertical:
 		moveq	#0,d1
 		move.w	(v_player+obY).w,d0

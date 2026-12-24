@@ -24,7 +24,7 @@ Bridge:
 Bri_Index:	offsetTable
 		offsetTableEntry.w	Bri_Main
 		offsetTableEntry.w	Bri_Action
-		offsetTableEntry.w	Bri_Display	; Only called upon when on the bridge (Platform3:)
+		offsetTableEntry.w	Bri_Display	; Only called upon when on the bridge (Plat_NoXCheck_AltY:)
 ; ===========================================================================
 
 Bri_Main:	; Routine 0

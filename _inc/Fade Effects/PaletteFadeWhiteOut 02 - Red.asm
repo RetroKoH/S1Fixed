@@ -3,9 +3,6 @@
 ; Slight optimization to WhiteOut_AddColour by RetroKoH
 ; ---------------------------------------------------------------------------
 
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
-
 WhiteOut_AddColour:
 		cmpi.w	#cWhite,(a0)	; Does this colour entry need to be faded out?
 		beq.s	.next			; if not, branch and jump to the next palette entry
@@ -37,3 +34,4 @@ WhiteOut_AddColour:
 		addq.w	#2,a0		; next colour
 		rts
 ; End of function WhiteOut_AddColour
+; ===========================================================================

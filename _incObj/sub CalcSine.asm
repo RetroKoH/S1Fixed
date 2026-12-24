@@ -11,8 +11,6 @@
 ; Slightly optimized thanks to a collaboration between (Undying Star, Hame, and Malachi)
 ; ---------------------------------------------------------------------------
 
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
 ; CalcSine direct implementation (saves 36 (7/2))
 calcsine_direct:	macro
 		lea		(Sine_Data).w,a2
@@ -33,8 +31,8 @@ CalcSine:
 		move.w	Cosine_Data-8(pc,d1.w),d1		; return cosine of angle
 		rts
 ; End of function CalcSine
-
 ; ===========================================================================
+
 Sine_Data:
 	dc.w   $00, $06, $0C, $12, $19, $1F, $25, $2B, $31, $38, $3E, $44, $4A, $50, $56, $5C	;00-0F
 	dc.w   $61, $67, $6D, $73, $78, $7E, $83, $88, $8E, $93, $98, $9D, $A2, $A7, $AB, $B0	;10-1F

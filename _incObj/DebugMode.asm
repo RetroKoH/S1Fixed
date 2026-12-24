@@ -270,10 +270,6 @@ Debug_ChgItem:
 ; End of function Debug_Control
 ; ===========================================================================
 
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
-
 Debug_ShowItem:
 		moveq	#0,d0
 		move.b	(v_debugitem).w,d0
@@ -285,11 +281,7 @@ Debug_ShowItem:
 ; End of function Debug_ShowItem
 ; ===========================================================================
 
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
-
 Debug_RestartMusic:
-
 	if ~~AmbienceMode
 		cmpi.b	#id_Level,(v_gamemode).w
 		bne.s	.dontrestart					; don't restart music outside of levels (Ending or Special Stage)
@@ -421,9 +413,7 @@ Debug_SS_Action:	; Routine 2
 		move.w	(a2)+,d6
 		bsr.w	Debug_SpecialControl		; need slightly different operation for Special Stages
 		jmp		(DisplaySprite).l
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
+; ===========================================================================
 
 Debug_SpecialControl:
 		moveq	#0,d4

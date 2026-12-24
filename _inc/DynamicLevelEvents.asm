@@ -2,9 +2,6 @@
 ; Dynamic level events
 ; ---------------------------------------------------------------------------
 
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
-
 DynamicLevelEvents:
 	; Mercury Exit DLE In Special Stage And Title
 		cmpi.b	#id_Title,(v_gamemode).w	; exit if on the Title Screen

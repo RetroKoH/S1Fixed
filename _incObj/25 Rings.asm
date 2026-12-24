@@ -70,10 +70,6 @@ Ring_Delete:	; Routine 8
 		bra.w	DeleteObject
 ; ===========================================================================
 
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
-
 CollectRing:
 	; RetroKoH Ring Count Cap
 		cmpi.w	#999,(v_rings).w					; is Sonic already at the ring cap?

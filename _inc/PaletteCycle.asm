@@ -2,9 +2,6 @@
 ; Palette cycling routine loading subroutine
 ; ---------------------------------------------------------------------------
 
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
-
 PaletteCycle:
 	if SuperMod
 		bsr.w	PalCycle_SuperSonic
@@ -18,12 +15,12 @@ PaletteCycle:
 		move.w	PalCycle_Index(pc,d0.w),d0
 		jmp		PalCycle_Index(pc,d0.w)	; jump to relevant palette routine
 ; End of function PaletteCycle
-
 ; ===========================================================================
+
 ; ---------------------------------------------------------------------------
 ; Offset index for Palette cycling routines
 ; ---------------------------------------------------------------------------
-; ===========================================================================
+
 PalCycle_Index:	offsetTable
 		offsetTableEntry.w	PalCycle_GHZ
 		offsetTableEntry.w	PalCycle_LZ
@@ -34,10 +31,6 @@ PalCycle_Index:	offsetTable
 		zonewarning PalCycle_Index,2
 		offsetTableEntry.w	PalCycle_GHZ
 ; ===========================================================================
-
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
 
 PalCycle_Title:
 		lea		(Pal_GHZCyc).l,a0	; RetroKoH Title Screen Adjustment
@@ -63,10 +56,7 @@ PCycGHZ_Go:
 PCycGHZ_Skip:
 		rts	
 ; End of function PalCycle_GHZ
-
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
+; ===========================================================================
 
 PalCycle_LZ:
 ; Waterfalls
@@ -139,9 +129,7 @@ PCycLZ_Seq:	dc.b 1,	0, 0, 1, 0, 0, 1, 0
 
 PalCycle_MZ:
 		rts	
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
+; ===========================================================================
 
 PalCycle_SLZ:
 		subq.w	#1,(v_pcyc_time).w
@@ -167,10 +155,7 @@ loc_1A60:
 locret_1A80:
 		rts	
 ; End of function PalCycle_SLZ
-
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
+; ===========================================================================
 
 PalCycle_SYZ:
 		subq.w	#1,(v_pcyc_time).w
@@ -194,10 +179,7 @@ PalCycle_SYZ:
 locret_1AC6:
 		rts	
 ; End of function PalCycle_SYZ
-
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
+; ===========================================================================
 
 PalCycle_SBZ:
 		lea		Pal_SBZCycList1(pc),a2

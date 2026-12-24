@@ -53,7 +53,7 @@ LGrass_Slope:
 		add.b	obDispWid(a0),d1		; width; save 8 cycles
 		movea.l	obLGrass_ColPtr(a0),a2	; pointer to heightmap
 		move.w	obX(a0),d2				; axis position
-		bsr.w	SlopeObject2
+		bsr.w	SlopeObject_AssumeStoodOn
 		bra.w	LGrass_ChkDel
 
 LGrass_Flat:

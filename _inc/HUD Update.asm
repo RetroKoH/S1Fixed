@@ -2,8 +2,6 @@
 ; Subroutine to	update the HUD
 ; ---------------------------------------------------------------------------
 
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
 HUD_Update:
 		moveq	#0,d7						; reserve a data register for clearing
 		tst.w	(v_debuguse).w				; is debug mode	on?
@@ -183,13 +181,11 @@ HudDebug:
 .finish:
 		rts	
 ; End of function HUD_Update
+; ===========================================================================
 
 ; ---------------------------------------------------------------------------
 ; Subroutine to	load "0" on the	HUD
 ; ---------------------------------------------------------------------------
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
 
 Hud_LoadZero:
 		locVRAM	(ArtTile_HUD+$2E)*tile_size	; set VRAM address -- RetroKoH VRAM Overhaul
@@ -197,14 +193,12 @@ Hud_LoadZero:
 		moveq	#2,d2					; Optimized from move.w
 		bra.s	loc_1C83E
 ; End of function Hud_LoadZero
+; ===========================================================================
 
 	if HUDCentiseconds		; Mercury HUD Centiseconds
 ; ---------------------------------------------------------------------------
 ; Subroutine to	load " on the HUD
 ; ---------------------------------------------------------------------------
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
 
 Hud_LoadMarks:				; XREF: HUD_Update
 		locVRAM	$F400					; Temporary location
@@ -212,14 +206,12 @@ Hud_LoadMarks:				; XREF: HUD_Update
 		moveq	#2,d2					; Optimized from move.w
 		bra.s	loc_1C83E
 ; End of function Hud_LoadMarks
+; ===========================================================================
 	endif	; HUD Centiseconds End
 
 ; ---------------------------------------------------------------------------
 ; Subroutine to	load uncompressed HUD patterns ("E", "0", colon or ')
 ; ---------------------------------------------------------------------------
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
 
 Hud_Base:
 		lea		(vdp_data_port).l,a6
@@ -274,9 +266,6 @@ Hud_TilesZero:	dc.b $FF, $FF, 0, 0
 ; Subroutine to	load debug mode	numbers	patterns
 ; ---------------------------------------------------------------------------
 
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
-
 HudDb_XY:
 		locVRAM	(ArtTile_HUD+$16)*tile_size	; set VRAM address -- RetroKoH VRAM Overhaul
 		move.w	(v_screenposx).w,d1 ; load camera x-position
@@ -287,10 +276,7 @@ HudDb_XY:
 		swap	d1
 		move.w	(v_player+obY).w,d1 ; load Sonic's y-position
 ; End of function HudDb_XY
-
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
+; ===========================================================================
 
 HudDb_XY2:
 		moveq	#7,d6
@@ -321,26 +307,22 @@ HudDb_XY2:
 
 		rts	
 ; End of function HudDb_XY2
+; ===========================================================================
 
 ; ---------------------------------------------------------------------------
 ; Subroutine to	load rings numbers patterns
 ; ---------------------------------------------------------------------------
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
 
 Hud_Rings:
 		lea		Hud_100(pc),a2	; Optimized from (Hud_100).l
 		moveq	#2,d6
 		bra.s	Hud_LoadArt
 ; End of function Hud_Rings
+; ===========================================================================
 
 ; ---------------------------------------------------------------------------
 ; Subroutine to	load score numbers patterns
 ; ---------------------------------------------------------------------------
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
 
 Hud_Score:
 		lea		Hud_100000(pc),a2	; Optimized from (Hud_100000).l

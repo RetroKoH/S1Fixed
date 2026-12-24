@@ -6,9 +6,6 @@
 	if PaletteFadeSetting=6
 		include "_inc/Fade Effects/PaletteFadeWhiteIn 06 - Full.asm"
 	else
-	
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
 
 PaletteWhiteIn:
 		move.w	#$3F,(v_pfade_start).w	; set start position = 0; size = $40

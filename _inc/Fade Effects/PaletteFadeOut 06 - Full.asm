@@ -19,10 +19,7 @@ PalFadeOut_Alt:				; called when start position and size are already set -- Adde
 		dbf		d4,.mainloop
 		rts
 ; End of function PaletteFadeOut
-
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
+; ===========================================================================
 
 FadeOut_ToBlack:
 		moveq	#0,d0
@@ -46,10 +43,7 @@ FadeOut_ToBlack:
 		dbf		d0,.decolour2
 		rts	
 ; End of function FadeOut_ToBlack
-
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
+; ===========================================================================
 
 FadeOut_DecColour:
 		move.w	(a0),d5			; MJ: load colour
@@ -74,3 +68,4 @@ FadeOut_DecColour:
 		move.w	d5,(a0)+		; MJ: save new colour
 		rts
 ; End of function FadeOut_DecColour
+; ===========================================================================
