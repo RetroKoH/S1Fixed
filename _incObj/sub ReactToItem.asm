@@ -346,38 +346,38 @@ React_Yadrin:
 		sub.w	d2,d0							; d0 = x pos of yadrin's face, minus x pos of Sonic's left edge
 		bcc.s	.sonic_left						; branch if Sonic is left of the yadrin
 		addi.w	#24,d0
-		bcs.w	React_Hurt					; branch if Sonic is inside the yadrin
+		bcs.w	React_Hurt						; branch if Sonic is inside the yadrin
 		bra.w	React_Enemy
 ; ===========================================================================
 
 	.sonic_left:
 		cmp.w	d4,d0
 		bhi.w	React_Enemy						; treat like a normal enemy if Sonic is outside the yadrin
-		bra.w	React_Hurt					; otherwise, check for invincibility, then hurt Sonic
+		bra.w	React_Hurt						; otherwise, check for invincibility, then hurt Sonic
 ; ===========================================================================
 
 React_Caterkiller:
 	; Mercury Caterkiller Fix
 		move.b	#1,d0
-		move.w	obInertia(a0),d1
+		move.w	obInertia(a0),d1				; (Should this be changed to obCat_Inertia)?
 		bmi.s	.skip
 		move.b	#0,d0
 		
 	.skip:
 		move.b	obStatus(a1),d1
 		andi.b	#maskFlipX,d1
-		cmp.b	d0,d1						; are Sonic and the Caterkiller facing the same way?
-		bne.s	.hurt						; if not, branch
-		btst	#staAir,obStatus(a0)		; is Sonic in the air?
-		bne.s	.hurt						; if so, branch
-		btst	#staSpin,obStatus(a0)		; is Sonic spinning?
-		beq.s	.hurt						; if not, branch
-		moveq	#-1,d0						; else, he shouldn't be hurt
+		cmp.b	d0,d1							; are Sonic and the Caterkiller facing the same way?
+		bne.s	.hurt							; if not, branch
+		btst	#staAir,obStatus(a0)			; is Sonic in the air?
+		bne.s	.hurt							; if so, branch
+		btst	#staSpin,obStatus(a0)			; is Sonic spinning?
+		beq.s	.hurt							; if not, branch
+		moveq	#-1,d0							; else, he shouldn't be hurt
 		rts				
 	
 	.hurt:
 	; Caterkiller Fix End
-		bset	#7,obStatus(a1)
+		bset	#7,obStatus(a1)					; stop parent despawning
 
 React_Hurt:
 	if ~~S3KDoubleJump
