@@ -543,6 +543,12 @@ Sonic_MdAir:
 
 Sonic_MdRoll:
 	; in a ball, not in the air
+	if SpinDashEnabled==2
+		btst	#2,obSpinDashFlag(a0)	; is Sonic charging the Spin Dash (SCD variant)?
+		bne.w	Sonic_SpinDashLaunch	; if yes, branch
+
+Sonic_MdRoll_Normal:
+	endif
 		tst.b	obAutoRollFlag(a0)		; is Sonic being forced to roll?
 		bne.s	.no_jumps				; if yes, branch and don't allow jumping
 		bsr.w	Sonic_Jump
@@ -558,6 +564,13 @@ Sonic_MdRoll:
 
 Sonic_MdJump:
 	; in the air, in a ball (jumping or falling mid-roll)
+	if SpinDashEnabled==2
+		btst	#2,obSpinDashFlag(a0)	; is Sonic charging the Spin Dash (SCD variant)?
+		beq.s	.nocharge				; if not, branch
+		bsr.w	Sonic_SpinDashClear		; if yes, branch to subroutine
+
+	.nocharge:
+	endif
 		bsr.w	Sonic_JumpHeight
 		bsr.w	Sonic_JumpDirection
 		bsr.w	Sonic_LevelBound
@@ -2006,13 +2019,13 @@ Sonic_DashLaunch:
 ; ---------------------------------------------------------------------------
 
 Sonic_ChkSpinDash:
-		btst	#0,obSpinDashFlag(a0)	; already Spin Dashing?
-		bne.s	Sonic_UpdateSpinDash	; if yes, branch to updating spin dash
+		btst	#0,obSpinDashFlag(a0)		; already Spin Dashing?
+		bne.s	Sonic_UpdateSpinDash		; if yes, branch to updating spin dash
 		cmpi.b	#aniID_Duck,obAnim(a0)
-		bne.s	.return					; if not ducking down, return
+		bne.s	.return						; if not ducking down, return
 		move.b	(v_jpadpressed_dup).w,d0
 		andi.b	#btnABC,d0
-		beq.w	.return					; if not pressing ABC, return
+		beq.w	.return						; if not pressing ABC, return
 		move.b	#aniID_SpinDash,obAnim(a0)
 		move.w	#sfx_SpinDash,d0
 		jsr		(QueueSound2).w
@@ -2025,7 +2038,7 @@ Sonic_ChkSpinDash:
 		clr.w	obSpinDashCounter(a0)
 	endc	; Spin Dash Cancel End
 
-		cmpi.b	#$C,(v_air).w			; if he's drowning, branch to not make dust
+		cmpi.b	#$C,(v_air).w				; if he's drowning, branch to not make dust
 		bcs.s	.nodust
 		move.b	#1,(v_playerdust+obAnim).w
 
@@ -2177,7 +2190,6 @@ Sonic_UpdateSpinDash:
 ; ===========================================================================
 
 	elseif SpinDashEnabled==2
-
 ; ---------------------------------------------------------------------------
 ; Subroutine to check for starting to charge a spindash (CD Variant)
 ; I based this largely off of the ReadySonic Peelout, but credit to LuigiXHero's
@@ -2185,21 +2197,23 @@ Sonic_UpdateSpinDash:
 ; ---------------------------------------------------------------------------
 
 Sonic_ChkSpinDash:
-		btst	#1,obSpinDashFlag(a0)	; obSpinDashFlag is also used for Peelout
-		bne.s	Sonic_SpinDashLaunch
 		cmpi.b	#aniID_Duck,obAnim(a0)
 		bne.s	.return
 		move.b	(v_jpadpressed_dup).w,d0
 		andi.b	#btnABC,d0
-		beq.w	.return
-		move.w	#$0E07,obHeight(a0)		; Height and Width
-		move.b	#aniID_Roll,obAnim(a0)	; should I use a new animation here?
+		beq.s	.return
+		bset	#staSpin,obStatus(a0)
+		move.w	#$0E07,obHeight(a0)			; Height and Width
+		move.b	#aniID_Roll,obAnim(a0)		; Sonic_Animate speeds up animation while charging
 		addq.w	#5,obY(a0)
-		clr.w	obSpinDashCounter(a0)
+		moveq	#0,d0
+		move.l	d0,obVelX(a0)				; stop any ground movement
+		move.w	d0,obInertia(a0)
+		move.w	d0,obSpinDashCounter(a0)
+		bset	#2,obSpinDashFlag(a0)
 		move.w	#sfx_Charge,d0
 		jsr		(QueueSound2).w
 		addq.l	#4,sp
-		bset	#1,obSpinDashFlag(a0)
 
 		bsr.w	Sonic_LevelBound
 		bra.w	Sonic_AnglePos
@@ -2209,15 +2223,13 @@ Sonic_ChkSpinDash:
 ; ===========================================================================
 
 Sonic_SpinDashLaunch:
-		move.b	(v_jpadheld_dup).w,d0
-		btst	#bitDn,d0
+		btst	#bitDn,(v_jpadheld_dup).w
 		bne.w	Sonic_SpinDashCharge
 
-		clr.b	obSpinDashFlag(a0)			; stop Dashing
 		cmpi.w	#$1E,obSpinDashCounter(a0)	; have we been charging long enough?
-		bne.s	Sonic_SpinDashStopSound		; if not, branch
+		bne.w	Sonic_SpinDashStopSound		; if not, branch
+		bsr.w	Sonic_SpinDashClear
 		move.b	#aniID_Roll,obAnim(a0)		; launches here
-		bset	#staSpin,obStatus(a0)		; Sonic is now spinning
 		move.w	#1,obVelX(a0)				; force X speed to nonzero for camera lag's benefit
 		move.w	#$C00,obInertia(a0)			; set speed
 
@@ -2225,11 +2237,11 @@ Sonic_SpinDashLaunch:
 		btst	#sta2ndSuper,obStatus2nd(a0)
 		beq.s	.notSuper
 		move.w	#$F00,obInertia(a0)			; set speed
-.notSuper:
+	.notSuper:
 	endif
 
 	if CameraDashLag	; Camera Lag applied when dashing
-		move.w	obInertia(a0),d0
+		move.b	obInertia(a0),d0			; get integer only
 		subq.b	#$8,d0
 		add.b	d0,d0
 		andi.b	#$1F,d0
@@ -2242,7 +2254,7 @@ Sonic_SpinDashLaunch:
 		beq.s	.dontflip
 		neg.w	obInertia(a0)
 
-.dontflip:
+	.dontflip:
 	; Improved section by DeltaWooloo
 		move.w	#sfx_Release,d0
 		jsr		(QueueSound2).w
@@ -2255,24 +2267,28 @@ Sonic_SpinDashLaunch:
 		asr.l	#8,d0
 		move.w	d0,obVelY(a0)
 		bra.w	Sonic_SpinDashResetScreen
+
+	.interrupted:
+		bsr.s	Sonic_SpinDashClear
+		bra.w	Sonic_MdRoll_Normal
 ; ===========================================================================
 
-Sonic_SpinDashCharge:				; If still charging the dash...
+Sonic_SpinDashCharge:			; If still charging the dash...
 		cmpi.w	#$1E,obSpinDashCounter(a0)
 		beq.s	Sonic_SpinDashResetScreen
 		addq.w	#1,obSpinDashCounter(a0)
 		bra.s	Sonic_SpinDashResetScreen
 
 Sonic_SpinDashStopSound:
-		move.w	#sfx_Stop,d0
-		jsr		(QueueSound2).w
-		clr.w	obInertia(a0)
-		move.w	#$1309,obHeight(a0)		; Height and Width
+		bsr.s	Sonic_SpinDashClear
+		bclr	#staSpin,obStatus(a0)
+		move.w	#$1309,obHeight(a0)			; Height and Width
 		move.b	#aniID_Wait,obAnim(a0)
 		subq.w	#5,obY(a0)
+		move.w	#sfx_Stop,d0
+		jsr		(QueueSound2).w
 
 Sonic_SpinDashResetScreen:
-		addq.l	#4,sp			; increase stack ptr
 		cmpi.w	#$60,(v_lookshift).w
 		beq.s	.finish
 		bcc.s	.skip
@@ -2285,6 +2301,14 @@ Sonic_SpinDashResetScreen:
 		bsr.w	Sonic_LevelBound
 		bra.w	Sonic_AnglePos
 ; ===========================================================================
+
+Sonic_SpinDashClear:
+		bclr	#2,obSpinDashFlag(a0)
+		beq.s	.return
+		clr.w	obSpinDashCounter(a0)
+	.return:
+		rts
+ ; ===========================================================================
 	endif
 
 ; ---------------------------------------------------------------------------
@@ -2804,6 +2828,9 @@ Sonic_ResetOnFloor_CancelAbility:
 	endif
 
 Sonic_ResetOnFloor:
+	if SpinDashEnabled==2
+		bsr.w	Sonic_SpinDashClear			; clear the charge before testing forced roll
+	endif
 		tst.b	obAutoRollFlag(a0)
 		bne.s	.skippart
 		move.b	#aniID_Walk,obAnim(a0)			; use running/walking animation -- Hame Animation Reset Fix
@@ -3443,6 +3470,14 @@ Sonic_Animate:
 		neg.w	d2
 
 	.nomodspeed2:
+	if SpinDashEnabled==2
+		btst	#2,obSpinDashFlag(a0)		; is Sonic charging the Spin Dash (CD)?
+		beq.s	.rollspeed_ready			; if not, branch
+		move.w	obSpinDashCounter(a0),d2	; use current charge time...
+		lsl.w	#5,d2						; ...to dictate animation speed
+
+	.rollspeed_ready:
+	endif
 
 	if SuperMod
 		btst	#sta2ndSuper,obStatus2nd(a0)	; is Sonic super?
