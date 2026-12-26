@@ -54,7 +54,7 @@ ARoll_Init_CheckX:
 ; ===========================================================================
 
 ARoll_Disable:
-		move.b	#0,obAutoRollFlag(a1)		; disable auto roll mode
+		clr.b	obAutoRollFlag(a1)		; disable auto roll mode
 		bra.w	ARoll_ChkDel
 ; ===========================================================================
 
@@ -112,7 +112,7 @@ ARoll_MainX:
 		bge.s	ARoll_ChkDel
 		btst	#renXFlip,obRender(a0)		; is the object flipped horizontally?
 		bne.w	ARoll_Disable				; if yes, branch
-		move.b	#1,obAutoRollFlag(a1)		; enable auto roll mode
+		move.b	#$80,obAutoRollFlag(a1)		; enable auto roll mode
 		bra.w	ARoll_ChkRoll
 ; ===========================================================================
 
@@ -132,7 +132,7 @@ ARoll_MainX_Alt:
 		bge.w	ARoll_ChkDel
 		btst	#renXFlip,obRender(a0)		; is the object flipped horizontally?
 		beq.w	ARoll_Disable				; if not, branch
-		move.b	#1,obAutoRollFlag(a1)		; enable auto roll mode
+		move.b	#$80,obAutoRollFlag(a1)		; enable auto roll mode
 		bra.w	ARoll_ChkRoll
 ; ===========================================================================
 
@@ -159,7 +159,7 @@ ARoll_MainY:
 		bhs.w	ARoll_ChkDel
 		btst	#renXFlip,obRender(a0)		; is the object flipped horizontally?
 		bne.w	ARoll_Disable				; if yes, branch
-		move.b	#1,obAutoRollFlag(a1)		; enable auto roll mode
+		move.b	#$80,obAutoRollFlag(a1)		; enable auto roll mode
 		bra.w	ARoll_ChkRoll
 ; ===========================================================================
 
@@ -179,6 +179,6 @@ ARoll_MainY_Alt:
 		bhs.w	ARoll_ChkDel
 		btst	#renXFlip,obRender(a0)		; is the object flipped horizontally?
 		beq.w	ARoll_Disable				; if not, branch
-		move.b	#1,obAutoRollFlag(a1)		; enable auto roll mode
+		move.b	#$80,obAutoRollFlag(a1)		; enable auto roll mode
 		bra.w	ARoll_ChkRoll
 ; ===========================================================================
