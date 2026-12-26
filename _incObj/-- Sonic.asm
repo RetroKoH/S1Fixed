@@ -544,13 +544,13 @@ Sonic_MdAir:
 Sonic_MdRoll:
 	; in a ball, not in the air
 	if SpinDashEnabled==2
-		btst	#2,obSpinDashFlag(a0)	; is Sonic charging the Spin Dash (SCD variant)?
+		btst	#0,obSpinDashFlag(a0)	; is Sonic charging the Spin Dash (SCD variant)?
 		bne.w	Sonic_SpinDashLaunch	; if yes, branch
 
 Sonic_MdRoll_Normal:
 	endif
 		tst.b	obAutoRollFlag(a0)		; is Sonic being forced to roll?
-		bne.s	.no_jumps				; if yes, branch and don't allow jumping
+		bmi.s	.no_jumps				; if yes, branch and don't allow jumping
 		bsr.w	Sonic_Jump
 
 	.no_jumps:
@@ -565,7 +565,7 @@ Sonic_MdRoll_Normal:
 Sonic_MdJump:
 	; in the air, in a ball (jumping or falling mid-roll)
 	if SpinDashEnabled==2
-		btst	#2,obSpinDashFlag(a0)	; is Sonic charging the Spin Dash (SCD variant)?
+		btst	#0,obSpinDashFlag(a0)	; is Sonic charging the Spin Dash (SCD variant)?
 		beq.s	.nocharge				; if not, branch
 		bsr.w	Sonic_SpinDashClear		; if yes, branch to subroutine
 
@@ -859,8 +859,8 @@ Sonic_UpdateSpeedOnGround: ;loc_12FC2:
 
 ; increase or decrease speed on the ground
 Sonic_Traction:
-		tst.b	obAutoRollFlag(a0) 	
-		bne.s	Sonic_StopAtWall
+		tst.b	obAutoRollFlag(a0) 			; is Sonic being forced to roll?
+		bmi.s	Sonic_StopAtWall			; if yes, branch
 		move.b	obAngle(a0),d0
 		jsr		(CalcSine).w
 		muls.w	obInertia(a0),d1
@@ -1107,13 +1107,13 @@ Sonic_RollSpeed:
 		move.w	d0,obInertia(a0)					; update inertia
 
 	.chk_rollstop:
-		tst.w	obInertia(a0)			; is Sonic moving?
-		bne.s	.reset_screen			; if yes, branch
-		tst.b	obAutoRollFlag(a0)		; NOTE: the spindash flag has a different meaning when Sonic's already rolling -- it's used to mean he's not allowed to stop rolling
-		bne.s	.forced_roll			; branch if forced rolling
+		tst.w	obInertia(a0)						; is Sonic moving?
+		bne.s	.reset_screen						; if yes, branch
+		tst.b	obAutoRollFlag(a0)					; is Sonic being forced to roll?
+		bmi.s	.forced_roll						; if yes, branch
 		bclr	#staSpin,obStatus(a0)
-		move.w	#$1309,obHeight(a0)		; Height and Width
-		move.b	#aniID_Wait,obAnim(a0)	; use "standing" animation
+		move.w	#$1309,obHeight(a0)					; Height and Width
+		move.b	#aniID_Wait,obAnim(a0)				; use "standing" animation
 		subq.w	#5,obY(a0)
 		bra.s	.reset_screen
 ; ===========================================================================
@@ -1618,7 +1618,7 @@ Sonic_JumpHeight:
 ; ===========================================================================
 ; Is this now unused?
 	.not_jumping:
-		tst.b	obAutoRollFlag(a0)		; is Sonic charging a spindash or in a rolling-only area?
+		tst.b	obAutoRollFlag(a0)		; is Sonic charging a dash or locked in a forced roll?
 		bne.w	.exit					; if yes, branch
 		cmpi.w	#-$FC0,obVelY(a0)		; is Sonic moving up really fast?
 		bge.s	.exit					; if not, return
@@ -1853,10 +1853,8 @@ Reset_Sonic_Position_Array:
 ; ---------------------------------------------------------------------------
 
 Sonic_ChkAirRoll:
-	if SpinDashEnabled
-		tst.b	obSpinDashFlag(a0)		; is Sonic charging his spin dash?
+		tst.b	obSpinDashFlag(a0)		; is Sonic charging a dash or locked in a forced roll?
 		bne.s	.exit					; if yes, branch and exit
-	endif
 
 	if ProtoVictoryLeap
 		tst.b	(f_victory).w			; has the victory animation flag been set?
@@ -2210,7 +2208,7 @@ Sonic_ChkSpinDash:
 		move.l	d0,obVelX(a0)				; stop any ground movement
 		move.w	d0,obInertia(a0)
 		move.w	d0,obSpinDashCounter(a0)
-		bset	#2,obSpinDashFlag(a0)
+		bset	#0,obSpinDashFlag(a0)
 		move.w	#sfx_Charge,d0
 		jsr		(QueueSound2).w
 		addq.l	#4,sp
@@ -2303,7 +2301,7 @@ Sonic_SpinDashResetScreen:
 ; ===========================================================================
 
 Sonic_SpinDashClear:
-		bclr	#2,obSpinDashFlag(a0)
+		bclr	#0,obSpinDashFlag(a0)
 		beq.s	.return
 		clr.w	obSpinDashCounter(a0)
 	.return:
@@ -2760,22 +2758,21 @@ Sonic_WallJump:
 
 Sonic_PanCamera:
 		move.w	(v_camera_pan).w,d1		; get the current camera pan value
+	if SpinDashEnabled
+		moveq	#$7F,d0					; omit the forced roll bit
+		and.b	obSpinDashFlag(a0),d0	; is Sonic charging up a peelout or spindash?
+		beq.s	.chkspeed				; if not, branch (bits 2-6 are reserved for use. Bit 7 is forced roll, excluded here)
+		btst	#0,obStatus(a0)			; check the direction that sonic is facing
+		bne.s	.pan_right				; if he's facing right, pan the camera to the right
+		bra.s	.pan_left				; otherwise, pan the camera to the left
+
+	.chkspeed:
+	endif
 		move.w	obInertia(a0),d0		; get sonic's inertia
 		bpl.s	.abs_inertia			; if sonic's inertia is positive, branch ahead
 		neg.w	d0						; otherwise, we negate it to get the absolute value
 
 	.abs_inertia:
-
-	if SpinDashEnabled
-		tst.b	obSpinDashFlag(a0)		; is sonic charging up a spin dash?
-		beq.s	.skip					; if not, branch
-		btst	#0,obStatus(a0)			; check the direction that sonic is facing
-		bne.s	.pan_right				; if he's facing right, pan the camera to the right
-		bra.s	.pan_left				; otherwise, pan the camera to the left
-
-	.skip:
-	endif
-
 		cmpi.w	#$600,d0				; is sonic's inertia greater than $600
 		bcs.s	.reset_pan				; if not, recenter the screen (if needed)
 		tst.w	obInertia(a0)			; otherwise, check the direction of inertia (by subtracting it from 0)
@@ -2831,8 +2828,8 @@ Sonic_ResetOnFloor:
 	if SpinDashEnabled==2
 		bsr.w	Sonic_SpinDashClear			; clear the charge before testing forced roll
 	endif
-		tst.b	obAutoRollFlag(a0)
-		bne.s	.skippart
+		tst.b	obAutoRollFlag(a0)				; is Sonic being forced to roll?
+		bmi.s	.skippart						; if yes, branch
 		move.b	#aniID_Walk,obAnim(a0)			; use running/walking animation -- Hame Animation Reset Fix
 
 ;Part2
@@ -3471,7 +3468,7 @@ Sonic_Animate:
 
 	.nomodspeed2:
 	if SpinDashEnabled==2
-		btst	#2,obSpinDashFlag(a0)		; is Sonic charging the Spin Dash (CD)?
+		btst	#0,obSpinDashFlag(a0)		; is Sonic charging the Spin Dash (CD)?
 		beq.s	.rollspeed_ready			; if not, branch
 		move.w	obSpinDashCounter(a0),d2	; use current charge time...
 		lsl.w	#5,d2						; ...to dictate animation speed
