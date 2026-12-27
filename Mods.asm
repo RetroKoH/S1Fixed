@@ -381,15 +381,12 @@ SpecialStageAdvancementMod: = 0
 
 ; Name: HUD (and Time Limits) In Special Stage
 ; Credit: Mercury/RetroKoH
-; Function: Adds HUD to Special Stage. I also fixed one bug w/ Mercury's implementation.
+; Function: Adds HUD to Special Stage. I also fixed one bug w/ Mercury's implementation and expanded upon the stage time feature.
 ; Depends On: Dynamic Special Stage Walls
-HUDInSpecialStage: = DynamicSpecialStageWalls*1
-	SpecialStageHUDType: = 3			; 0=normal; 1=score not shown; 2=score & time not shown; 3=rings only
-	TimeLimitInSpecialStage: = 0		; if set, time counts down in the Special Stage from a specified time limit
-		SSTimeLimitPinch: = $00001E00	; "pinch" threshold that time must reach in order to trigger "TIME" to flash. Format: $000MSSCC
-		SSTimeLimitStart: = $00010000	; time on the clock to start with when Special Stage is entered. Format: $000MSSCC
-		; NOTE: SSTimeLimitStart must always end in 00
-		; To-Do: Make time limits for all 7 stages
+HUDInSpecialStage: = 1*DynamicSpecialStageWalls
+	SpecialStageHUDType: = 1								; 0=normal; 1=score not shown; 2=score & time not shown; 3=rings only
+	TimeLimitInSpecialStage: = 1*(SpecialStageHUDType<2)	; if set, time counts down in the Special Stage from a specified time limit (See SS_LoadData)
+		SSPinchTime: = $00001E00		; "pinch" threshold that time must reach in order to trigger "TIME" to flash. Format: $000MSSCC
 
 ; Mods listed below alter the layouts in real-time. See variable: AlteredSpecialStages
 ; Name: Sonic 4 Controls in Special Stage

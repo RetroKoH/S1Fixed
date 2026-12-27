@@ -53,12 +53,6 @@ GM_Special:
 	if HUDInSpecialStage	; Mercury HUD in Special Stage
 		move.b	#1,(f_timecount).w					; update time counter
 		move.b	#1,(f_scorecount).w					; update score counter
-		move.l	d0,(v_time).w						; reset time
-
-	if TimeLimitInSpecialStage	; Mercury Time Limit In Special Stage
-		move.b	#1,(v_timemin).w					; start with 1:00 on the clock
-	endif	; Time Limit In Special Stage End
-
 		jsr		(Hud_Base_SS).l						; load basic HUD gfx
 	endif	; HUD in Special Stage End
 
