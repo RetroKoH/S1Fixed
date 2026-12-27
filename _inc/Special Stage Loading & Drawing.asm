@@ -577,7 +577,7 @@ SS_Load:
 	if SpecialStageAdvancementMod	; Mercury Special Stage Index Increases Only If Won
 		cmpi.b	#emldCount,d0
 		bcs.s	SS_FindNextStage				; We don't increment here (This will instead be done in Obj09)
-		move.b	#0,d0
+		moveq	#0,d0
 		move.b	d0,(v_lastspecial).w			; reset if higher than 6/7 (emldCount)
 	else
 		addq.b	#1,(v_lastspecial).w			; increment, as we are entering a special stage
@@ -598,16 +598,44 @@ SS_FindNextStage:
 		bra.s	SS_Load							; repeat SS_Load, increase v_lastspecial, try another stage
 ; ===========================================================================
 
+	if TimeLimitInSpecialStage
+; ---------------------------------------------------------------------------
+; Time on the clock to start with when Special Stage is entered. Format: $000MSSCC
+; NOTE: Times must always end in 00
+; ---------------------------------------------------------------------------
+
+Special_TimeLimits:
+		dc.b	0, 1, 15, 0		; Stage 1
+		dc.b	0, 1, 30, 0		; Stage 2
+		dc.b	0, 1, 45, 0		; Stage 3
+		dc.b	0, 2, 00, 0		; Stage 4
+		dc.b	0, 2, 15, 0		; Stage 5
+		dc.b	0, 2, 30, 0		; Stage 6
+		dc.b	0, 2, 45, 0		; Stage 7
+; ===========================================================================
+	endif
+
 ; d0 = index of special stage to load
 SS_LoadData:
-	; --- Load start positions for Sonic ---
 		lsl.w	#2,d0							; multiply by 4 for long-based indexing
+
+	if HUDInSpecialStage
+	; --- Set up Special Stage timer ---
+		clr.l	(v_time).w						; reset time
+		if TimeLimitInSpecialStage
+			lea		Special_TimeLimits(pc,d0.w),a1
+			move.l	(a1),(v_time).w				; set starting time
+		endif	; TimeLimitInSpecialStage end
+	endif	; HUDInSpecialStage end
+
+	; --- Load start positions for Sonic ---
 		lea		SS_StartLoc(pc,d0.w),a1
 		move.w	(a1)+,(v_player+obX).w			; set Sonic's start position
 		move.w	(a1)+,(v_player+obY).w
 
 	; --- Decompress Enigma-compressed special stage layout to a temporary buffer ---
-		movea.l	SS_LayoutIndex(pc,d0.w),a0		; load compressed special stage layout
+		lea		SS_LayoutIndex(pc),a0			; modified command so everything builds properly
+		movea.l	(a0,d0.w),a0					; load compressed special stage layout
 		lea		(v_sslayout_decompress).l,a1	; set decompression buffer for layout
 		move.w	#make_art_tile(ArtTile_SS_Background_Clouds,0,FALSE),d0	; no added art tile settings
 		jsr		(EniDec).l						; decompress special stage layout to buffer

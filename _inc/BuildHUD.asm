@@ -17,7 +17,7 @@ BuildHUD:
 		bne.s	.countup					; if no, behave like normal
 
 	; blink at under 30 seconds
-		cmpi.l	#$1E00,(v_time).w			; under 30 seconds remaining?
+		cmpi.l	#SSPinchTime,(v_time).w		; under 30 seconds remaining?
 		bcc.s	.goahead
 		btst	#3,(v_framebyte).w
 		bne.s	.goahead					; only blink on certain frames

@@ -34,9 +34,9 @@ HUD_Update_SS:
 		bne.w	.chklives					; if yes, branch
 		lea		(v_time).w,a1
 
-	if TimeLimitInSpecialStage=1	; Mercury Time Limit In Special Stage
+	if TimeLimitInSpecialStage	; Mercury Time Limit In Special Stage
 
-		if HUDCentiseconds=1	;Mercury HUD Centiseconds
+		if HUDCentiseconds	;Mercury HUD Centiseconds
 			tst.l	(a1)+					; has the time run out?
 			beq.w	TimeOver_SS				; if yes, branch
 			move.b	(v_centstep).w,d1
