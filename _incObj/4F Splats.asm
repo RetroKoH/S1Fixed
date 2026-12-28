@@ -1,6 +1,9 @@
 ; ---------------------------------------------------------------------------
 ; Object 4F - Splats enemy (Unused)
-; Ported up from prototype (Need to add second subtype)
+; Imported from prototype, modified to work similarly to the 2013 remake
+; ---------------------------------------------------------------------------
+; OST Constants
+obSplat_BounceCt:			equ objoff_30		; 1 byte | number of bounces before turning
 ; ---------------------------------------------------------------------------
 
 Splats:
@@ -11,7 +14,6 @@ Splats:
 ; ===========================================================================
 Splats_Index:	offsetTable
 		offsetTableEntry.w Splats_Main
-		offsetTableEntry.w Splats_ChkDist
 		offsetTableEntry.w Splats_Move
 		offsetTableEntry.w Splats_Fall
 ; ===========================================================================
@@ -27,67 +29,71 @@ Splats_Main:	; Routine 0
 		move.w	d0,obHeight(a0)				; also sets obWidth
 		move.w	d0,obColHeight(a0)			; Collision Hitbox (20x12)
 		move.b	#colEnemy,obColType(a0)
+		clr.w	obVelY(a0)
+		
 		tst.b	obSubtype(a0)
-		beq.s	Splats_ChkDist
-		move.w	#$300,d2
-		bra.s	loc_D24A
-; ===========================================================================
+		beq.s	.subtype00
+		move.b	#2,obSplat_BounceCt(a0)
 
-Splats_ChkDist:	; Routine 2
-		move.w	#$E0,d2
-
-loc_D24A:
-		move.w	#$100,d1				; move right
-		bset	#renXFlip,obRender(a0)	; face right
-		move.w	(v_objspace+obX).w,d0
-		sub.w	obX(a0),d0
-		bcc.s	loc_D268
-		neg.w	d0
-		neg.w	d1						; move left
-		bclr	#renXFlip,obRender(a0)	; face left
-
-loc_D268:
-		cmp.w	d2,d0
-		bcc.s	Splats_Move
-		move.w	d1,obVelX(a0)			; apply movement
-		addq.b	#2,obRoutine(a0)		; -> Splats_Move
+	.subtype00:
+		move.w	#-$100,obVelX(a0)			; move left
+		btst	#staFlipX,obStatus(a0)		; is Splats facing left?
+		beq.s	Splats_Move					; if yes, branch
+		move.w	#$100,obVelX(a0)			; move right
+		bset	#renXFlip,obRender(a0)		; face right
 
 Splats_Move:	; Routine 4
 		bsr.w	ObjectFall
+
 		move.b	#1,obFrame(a0)
 		tst.w	obVelY(a0)
-		bmi.s	.chk_walls				; branch if Splats is moving up
+		bmi.s	.chk_walls					; branch if Splats is moving up
 		move.b	#0,obFrame(a0)
 		jsr		(ObjFloorDist).l
 		tst.w	d1
-		bpl.s	.chk_walls				; branch if Splats is above the floor
-		move.w	(a1),d0
-		andi.w	#$3FF,d0
-		cmpi.w	#$2D2,d0
-		bcs.s	.bounce
-		addq.b	#2,obRoutine(a0)
-		bra.s	.chk_walls
-; ===========================================================================
+		bpl.s	.chk_walls					; branch if Splats is above the floor
 
 	.bounce:
-		add.w	d1,obY(a0)				; align to floor
-		move.w	#-$400,obVelY(a0)		; bounce
+		add.w	d1,obY(a0)					; align to floor
+		move.w	#-$400,obVelY(a0)			; bounce upward
+
+		tst.b	obSubtype(a0)
+		beq.s	.chk_walls
+		subq.b	#1,obSplat_BounceCt(a0)		; decrement bounces before next turn
 
 	.chk_walls:
-		bsr.w	Splats_ChkWalls
-		beq.s	loc_D2C4
-		neg.w	obVelX(a0)
-		bchg	#renXFlip,obRender(a0)	; change sprite direction
-		bchg	#0,obStatus(a0)
+		bsr.w	Splats_ChkWalls				; d0 = 1 if wall is found, 0 otherwise
+		beq.s	.chk_bounce_turn
 
-loc_D2C4:
+		tst.w	obVelX(a0)
+		bpl.s	.align_wall
+		neg.w	d1							; push right when moving left
+
+	.align_wall:
+		add.w	d1,obX(a0)
+		bra.s	.turn
+; ---------------------------------------------------------------------------
+
+	.chk_bounce_turn:
+		tst.b	obSubtype(a0)
+		beq.s	.display
+		tst.b	obSplat_BounceCt(a0)		; bounces remaining?
+		bne.s	.display					; if yes, branch
+
+	.turn:
+		move.b	#2,obSplat_BounceCt(a0)
+		neg.w	obVelX(a0)
+		bchg	#renXFlip,obRender(a0)		; change direction
+		bchg	#staFlipX,obStatus(a0)
+
+	.display:
 		bra.w	RememberState
 ; ===========================================================================
 
 Splats_Fall:	; Routine 6
 		bsr.w	ObjectFall
-		tst.b	obRender(a0)
-		bpl.w	DeleteObject
+		tst.b	obRender(a0)				; is Splats on-screen?
+		bpl.w	DeleteObject				; if not, branch
 		bra.w	RememberState
 ; ===========================================================================
 
@@ -104,10 +110,13 @@ Splats_ChkWalls:
 		add.w	d7,d0
 		andi.w	#3,d0					; subroutine only runs every 4th frame (different for each Splats)
 		bne.s	.no_wall				; branch if not on specific frame
+
 		moveq	#0,d3
 		move.b	obDispWid(a0),d3
 		tst.w	obVelX(a0)
+		beq.s	.no_wall
 		bmi.s	.moving_left
+
 		jsr		(ObjHitWallRight).l
 		tst.w	d1
 		bpl.s	.no_wall				; branch if Splats hasn't hit wall

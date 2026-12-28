@@ -37,6 +37,8 @@ Roll_Action:
 		jsr		RollAct_Index(pc,d1.w)
 		lea		Ani_Roll(pc),a1
 		jsr		(AnimateSprite).w
+	; The prototype used RememberState, and they switched to this code with the signed check.
+	; Because Super Sonic is in this hack as a mod, I'm going to keep the code like this.
 		move.w	obX(a0),d0
 		andi.w	#$FF80,d0
 		move.w	(v_screenposx).w,d1
@@ -44,7 +46,7 @@ Roll_Action:
 		andi.w	#$FF80,d1
 		sub.w	d1,d0
 		cmpi.w	#$280,d0
-		bgt.w	Roll_ChkGone
+		bgt.w	Roll_ChkGone				; <<< Signed check
 		bra.w	DisplayAndCollision			; S3K TouchResponse
 ; ===========================================================================
 
