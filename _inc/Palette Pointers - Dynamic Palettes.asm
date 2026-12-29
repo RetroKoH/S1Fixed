@@ -2,113 +2,69 @@
 ; Palette pointers - Dynamic Level Palettes
 ; ---------------------------------------------------------------------------
 
-palp:	macro desinationPaletteLine,sourceAddress
-	dc.l sourceAddress
-	dc.w v_palette+desinationPaletteLine*$10*2,(sourceAddress_end-sourceAddress)/4-1
-	endm
+makePalEntry:	macro paletteLabel,paletteRAMaddress,{INTLABEL}
+__LABEL__:	label	(*-Pal_Index)/8
+		dc.l paletteLabel
+		dc.w paletteRAMaddress,(paletteLabel_end-paletteLabel)/4-1
+		endm
+; ---------------------------------------------------------------------------
 
-PalPointers:
+Pal_Index:
 
-; palette address, RAM address, colours
-
+; Id								Palette label,	RAM location
+; NOTE: Palette size is calculated dynamically using an end marker made by bincludeEndMarker
 	if ~~FadeInSEGA
-ptr_Pal_SegaBG:		palp	0,Pal_SegaBG		; 0 - Sega logo palette
+palid_SegaBG:		makePalEntry	Pal_SegaBG,		v_palette_line_1
 	endif
 
-ptr_Pal_Title:		palp	0,Pal_Title			; 1 - title screen -- RetroKoH Title Screen Adjustment
-ptr_Pal_LevelSel:	palp	0,Pal_LevelSel		; 2 - level select
-ptr_Pal_Sonic:		palp	0,Pal_Sonic			; 3 - Sonic
+palid_Title:		makePalEntry	Pal_Title,		v_palette_line_1	; RetroKoH Title Screen Adjustment
+palid_LevelSel:		makePalEntry	Pal_LevelSel,	v_palette_line_1
+palid_Sonic:		makePalEntry	Pal_Sonic,		v_palette_line_1
 
 Pal_Levels:
 	; RetroKoH Dynamic Palette Pointers
-ptr_Pal_GHZ1:		palp	1,Pal_GHZ			; 4 - GHZ1
-ptr_Pal_GHZ2:		palp	1,Pal_GHZ			; 5 - GHZ2
-ptr_Pal_GHZ3:		palp	1,Pal_GHZ			; 6 - GHZ3
-ptr_Pal_LZ1:		palp	1,Pal_LZ			; 7 - LZ1
-ptr_Pal_LZ2:		palp	1,Pal_LZ			; 8 - LZ2
-ptr_Pal_LZ3:		palp	1,Pal_LZ			; 9 - LZ3
-ptr_Pal_MZ1:		palp	1,Pal_MZ			; $A (10) - MZ1
-ptr_Pal_MZ2:		palp	1,Pal_MZ			; $B (11) - MZ2
-ptr_Pal_MZ3:		palp	1,Pal_MZ			; $C (12) - MZ3
-ptr_Pal_SLZ1:		palp	1,Pal_SLZ			; $D (13) - SLZ1
-ptr_Pal_SLZ2:		palp	1,Pal_SLZ			; $E (14) - SLZ2
-ptr_Pal_SLZ3:		palp	1,Pal_SLZ			; $F (15) - SLZ3
-ptr_Pal_SYZ1:		palp	1,Pal_SYZ			; $10 (16) - SYZ1
-ptr_Pal_SYZ2:		palp	1,Pal_SYZ			; $11 (17) - SYZ2
-ptr_Pal_SYZ3:		palp	1,Pal_SYZ			; $12 (18) - SYZ3
+palid_GHZ:			makePalEntry	Pal_GHZ, 		v_palette_line_2
+palid_GHZ2:			makePalEntry	Pal_GHZ, 		v_palette_line_2
+palid_GHZ3:			makePalEntry	Pal_GHZ, 		v_palette_line_2
+palid_LZ:			makePalEntry	Pal_LZ, 		v_palette_line_2
+palid_LZ2:			makePalEntry	Pal_LZ, 		v_palette_line_2
+palid_LZ3:			makePalEntry	Pal_LZ, 		v_palette_line_2
+palid_MZ:			makePalEntry	Pal_MZ, 		v_palette_line_2
+palid_MZ2:			makePalEntry	Pal_MZ, 		v_palette_line_2
+palid_MZ3:			makePalEntry	Pal_MZ, 		v_palette_line_2
+palid_SLZ:			makePalEntry	Pal_SLZ,		v_palette_line_2
+palid_SLZ2:			makePalEntry	Pal_SLZ,		v_palette_line_2
+palid_SLZ3:			makePalEntry	Pal_SLZ,		v_palette_line_2
+palid_SYZ:			makePalEntry	Pal_SYZ,		v_palette_line_2
+palid_SYZ2:			makePalEntry	Pal_SYZ,		v_palette_line_2
+palid_SYZ3:			makePalEntry	Pal_SYZ,		v_palette_line_2
 	; Dynamic Palette Pointers End
-ptr_Pal_SBZ1:		palp	1,Pal_SBZ1			; $13 (19) - SBZ1
+palid_SBZ1:			makePalEntry	Pal_SBZ1, 		v_palette_line_2
 
-ptr_Pal_Special:	palp	0,Pal_Special		; $14 (20) - special stage
-ptr_Pal_LZ1Water:	palp	0,Pal_LZWater		; $15 (21) - LZ1 underwater -- RetroKoH Dynamic Palette Pointers
-ptr_Pal_LZ2Water:	palp	0,Pal_LZWater		; $16 (22) - LZ2 underwater -- RetroKoH Dynamic Palette Pointers
-ptr_Pal_LZ3Water:	palp	0,Pal_LZWater		; $17 (23) - LZ3 underwater -- RetroKoH Dynamic Palette Pointers
-ptr_Pal_SBZ3:		palp	1,Pal_SBZ3			; $18 (24) - SBZ3
-ptr_Pal_SBZ3Water:	palp	0,Pal_SBZ3Water		; $19 (25) - SBZ3 underwater
-ptr_Pal_SBZ2:		palp	1,Pal_SBZ2			; $1A (26) - SBZ2
-ptr_Pal_LZ1SonWat:	palp	0,Pal_LZSonWater	; $1B (27) - LZ1 Sonic underwater -- RetroKoH Dynamic Palette Pointers
-ptr_Pal_LZ2SonWat:	palp	0,Pal_LZSonWater	; $1C (28) - LZ2 Sonic underwater -- RetroKoH Dynamic Palette Pointers
-ptr_Pal_LZ3SonWat:	palp	0,Pal_LZSonWater	; $1D (29) - LZ3 Sonic underwater -- RetroKoH Dynamic Palette Pointers
-ptr_Pal_SBZ3SonWat:	palp	0,Pal_SBZ3SonWat	; $1E (30) - SBZ3 Sonic underwater
-ptr_Pal_SSResult:	palp	0,Pal_SSResult		; $1F (31) - special stage results
-ptr_Pal_Continue:	palp	0,Pal_Continue		; $20 (32) - special stage results continue
-ptr_Pal_Ending:		palp	0,Pal_Ending		; $21 (33) - ending sequence
+palid_Special:		makePalEntry	Pal_Special, 	v_palette_line_1
+
+	; RetroKoH Dynamic Palette Pointers
+palid_LZWater:		makePalEntry	Pal_LZWater, 	v_palette_line_1
+palid_LZ2Water:		makePalEntry	Pal_LZWater, 	v_palette_line_1
+palid_LZ3Water:		makePalEntry	Pal_LZWater, 	v_palette_line_1
+	; Dynamic Palette Pointers End
+
+palid_SBZ3:			makePalEntry	Pal_SBZ3, 		v_palette_line_2
+palid_SBZ3Water:	makePalEntry	Pal_SBZ3Water, 	v_palette_line_1
+palid_SBZ2:			makePalEntry	Pal_SBZ2, 		v_palette_line_2
+
+	; RetroKoH Dynamic Palette Pointers
+palid_LZSonWater:	makePalEntry	Pal_LZSonWater,	v_palette_line_1
+palid_LZ2SonWater:	makePalEntry	Pal_LZSonWater,	v_palette_line_1
+palid_LZ3SonWater:	makePalEntry	Pal_LZSonWater,	v_palette_line_1
+	; Dynamic Palette Pointers End
+
+palid_SBZ3SonWat:	makePalEntry	Pal_SBZ3SonWat,	v_palette_line_1
+palid_SSResult:		makePalEntry	Pal_SSResult, 	v_palette_line_1
+palid_Continue:		makePalEntry	Pal_Continue, 	v_palette_line_1
+palid_Ending:		makePalEntry	Pal_Ending, 	v_palette_line_1
 
 	if NewLevelSelect
-ptr_Pal_LevSelIcon:	palp	2,Pal_LevSelIcons	; $22 (34) - S2 Level Select Icons
+palid_LevSelIcon:	makePalEntry	Pal_LevSelIcons,	v_palette_line_3
 	endif
-			even
-
-	if ~~FadeInSEGA
-palid_SegaBG:		equ	(ptr_Pal_SegaBG-PalPointers)/8
-	endif
-
-palid_Title:		equ (ptr_Pal_Title-PalPointers)/8
-palid_LevelSel:		equ (ptr_Pal_LevelSel-PalPointers)/8
-palid_Sonic:		equ (ptr_Pal_Sonic-PalPointers)/8
-
-	; RetroKoH Dynamic Palette Pointers
-palid_GHZ:			equ (ptr_Pal_GHZ1-PalPointers)/8
-palid_GHZ2:			equ (ptr_Pal_GHZ2-PalPointers)/8
-palid_GHZ3:			equ (ptr_Pal_GHZ3-PalPointers)/8
-palid_LZ:			equ (ptr_Pal_LZ1-PalPointers)/8
-palid_LZ2:			equ (ptr_Pal_LZ2-PalPointers)/8
-palid_LZ3:			equ (ptr_Pal_LZ3-PalPointers)/8
-palid_MZ:			equ (ptr_Pal_MZ1-PalPointers)/8
-palid_MZ2:			equ (ptr_Pal_MZ2-PalPointers)/8
-palid_MZ3:			equ (ptr_Pal_MZ3-PalPointers)/8
-palid_SLZ:			equ (ptr_Pal_SLZ1-PalPointers)/8
-palid_SLZ2:			equ (ptr_Pal_SLZ2-PalPointers)/8
-palid_SLZ3:			equ (ptr_Pal_SLZ3-PalPointers)/8
-palid_SYZ:			equ (ptr_Pal_SYZ1-PalPointers)/8
-palid_SYZ2:			equ (ptr_Pal_SYZ2-PalPointers)/8
-palid_SYZ3:			equ (ptr_Pal_SYZ3-PalPointers)/8
-	; Dynamic Palette Pointers End
-
-palid_SBZ1:			equ (ptr_Pal_SBZ1-PalPointers)/8
-palid_Special:		equ (ptr_Pal_Special-PalPointers)/8
-
-	; RetroKoH Dynamic Palette Pointers
-palid_LZWater:		equ (ptr_Pal_LZ1Water-PalPointers)/8
-palid_LZ2Water:		equ (ptr_Pal_LZ2Water-PalPointers)/8
-palid_LZ3Water:		equ (ptr_Pal_LZ3Water-PalPointers)/8
-	; Dynamic Palette Pointers End
-
-palid_SBZ3:			equ (ptr_Pal_SBZ3-PalPointers)/8
-palid_SBZ3Water:	equ (ptr_Pal_SBZ3Water-PalPointers)/8
-palid_SBZ2:			equ (ptr_Pal_SBZ2-PalPointers)/8
-
-	; RetroKoH Dynamic Palette Pointers
-palid_LZSonWater:	equ (ptr_Pal_LZ1SonWat-PalPointers)/8
-palid_LZ2SonWat:	equ (ptr_Pal_LZ2SonWat-PalPointers)/8
-palid_LZ3SonWat:	equ (ptr_Pal_LZ3SonWat-PalPointers)/8
-	; Dynamic Palette Pointers End
-
-palid_SBZ3SonWat:	equ (ptr_Pal_SBZ3SonWat-PalPointers)/8
-palid_SSResult:		equ (ptr_Pal_SSResult-PalPointers)/8
-palid_Continue:		equ (ptr_Pal_Continue-PalPointers)/8
-palid_Ending:		equ (ptr_Pal_Ending-PalPointers)/8
-
-	if NewLevelSelect
-palid_LevSelIcon:	equ (ptr_Pal_LevSelIcon-PalPointers)/8
-	endif
+	even
