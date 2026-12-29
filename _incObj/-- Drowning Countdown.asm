@@ -224,15 +224,20 @@ Drown_Countdown:; Routine $A
 		cmpi.b	#12,d0
 		bhi.s	.reduceair						; if air is above 12, branch
 
-	if ~~AmbienceMode
-		bne.s	.skipmusic						; if air is less than 12, branch
+	if CDDrowning
+		move.w	#sfx_CDDrown,d0					; play a simple warning sound every second when low on air
+		jsr		(QueueSound2).l					; Speems' Sonic CD Drowning mod
+	else
+		if ~~AmbienceMode
+			bne.s	.countdown						; if air is less than 12, branch
 
-		move.b	#bgm_Drowning,d0
-		jsr		(QueueSound1).w					; play countdown music
-		clr.b	(v_lastbgmplayed).w				; clear last played music
+			move.b	#bgm_Drowning,d0
+			jsr		(QueueSound1).w					; play countdown music
+			clr.b	(v_lastbgmplayed).w				; clear last played music
+		endif
 	endif
 
-	.skipmusic:
+	.countdown:
 		subq.b	#1,obDrown_DisplayTime(a0)		; decrement display timer
 		bpl.s	.reduceair						; branch if time remains
 		move.b	obDrown_BubbleType(a0),obDrown_DisplayTime(a0)	; reset timer (1)
@@ -360,7 +365,7 @@ Drown_Countdown:; Routine $A
 ; ---------------------------------------------------------------------------
 
 ResumeMusic:
-	if ~~AmbienceMode
+	if ~~AmbienceMode & ~~CDDrowning	; only perform the music part if BOTH mods are disabled
 			cmpi.b	#12,(v_air).w				; more than 12 seconds of air left?
 			bhi.s	.over12						; if yes, branch
 
