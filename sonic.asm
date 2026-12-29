@@ -1601,28 +1601,6 @@ Backup_Kos_Registers:
 
 		include	"_inc/PaletteCycle.asm"
 
-; Title Screen Cycling Palette Removed. Use GHZ's instead. -- RetroKoH Title Screen Adjustment
-Pal_GHZCyc:		binclude	"palette/Cycle - GHZ.bin"
-Pal_LZCyc1:		binclude	"palette/Cycle - LZ Waterfall.bin"
-Pal_LZCyc2:		binclude	"palette/Cycle - LZ Conveyor Belt.bin"
-Pal_LZCyc3:		binclude	"palette/Cycle - LZ Conveyor Belt Underwater.bin"
-Pal_SBZ3Cyc:	binclude	"palette/Cycle - SBZ3 Waterfall.bin"
-Pal_MZCyc:		binclude	"palette/Cycle - MZ (Unused).bin"
-Pal_SLZCyc:		binclude	"palette/Cycle - SLZ.bin"
-Pal_SYZCyc1:	binclude	"palette/Cycle - SYZ1.bin"
-Pal_SYZCyc2:	binclude	"palette/Cycle - SYZ2.bin"
-
-Pal_SBZCyc1:	binclude	"palette/Cycle - SBZ 1.bin"
-Pal_SBZCyc2:	binclude	"palette/Cycle - SBZ 2.bin"
-Pal_SBZCyc3:	binclude	"palette/Cycle - SBZ 3.bin"
-Pal_SBZCyc4:	binclude	"palette/Cycle - SBZ 4.bin"
-Pal_SBZCyc5:	binclude	"palette/Cycle - SBZ 5.bin"
-Pal_SBZCyc6:	binclude	"palette/Cycle - SBZ 6.bin"
-Pal_SBZCyc7:	binclude	"palette/Cycle - SBZ 7.bin"
-Pal_SBZCyc8:	binclude	"palette/Cycle - SBZ 8.bin"
-Pal_SBZCyc9:	binclude	"palette/Cycle - SBZ 9.bin"
-Pal_SBZCyc10:	binclude	"palette/Cycle - SBZ 10.bin"
-
 	; These will contain various sets of fading effects.
 	; Full fade to/from black by MarkeyJester
 	; Full fade to/from white by RetroKoH
@@ -1639,8 +1617,8 @@ Pal_SBZCyc10:	binclude	"palette/Cycle - SBZ 10.bin"
 PalCycle_Sega:
 		tst.b	(v_pcyc_time+1).w
 		bne.s	loc_206A
-		lea	(v_palette+$20).w,a1
-		lea	(Pal_Sega1).l,a0
+		lea		(v_palette+$20).w,a1
+		lea		(Pal_Sega1).l,a0
 		moveq	#5,d1
 		move.w	(v_pcyc_num).w,d0
 

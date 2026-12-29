@@ -398,11 +398,28 @@ v_levelvariables_end:
 v_spritetablebuffer:	ds.b	$280	; sprite table
 v_spritetablebuffer_end:
 
-v_palette_water:		ds.b	$80						; main underwater palette
+; main underwater palette
+v_palette_water:
+v_palette_water_line_1:	ds.b $20
+v_palette_water_line_2:	ds.b $20
+v_palette_water_line_3:	ds.b $20
+v_palette_water_line_4:	ds.b $20
 v_palette_water_end:
-v_palette:				ds.b	$80						; main palette
+
+; main palette
+v_palette:
+v_palette_line_1:		ds.b $20
+v_palette_line_2:		ds.b $20
+v_palette_line_3:		ds.b $20
+v_palette_line_4:		ds.b $20
 v_palette_end:
-v_palette_fading:		ds.b	$80						; duplicate palette, used for transitions
+
+; Palette buffer used for fade-in transitions
+v_palette_fading:
+v_palette_fading_line_1:ds.b $20
+v_palette_fading_line_2:ds.b $20
+v_palette_fading_line_3:ds.b $20
+v_palette_fading_line_4:ds.b $20
 v_palette_fading_end:
 
 			ds.b	$140		; stack
