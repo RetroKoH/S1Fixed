@@ -33,7 +33,7 @@ Anim_Next:
 		move.b	obStatus(a0),d0
 		rol.b	#3,d1
 		eor.b	d0,d1
-		andi.b	#3,d1					; (maskFlipX + maskFlipY)?
+		andi.b	#maskFlipX+maskFlipY,d1
 		andi.b	#$FC,obRender(a0)
 		or.b	d1,obRender(a0)
 		addq.b	#1,obAniFrame(a0)		; next frame number

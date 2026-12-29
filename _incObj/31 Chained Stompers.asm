@@ -25,14 +25,17 @@ CStom_Index:	offsetTable
 		offsetTableEntry.w CStom_Chain
 
 CStom_SwchNums:
-		dc.b 0,	0		; switch number, obj number
+		;	switch number,
+		; 		obj number
+		dc.b 0,	0
 		dc.b 1,	0
 
 CStom_Var:
-		dc.b 2,	0, 0		; routine number, y-position, frame number
-		dc.b 4,	$1C, 1
-		dc.b 8,	$CC, 3
-		dc.b 6,	$F0, 2
+		; 		routine,	y-pos,	frame
+		dc.b	2,			0,		0		; main block
+		dc.b	4,			$1C,	1		; spikes
+		dc.b	8,			$CC,	3		; chain
+		dc.b	6,			$F0,	2		; ceiling block
 
 CStom_Lengths:
 		dc.w $7000
@@ -66,7 +69,7 @@ CStom_Main:	; Routine 0
 	.not_0:
 		lea		(CStom_Var).l,a2
 		movea.l	a0,a1						; first object is parent (block)
-		moveq	#3,d1						; 3 additional objects (chain, spikes, ceiling)
+		moveq	#3,d1						; 3 additional objects (chain, spikes, ceiling block)
 		bra.s	CStom_MakeStomper
 ; ===========================================================================
 
@@ -78,9 +81,9 @@ CStom_MakeStomper:
 		move.b	(a2)+,obRoutine(a1)			; goto CStom_Block/CStom_Spikes/CStom_Chain/CStom_Ceiling next
 		_move.l	#ChainStomp,obAddr(a1)
 		move.w	obX(a0),obX(a1)
-		move.b	(a2)+,d0					; get relative y position
+		move.b	(a2)+,d0					; get relative y-position
 		ext.w	d0
-		add.w	obY(a0),d0					; add to initial y position
+		add.w	obY(a0),d0					; add to initial y-position
 		move.w	d0,obY(a1)
 		move.l	#Map_CStom,obMap(a1)
 		move.w	#make_art_tile(ArtTile_MZ_Spike_Stomper,0,0),obGfx(a1)
@@ -154,7 +157,7 @@ CStom_Chain:	; Routine 8
 		bset	#renUseHeight,obRender(a0)		; set height flag, as this is a larger object
 		movea.w	obCStom_Parent(a0),a1			; get address of parent object
 		move.b	obCStom_ChainLength(a1),d0		; get current chain length
-		lsr.b	#5,d0							; divide by $20
+		lsr.b	#5,d0							; divide by $20 to get number of chain sections
 		addq.b	#3,d0							; convert to frame number
 		move.b	d0,obFrame(a0)					; update frame
 
