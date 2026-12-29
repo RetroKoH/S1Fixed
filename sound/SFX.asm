@@ -61,7 +61,9 @@ ptr_sndCC:	SMPS_SFX_METADATA	SoundCC, $70, 0
 ptr_sndCD:	SMPS_SFX_METADATA	SoundCD, $70, 0
 ptr_sndCE:	SMPS_SFX_METADATA	SoundCE, $70, 0
 ptr_sndCF:	SMPS_SFX_METADATA	SoundCF, $70, 0
+
 ptr_sndD0_2:	SMPS_SFX_METADATA	SoundWaterfall, $70, 0	; sloppy fix to get the Waterfall sfx back. I'll fix this later.
+
 ptr_sndD1:	SMPS_SFX_METADATA	SoundD1, $70, 0
 ptr_sndD2:	SMPS_SFX_METADATA	SoundD2, $70, 0
 ptr_sndD3:	SMPS_SFX_METADATA	SoundD3, $70, 0
@@ -75,6 +77,7 @@ ptr_sndDA:	SMPS_SFX_METADATA	SoundDA, $70, 0
 ptr_sndDB:	SMPS_SFX_METADATA	SoundDB, $70, 0
 ptr_sndDC:	SMPS_SFX_METADATA	SoundDC, $70, 0
 ptr_sndDD:	SMPS_SFX_METADATA	SoundDD, $70, 0
+ptr_sndDE:	SMPS_SFX_METADATA	SoundDE, $70, 0
 ptr_sndend
 
 ; ---------------------------------------------------------------------------
@@ -203,4 +206,6 @@ SoundDB:	include	"sound/sfx/SndDB - Lightning Attack.asm"
 SoundDC:	include	"sound/sfx/SndDC - Drop Dash.asm"
 		even
 SoundDD:	include	"sound/sfx/SndDD - Perfect.asm"
-		even		
+		even
+SoundDE:	include	"sound/sfx/SndDE - CD Drowning.asm"
+		even

@@ -128,6 +128,7 @@ sfx_LShield =		SMPS_id(ptr_sndDA)
 sfx_LShieldAtk =	SMPS_id(ptr_sndDB)
 sfx_DropDash =		SMPS_id(ptr_sndDC)
 sfx_Perfect =		SMPS_id(ptr_sndDD)
+sfx_CDDrown =		SMPS_id(ptr_sndDE)
 sfx__Last =			SMPS_id(ptr_sndend)-1
 
 
