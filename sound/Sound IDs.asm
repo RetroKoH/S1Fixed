@@ -153,6 +153,7 @@ sfx_BShieldAtk			ds.b 1		; $10 sfx_BubbleAttack
 sfx_LShieldAtk			ds.b 1		; $11 sfx_ElectricAttack
 sfx_DropDash			ds.b 1		; Placeholder- Dropdash sfx
 sfx_Perfect				ds.b 1		; $37 (Might use for Perfect Bonus mod)
+sfx_CDDrown				ds.b 1		; $37 (Might use for Perfect Bonus mod)
 
 sfx_RingRight = sfx_Ring
 

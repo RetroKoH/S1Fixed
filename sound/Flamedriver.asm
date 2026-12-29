@@ -5251,6 +5251,7 @@ Sound_3A_Ptr:	offsetBankTableEntry.w Sound_3A
 Sound_3B_Ptr:	offsetBankTableEntry.w Sound_3B
 Sound_3C_Ptr:	offsetBankTableEntry.w Sound_3C
 Sound_3D_Ptr:	offsetBankTableEntry.w Sound_3D
+Sound_3E_Ptr:	offsetBankTableEntry.w Sound_3E
 
 ; Continuous
 Sound_C01_Ptr:	offsetBankTableEntry.w Sound_C01
@@ -5321,6 +5322,7 @@ Sound_3A:	include "sound/sfx/Snd - Bubble Attack.asm"
 Sound_3B:	include "sound/sfx/Snd - Electric Attack.asm"
 Sound_3C:	include "sound/sfx/Snd - Dropdash.asm"
 Sound_3D:	include "sound/sfx/Snd - Perfect.asm"
+Sound_3E:	include "sound/sfx/Snd - CD Drowning.asm"
 
 ; Continuous
 Sound_C01:	include "sound/sfx/Continuous/Snd - Waterfall.asm"
