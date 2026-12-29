@@ -523,6 +523,7 @@ sfx_LShield:	equ ((ptr_sndDA-SoundIndex)/4)+sfx__First
 sfx_LShieldAtk:	equ ((ptr_sndDB-SoundIndex)/4)+sfx__First
 sfx_DropDash:	equ ((ptr_sndDC-SoundIndex)/4)+sfx__First
 sfx_Perfect:	equ ((ptr_sndDD-SoundIndex)/4)+sfx__First
+sfx_CDDrown:	equ ((ptr_sndDE-SoundIndex)/4)+sfx__First
 spec__Last:		equ ((ptr_specend-SpecSoundIndex-4)/4)+spec__First
 
 flg__First:		equ $FB	; Expanded Sound Index

@@ -352,6 +352,11 @@ SSResultsSlots: = 0
 ; Function: Displays a dedicated Results screen at the end of a level (Sonic 1: 8-bit)
 SMSResults: = 0
 
+; Name: Sonic CD Drowning Sound
+; Credit: Speems
+; Function: Replaces the Drowning Music with Sonic CD's less-intense sound effects
+CDDrowning: = 0
+
 ; ----- SPECIAL STAGES -----------------------------------------------------------
 
 ; Name: Dynamic Special Stage Walls

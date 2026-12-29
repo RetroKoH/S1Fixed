@@ -2840,6 +2840,7 @@ ptr_sndDA:	dc.l SoundDA
 ptr_sndDB:	dc.l SoundDB
 ptr_sndDC:	dc.l SoundDC
 ptr_sndDD:	dc.l SoundDD
+ptr_sndDE:	dc.l SoundDE
 ptr_specend
 
 ; ---------------------------------------------------------------------------
@@ -2972,6 +2973,8 @@ SoundDB:	include	"sound/sfx/SndDB - Lightning Attack.asm"
 SoundDC:	include	"sound/sfx/SndDC - Drop Dash.asm"
 		even
 SoundDD:	include	"sound/sfx/SndDD - Perfect.asm"
+		even
+SoundDE:	include	"sound/sfx/SndDE - CD Drowning.asm"
 		even
 
 ; ---------------------------------------------------------------------------
