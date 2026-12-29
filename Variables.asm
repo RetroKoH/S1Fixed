@@ -366,6 +366,7 @@ v_lani4_time:			ds.b	1		; level graphics animation 4 - time until next frame
 v_lani5_frame:			ds.b	1		; level graphics animation 5 - current frame
 v_lani5_time:			ds.b	1		; level graphics animation 5 - time until next frame
 v_lani_updateproc:		ds.l	1		; Update procedure pointer (4 bytes)
+v_dle_updateproc:		ds.l	1		; DLE procedure pointer (4 bytes)
 
 f_conveyrev:			ds.b	1		; flag set to reverse conveyor belts in LZ/SBZ
 v_conveyactive:			ds.b	6		; obj63 (LZ/SBZ platforms) flags (when a group of platforms is spawned, their respective bit is set.
@@ -385,13 +386,8 @@ v_perfectbonus:			ds.w	1		; perfect bonus at the end of an act (Only used if Per
 f_endactbonus:			ds.b	1		; time/ring bonus update flag at the end of an act
 v_sonicend:				ds.b	1		; routine counter for Sonic in the ending sequence
 v_lz_deform:			ds.w	1		; LZ deformation offset, in units of $80
-					ds.b	4		; unused
 f_switch:				ds.b	$10		; flags set when Sonic stands on a switch
-v_scroll_block_1_size:	ds.w	1
-v_scroll_block_2_size:	ds.w	1		; unused
-v_scroll_block_3_size:	ds.w	1		; unused
-v_scroll_block_4_size:	ds.w	1		; unused
-					ds.b	8		; unused
+					ds.b	$10		; unused
 v_levelvariables_end:
 ; =====================================================================================
 

@@ -369,6 +369,7 @@ Level_SkipTtlCard:
 		bsr.w	PalLoad_Fade					; (doesn't actually do anything, the PalFadeIn_Alt call below skips the first palette line)
 		jsr		(AnimateLevelGfx_Init).l
 		bsr.w	LevelSizeLoad					; load level size and set default level boundaries
+		bsr.w	DLE_Init
 		bsr.w	DeformLayers					; initialize background deformation
 		bsr.w	LevelDataLoad					; load level art -- Clownacy Level Art Loading + load block mappings and palettes
 		
@@ -411,7 +412,7 @@ Level_LoadObj:
 		move.w	d0,(v_rings).w			; clear rings
 		move.l	d0,(v_time).w			; clear time
 
-	if HUDCentiseconds=1	; Mercury HUD Centiseconds
+	if HUDCentiseconds	; Mercury HUD Centiseconds
 		move.b	d0,(v_centstep).w
 	endif	; HUD Centiseconds end
 
@@ -428,7 +429,7 @@ Level_SkipClr:
 		move.b	d0,(f_scorecount).w		; update score counter
 		move.b	d0,(f_ringcount).w		; update rings counter
 
-	if HUDCentiseconds=0	; Mercury HUD Centiseconds
+	if ~~HUDCentiseconds	; Mercury HUD Centiseconds
 		move.b	d0,(f_timecount).w		; update time counter
 	endif	; HUD Centiseconds end
 
@@ -577,7 +578,7 @@ Level_SkipDeform:
 		jsr		(ObjPosLoad).l
 		bsr.w	PaletteCycle
 		bsr.w	OscillateNumDo
-		bsr.w	SixButtonController_Test
+	;	bsr.w	SixButtonController_Test
 		bsr.w	SynchroAnimate
 		bsr.w	SignpostArtLoad
 		jsr		(AnimateLevelGfx).l
