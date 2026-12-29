@@ -2,19 +2,19 @@
 ; Sprite mappings - smashable green block (MZ)
 ; ---------------------------------------------------------------------------
 Map_Smab:	mappingsTable
-	mappingsTableEntry.w	.two
-	mappingsTableEntry.w	.four
+	mappingsTableEntry.w	.solid
+	mappingsTableEntry.w	.fragmented
 
-.two:	spriteHeader
+.solid:	spriteHeader
 	spritePiece	-$10, -$10, 4, 2, 0, 0, 0, 0, 0	; two fragments, arranged vertically
 	spritePiece	-$10, 0, 4, 2, 0, 0, 0, 0, 0
-.two_End
+.solid_End
 
-.four:	spriteHeader
+.fragmented:	spriteHeader
 	spritePiece	-$10, -$10, 2, 2, 0, 0, 0, 0, 1 ; four fragments
 	spritePiece	-$10, 0, 2, 2, 0, 0, 0, 0, 1
 	spritePiece	0, -$10, 2, 2, 0, 0, 0, 0, 1
 	spritePiece	0, 0, 2, 2, 0, 0, 0, 0, 1
-.four_End
+.fragmented_End
 
 	even

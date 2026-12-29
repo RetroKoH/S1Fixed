@@ -36,14 +36,13 @@ Smab_Solid:	; Routine 2
 		moveq	#17,d3							; height (walking); save 4 cycles - Filter
 		move.w	obX(a0),d4						; axis position
 		bsr.w	SolidObject
-		btst	#staSonicOnObj,obStatus(a0)		; has Sonic landed on the block?
-		bne.s	.smash							; if yes, branch
-		bra.w	RememberState_DisplayOnly	
-; ===========================================================================
 
-	.smash:
+		btst	#staSonicOnObj,obStatus(a0)		; has Sonic landed on the block?
+		beq.w	RememberState_DisplayOnly		; if not, branch
 		cmpi.b	#aniID_Roll,obSmab_SonicAnim(a0)	; is Sonic rolling/jumping?
 		bne.w	RememberState_DisplayOnly			; if not, branch
+
+	; set Sonic to rebound from the block
 		move.w	obSmab_HitCount(a0),(v_itembonus).w
 		bset	#staSpin,obStatus(a1)
 		move.w	#$E07,obHeight(a1)				; Height and Width
@@ -52,10 +51,14 @@ Smab_Solid:	; Routine 2
 		bset	#staAir,obStatus(a1)
 		bclr	#staOnObj,obStatus(a1)
 		move.b	#2,obRoutine(a1)
+
+	; prepare rock for the smashing effect
 		bclr	#staSonicOnObj,obStatus(a0)		; removed obSolid
 		move.b	#1,obFrame(a0)
+
+	; spawn the actual fragments themselves
 		lea		(Smab_Speeds).l,a4				; load broken fragment speed data
-		moveq	#$38,d2							; set initial gravity speed
+		moveq	#$38,d2							; set initial Y-velocity for fragments to $38
 		bsr.w	SmashObject						; break object into fragments
 
 	; REMOVE FindFreeObj. We can pick up with a1 and d3 where we left off
@@ -103,10 +106,12 @@ Smab_Points:	; Routine 4
 ; ===========================================================================
 
 Smab_Speeds:
-		dc.w -$200, -$200	; x-speed, y-speed
-		dc.w -$100, -$100
-		dc.w $200, -$200
-		dc.w $100, -$100
+		;		x-speed, y-speed
+		dc.w	-$200,	-$200
+		dc.w	-$100,	-$100
+		dc.w	$200,	-$200
+		dc.w	$100,	-$100
+; ===========================================================================
 
 Smab_Scores:
 		dc.w 10				; 100 (block 1)
