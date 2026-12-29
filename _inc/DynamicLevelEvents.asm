@@ -1,64 +1,28 @@
 ; ---------------------------------------------------------------------------
-; Dynamic level events
+; Subroutine to init DLEs
 ; ---------------------------------------------------------------------------
-
-DynamicLevelEvents:
+DLE_Init:
 	; Mercury Exit DLE In Special Stage And Title
-		cmpi.b	#id_Title,(v_gamemode).w	; exit if on the Title Screen
-		beq.s	DLE_NoChg
-		cmpi.b	#id_Special,(v_gamemode).w	; exit if in a Special Stage
-		beq.s	DLE_NoChg
+		cmpi.b	#id_Title,(v_gamemode).w		; exit if on the Title Screen
+		beq.s	.no_dle
+		cmpi.b	#id_Special,(v_gamemode).w		; exit if in a Special Stage
+		beq.s	.no_dle
 	; Exit DLE In Special Stage And Title end
 
+	.get_zone:
 	; Filter Optimized DLE Manager
 		move.w	(v_zone).w,d0
-		ror.b	#2,d0		; lsl.b	#6,d0 > Filter Optimized Shifting
+		ror.b	#2,d0							; lsl.b	#6,d0 > Filter Optimized Shifting
 		lsr.w	#5,d0
 	; Optimized DLE Manager End
-		move.w	DLE_Index(pc,d0.w),d0
-		jsr		DLE_Index(pc,d0.w) ; run level-specific events
-		moveq	#2,d1
-		move.w	(v_limitbtm_target).w,d0
-		sub.w	(v_limitbtm).w,d0 ; has lower level boundary changed recently?
-		beq.s	DLE_NoChg	; if not, branch
-		bcc.s	loc_6DAC
+		lea		DLE_Index(pc),a0
+		adda.w (a0,d0.w),a0
+		move.l	a0,(v_dle_updateproc).w			; set DLE routine
+		rts
 
-		neg.w	d1
-		move.w	(v_screenposy).w,d0
-		cmp.w	(v_limitbtm_target).w,d0
-		bls.s	loc_6DA0
-		move.w	d0,(v_limitbtm).w
-		andi.w	#$FFFE,(v_limitbtm).w
-
-loc_6DA0:
-		add.w	d1,(v_limitbtm).w
-		move.b	#1,(f_bgscrollvert).w
-
-DLE_NoChg:
-		rts	
-; ===========================================================================
-
-loc_6DAC:
-		move.w	(v_screenposy).w,d0
-		addq.w	#8,d0
-		cmp.w	(v_limitbtm).w,d0
-		blo.s	loc_6DC4
-	; KoH Debug Screen Movement Fix
-		tst.b	(v_debuguse).w					; is Debug Mode enabled?
-		bne.s	loc_6DAC_debug					; if yes, branch
-	; Debug Screen Movement Fix end
-		btst	#staAir,(v_player+obStatus).w	; is Sonic in the air?
-		beq.s	loc_6DC4						; if not, branch
-
-loc_6DAC_debug:
-		add.w	d1,d1
-		add.w	d1,d1
-
-loc_6DC4:
-		add.w	d1,(v_limitbtm).w
-		move.b	#1,(f_bgscrollvert).w
-		rts	
-; End of function DynamicLevelEvents
+	.no_dle:
+        clr.l   (v_dle_updateproc).w
+        rts
 ; ===========================================================================
 
 ; ---------------------------------------------------------------------------
@@ -100,6 +64,66 @@ DLE_Index:	offsetTable
 		offsetTableEntry.w DLE_Ending
 		offsetTableEntry.w DLE_Ending
 		offsetTableEntry.w DLE_Ending
+; ===========================================================================
+
+; ---------------------------------------------------------------------------
+; Dynamic level events
+; ---------------------------------------------------------------------------
+
+DynamicLevelEvents:
+	; KoH Optimized DLE Manager
+        move.l  (v_dle_updateproc).w,d0
+        beq.s   .keep_boundary
+        movea.l d0,a0
+		jsr		(a0)							; run level-specific events
+	; KoH Optimized DLE Manager
+
+		moveq	#2,d1
+		move.w	(v_limitbtm_target).w,d0		; new boundary y pos is written here
+		sub.w	(v_limitbtm).w,d0				; has lower level boundary changed recently?
+		beq.s	.keep_boundary					; if not, branch
+		bcc.s	.move_boundary_down				; branch if new boundary is below current one
+
+		neg.w	d1
+		move.w	(v_screenposy).w,d0
+		cmp.w	(v_limitbtm_target).w,d0
+		bls.s	.camera_below					; branch if camera y pos is above boundary
+		move.w	d0,(v_limitbtm).w				; match boundary to camera
+		andi.w	#$FFFE,(v_limitbtm).w			; round down to nearest 2px
+
+	; loc_6DA0:
+	.camera_below:
+		add.w	d1,(v_limitbtm).w				; move boundary up 2px
+		move.b	#1,(f_bgscrollvert).w
+
+	; DLE_NoChg:
+	.keep_boundary:
+		rts	
+; ===========================================================================
+
+	; loc_6DAC:
+	.move_boundary_down:
+		move.w	(v_screenposy).w,d0
+		addq.w	#8,d0
+		cmp.w	(v_limitbtm).w,d0
+		blo.s	.down_2px						; branch if boundary is at least 8px below camera
+	; KoH Debug Screen Movement Fix
+		tst.b	(v_debuguse).w					; is Debug Mode enabled?
+		bne.s	.down_8px						; if yes, branch
+	; Debug Screen Movement Fix end
+		btst	#staAir,(v_player+obStatus).w	; is Sonic in the air?
+		beq.s	.down_2px						; if not, branch
+
+	.down_8px:
+		add.w	d1,d1							; boundary moves 8px instead of 2px
+		add.w	d1,d1
+
+	; loc_6DC4:
+	.down_2px:
+		add.w	d1,(v_limitbtm).w				; move boundary down 2px (or 8px)
+		move.b	#1,(f_bgscrollvert).w
+		rts	
+; End of function DynamicLevelEvents
 ; ===========================================================================
 
 ; ---------------------------------------------------------------------------
