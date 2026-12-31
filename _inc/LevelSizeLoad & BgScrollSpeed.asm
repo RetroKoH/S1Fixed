@@ -1,15 +1,19 @@
 ; ---------------------------------------------------------------------------
 ; Subroutine to	load level boundaries and start	locations
+; Now also initializes level functions (DLEs, animated art, pal cycling)
 ; ---------------------------------------------------------------------------
 
 LevelSizeLoad:
+		bsr.w	DLE_Init
+		bsr.w	PaletteCycle_Init
+
 		moveq	#0,d0
 		move.w	d0,(v_dle_routine).w		; Now word-length so we don't need to clear d0 elsewhere -- Filter Optimized DLE Manager
-		
+
 		cmpi.b	#id_Title,(v_gamemode).w
 		bne.s	.level
 		
-		; load left/right boundaries (word-length each)
+	; load left/right boundaries (word-length each)
 		move.l	#$24BF,d0
 		move.l	d0,(v_limitleft).w			; load left & right boundaries (2 bytes each)
 		move.l	d0,(v_limitleft_target).w	; load left & right target boundaries (2 bytes each)
@@ -21,6 +25,7 @@ LevelSizeLoad:
 		bra.s	.handle_layout
 
 	.level:
+		jsr		(AnimateLevelGfx_Init).l	; for levels only, not the title screen (move this up under DLE_Init if you want anim art in the title screen)
 		move.w	(v_zone).w,d0
 		ror.b	#2,d0						; lsl.b	#6,d0 > Filter Optimized Shifting
 		lsr.w	#4,d0

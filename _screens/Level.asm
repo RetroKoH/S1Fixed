@@ -367,9 +367,7 @@ Level_SkipTtlCard:
 		bsr.w	LoadRingFrame					; DeltaW/Malachi Optimized Rings
 		moveq	#palid_Sonic,d0
 		bsr.w	PalLoad_Fade					; (doesn't actually do anything, the PalFadeIn_Alt call below skips the first palette line)
-		jsr		(AnimateLevelGfx_Init).l
-		bsr.w	LevelSizeLoad					; load level size and set default level boundaries
-		bsr.w	DLE_Init
+		bsr.w	LevelSizeLoad					; load level size and set default level boundaries (also calls DLE_Init and AnimateLevelGfx_Init)
 		bsr.w	DeformLayers					; initialize background deformation
 		bsr.w	LevelDataLoad					; load level art -- Clownacy Level Art Loading + load block mappings and palettes
 		
