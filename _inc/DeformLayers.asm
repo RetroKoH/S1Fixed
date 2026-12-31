@@ -1,4 +1,32 @@
 ; ---------------------------------------------------------------------------
+; Background deformation init
+; ---------------------------------------------------------------------------
+
+; ???NOTE???: This can be made dynamic (per act)
+DeformLayers_Init:
+		moveq	#0,d0
+		move.b	(v_zone).w,d0					; get zone ID
+		add.w	d0,d0							; double for word-based indexing
+		lea		Deform_Index(pc),a0
+		adda.w (a0,d0.w),a0
+		move.l	a0,(v_deform_updateproc).w		; set deformation routine
+		rts
+; ===========================================================================
+; ---------------------------------------------------------------------------
+; Offset index for background layer deformation	code
+; ---------------------------------------------------------------------------
+
+Deform_Index:	offsetTable
+		offsetTableEntry.w	Deform_GHZ
+		offsetTableEntry.w	Deform_LZ
+		offsetTableEntry.w	Deform_MZ
+		offsetTableEntry.w	Deform_SLZ
+		offsetTableEntry.w	Deform_SYZ
+		offsetTableEntry.w	Deform_SBZ
+		zonewarning Deform_Index,2
+		offsetTableEntry.w	Deform_GHZ
+; ===========================================================================
+; ---------------------------------------------------------------------------
 ; Background layer deformation subroutines
 ; ---------------------------------------------------------------------------
 
@@ -28,30 +56,12 @@ DeformLayers:
 		move.w	(v_screenposy).w,(v_scrposy_vdp).w
 		move.w	(v_bgscreenposy).w,(v_bgscrposy_vdp).w
 
-	; ???NOTE???: This can be made dynamic (per act) 
-		moveq	#0,d0
-		move.b	(v_zone).w,d0
-		add.w	d0,d0
-		move.w	Deform_Index(pc,d0.w),d0
-		jmp		Deform_Index(pc,d0.w)
+	; KoH Optimized Deformation Manager
+        movea.l	(v_deform_updateproc).w,a0
+		jmp		(a0)							; run level-specific events
+	; KoH Optimized Deformation Manager
 ; End of function DeformLayers
 ; ===========================================================================
-
-; ---------------------------------------------------------------------------
-; Offset index for background layer deformation	code
-; ---------------------------------------------------------------------------
-
-Deform_Index:	offsetTable
-		offsetTableEntry.w	Deform_GHZ
-		offsetTableEntry.w	Deform_LZ
-		offsetTableEntry.w	Deform_MZ
-		offsetTableEntry.w	Deform_SLZ
-		offsetTableEntry.w	Deform_SYZ
-		offsetTableEntry.w	Deform_SBZ
-		zonewarning Deform_Index,2
-		offsetTableEntry.w	Deform_GHZ
-; ===========================================================================
-
 ; ---------------------------------------------------------------------------
 ; Green	Hill Zone background layer deformation code
 ; ---------------------------------------------------------------------------
