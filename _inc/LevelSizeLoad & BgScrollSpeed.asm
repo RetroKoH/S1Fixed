@@ -4,6 +4,18 @@
 ; ---------------------------------------------------------------------------
 
 LevelSizeLoad:
+	; Preemptive zone/act indexing
+		move.w	(v_zone).w,d6
+		ror.b	#2,d6		; lsl.b	#6,d0 > Filter Optimized Shifting
+		lsr.w	#5,d6		; d6 = (zone * 4 + act) * 2 (Used w/ standard act-specific pointers)
+
+		move.w	d6,d5
+		lsr.w	#3,d5		; discard act and word scaling
+		add.w	d5,d5		; d5 = zone * 2 (Used w/ standard zone-specific pointers)
+; ---------------------------------------------------------------------------
+; Now that pointers are determined, they can be used repeated for each setup,
+; instead of being recalculated each time they are needed.
+
 		bsr.w	DLE_Init			; act-specific
 		bsr.w	PaletteCycle_Init	; zone-specific (can be act-specific)
 		bsr.w	DeformLayers_Init	; zone-specific (can be act-specific)
@@ -28,9 +40,10 @@ LevelSizeLoad:
 
 	.level:
 		jsr		(AnimateLevelGfx_Init).l	; for levels only, not the title screen (move this up under DLE_Init if you want anim art in the title screen)
-		move.w	(v_zone).w,d0
-		ror.b	#2,d0						; lsl.b	#6,d0 > Filter Optimized Shifting
-		lsr.w	#4,d0
+
+	; d6 contains zone+act index from above. This is multiplied by 4 to get ID multiplied by 8.
+		add.w	d6,d6						; d6*2 (4 bytes per StartLocArray entry, used later)
+		move.w	d6,d0						; copy to d0 for use w/ LevelSizeArray
 		add.w	d0,d0						; d0 = zone/act id multiplied by 8 (Hivebrain optimization)
 		lea		LevelSizeArray(pc,d0.w),a0	; load level boundaries
 
@@ -109,14 +122,13 @@ LevelSizeArray:
 ; ---------------------------------------------------------------------------
 EndingStLocArray:
 		include	"_inc/Start Location Array - Ending.asm"
-
 ; ===========================================================================
 
 LevSz_ChkLamp:
-		tst.b	(v_lastlamp).w	; have any lampposts been hit?
-		beq.s	LevSz_StartLoc	; if not, branch
+		tst.b	(v_lastlamp).w					; have any lampposts been hit?
+		beq.s	LevSz_StartLoc					; if not, branch
 
-		jsr	(Lamp_LoadInfo).l
+		jsr		(Lamp_LoadInfo).l
 		move.w	(v_player+obX).w,d1
 		move.w	(v_player+obY).w,d0
 		bra.s	LevSz_SkipStartPos
@@ -124,31 +136,29 @@ LevSz_ChkLamp:
 
 LevSz_StartLoc:
 	; Selbi Title Screen Positioning Fix
-        cmpi.b    #id_Title,(v_gamemode).w    ; is this the title screen?
-        bne.s     LevSz_NotTitle              ; if not, branch
-        move.w    #$0050,d1                   ; X coordinate (this also dictates the little delay before the title screen starts scrolling)
-        move.w    #$03B0,d0                   ; Y coordinate
-        move.w    d1,(v_player+obX).w         ; set X coordinate
-        move.w    d0,(v_player+obY).w         ; set Y coordinate
-        bra.s     LevSz_SkipStartPos          ; skip normal logic
+		cmpi.b	#id_Title,(v_gamemode).w		; is this the title screen?
+		bne.s	LevSz_NotTitle					; if not, branch
+		move.w	#$0050,d1						; X coordinate (this also dictates the little delay before the title screen starts scrolling)
+		move.w	#$03B0,d0						; Y coordinate
+		move.w	d1,(v_player+obX).w				; set X coordinate
+		move.w	d0,(v_player+obY).w				; set Y coordinate
+		bra.s	LevSz_SkipStartPos				; skip normal logic
 
 LevSz_NotTitle:
 	; Title Screen Positioning Fix End
-		move.w	(v_zone).w,d0
-		ror.b	#2,d0							; lsl.b	#6,d0 > Filter Optimized Shifting
-		lsr.w	#4,d0
-
-		;lea	StartLocArray(pc,d0.w),a1		; MJ: load Sonic's start location address (If the table were close enough, you could do this)
+	
+	; d6 contains zone+act index from above.
+		;lea	StartLocArray(pc,d6.w),a1		; MJ: load Sonic's start location address (If the table were close enough, you could do this)
 		lea		StartLocArray,a1
-		adda.w	d0,a1 							; MJ: load Sonic's start location address (But we will do this instead)
+		adda.w	d6,a1 							; MJ: load Sonic's start location address (But we will do this instead)
 
-		tst.w	(f_demo).w	; is ending demo mode on?
-		bpl.s	LevSz_SonicPos	; if not, branch
+		tst.w	(f_demo).w						; is ending demo mode on?
+		bpl.s	LevSz_SonicPos					; if not, branch
 
 		move.w	(v_creditsnum).w,d0
 		subq.w	#1,d0
 		lsl.w	#2,d0
-		lea		EndingStLocArray(pc,d0.w),a1 ; load Sonic's start location
+		lea		EndingStLocArray(pc,d0.w),a1	; load Sonic's start location
 
 LevSz_SonicPos:
 		moveq	#0,d1
@@ -212,7 +222,7 @@ SetScr_WithinBottom:
 ; Sonic start location array
 ; ---------------------------------------------------------------------------
 StartLocArray:	include	"_inc/Start Location Array - Levels.asm"
-
+; ===========================================================================
 ; ---------------------------------------------------------------------------
 ; Subroutine to	set scroll speed of some backgrounds
 ; ---------------------------------------------------------------------------
@@ -220,6 +230,7 @@ StartLocArray:	include	"_inc/Start Location Array - Levels.asm"
 BgScrollSpeed:
 		tst.b	(v_lastlamp).w
 		bne.s	loc_6206
+
 		move.w	d0,(v_bgscreenposy).w
 		move.w	d0,(v_bg2screenposy).w
 		move.w	d1,(v_bgscreenposx).w
@@ -227,17 +238,15 @@ BgScrollSpeed:
 		move.w	d1,(v_bg3screenposx).w
 
 loc_6206:
-		moveq	#0,d2
-		move.b	(v_zone).w,d2
-		add.w	d2,d2
-		move.w	BgScroll_Index(pc,d2.w),d2
+	; d5 contains zone index from LevelSizeLoad
+		move.w	BgScroll_Index(pc,d5.w),d2
 		jmp		BgScroll_Index(pc,d2.w)
 ; End of function BgScrollSpeed
-
+; ===========================================================================
 ; ---------------------------------------------------------------------------
 ; Offset index for BG scrolling code
 ; ---------------------------------------------------------------------------
-; ===========================================================================
+
 BgScroll_Index:	offsetTable
 		offsetTableEntry.w	BgScroll_GHZ
 		offsetTableEntry.w	BgScroll_LZ

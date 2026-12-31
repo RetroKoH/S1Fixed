@@ -10,13 +10,9 @@ DLE_Init:
 	; Exit DLE In Special Stage And Title end
 
 	.get_zone:
-	; Filter Optimized DLE Manager
-		move.w	(v_zone).w,d0
-		ror.b	#2,d0							; lsl.b	#6,d0 > Filter Optimized Shifting
-		lsr.w	#5,d0
-	; Optimized DLE Manager End
+	; d6 contains zone+act index from LevelSizeLoad
 		lea		DLE_Index(pc),a0
-		adda.w (a0,d0.w),a0
+		adda.w (a0,d6.w),a0
 		move.l	a0,(v_dle_updateproc).w			; set DLE routine
 		rts
 

@@ -39,11 +39,9 @@ PaletteRotation_Reverse:
 
 ; ???NOTE???: This can be made dynamic (per act)
 PaletteCycle_Init:
-		moveq	#0,d0
-		move.b	(v_zone).w,d0					; get zone ID
-		add.w	d0,d0							; double for word-based indexing
+	; d5 contains zone index from LevelSizeLoad
 		lea		PalCycle_Index(pc),a0
-		adda.w (a0,d0.w),a0
+		adda.w (a0,d5.w),a0
 		move.l	a0,(v_palcyc_updateproc).w		; set pal cycling routine
 		rts
 ; ===========================================================================
