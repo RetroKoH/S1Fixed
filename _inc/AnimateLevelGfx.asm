@@ -10,11 +10,12 @@ AnimateLevelGfx_Init:
 		move.l	d0,(a1)+
 		move.l	d0,(a1)+
 
-		; Setup animated art update pointer
-		; ???NOTE???: This can be made dynamic (per act)
-		move.b	(v_zone).w,d0				; d0 = zone
-		lsl.w	#3,d0						; d0 = zone * 8
-		lea		AniArt_Index(pc,d0),a0
+	; Setup animated art update pointer ???NOTE???: This can be made dynamic (per act)
+	; d5 contains zone index (zone * 2) from LevelSizeLoad. This is multiplied by 4 to d0.
+		move.w	d5,d0
+		add.w	d0,d0
+		add.w	d0,d0						; d0 = zone * 8
+		lea		AniArt_Index(pc,d0.w),a0
 		movea.l	(a0)+,a1					; a1 = "initial draw" routine
 		move.l	(a0)+,(v_lani_updateproc).w	; set "update" routine
 		jmp		(a1)						; run "initial draw" routine
