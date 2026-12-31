@@ -34,7 +34,6 @@ GM_Ending:
 		move.w	#(id_EndZ<<8)+1,(v_zone).w ; set level number to 0601 (no flowers)
 
 	.load_data:
-		jsr		(AnimateLevelGfx_Init).l
 		moveq	#plcid_Ending,d0
 		bsr.w	QuickPLC							; load ending sequence patterns
 		bsr.w	LevelSizeLoad
