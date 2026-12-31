@@ -4,8 +4,10 @@
 ; ---------------------------------------------------------------------------
 
 LevelSizeLoad:
-		bsr.w	DLE_Init
-		bsr.w	PaletteCycle_Init
+		bsr.w	DLE_Init			; act-specific
+		bsr.w	PaletteCycle_Init	; zone-specific (can be act-specific)
+		bsr.w	DeformLayers_Init	; zone-specific (can be act-specific)
+		; AnimateLevelGfx_Init		; zone-specific (can be act-specific)
 
 		moveq	#0,d0
 		move.w	d0,(v_dle_routine).w		; Now word-length so we don't need to clear d0 elsewhere -- Filter Optimized DLE Manager
