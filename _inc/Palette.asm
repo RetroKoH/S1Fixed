@@ -32,28 +32,20 @@ PaletteRotation_Reverse:
 		rts
 ; End of function PaletteRotation_Reverse
 ; ===========================================================================
+
 ; ---------------------------------------------------------------------------
-; Palette cycling routine loading subroutine
+; Palette cycle init
 ; ---------------------------------------------------------------------------
 
-PaletteCycle:
-	; FixBugs: Fix palettes getting corrupted during level transitions between different zones
-		tst.b	(f_restart).w					; is level set to restart?
-		beq.s	.doCycle						; if not, branch
-		rts										; don't execute palette cycle
-
-	.doCycle:
-	if SuperMod
-		bsr.w	PalCycle_SuperSonic
-	endif
-	; ???NOTE???: This can be made dynamic (per act)
-		moveq	#0,d2
+; ???NOTE???: This can be made dynamic (per act)
+PaletteCycle_Init:
 		moveq	#0,d0
 		move.b	(v_zone).w,d0					; get zone ID
 		add.w	d0,d0							; double for word-based indexing
-		move.w	PalCycle_Index(pc,d0.w),d0		; find palette routine for current zone
-		jmp		PalCycle_Index(pc,d0.w)			; jump to relevant palette routine
-; End of function PaletteCycle
+		lea		PalCycle_Index(pc),a0
+		adda.w (a0,d0.w),a0
+		move.l	a0,(v_palcyc_updateproc).w		; set pal cycling routine
+		rts
 ; ===========================================================================
 ; ---------------------------------------------------------------------------
 ; Offset index for Palette cycling routines
@@ -68,6 +60,28 @@ PalCycle_Index:	offsetTable
 		offsetTableEntry.w	PalCycle_SBZ
 		zonewarning PalCycle_Index,2
 		offsetTableEntry.w	PalCycle_GHZ
+; ===========================================================================
+; ---------------------------------------------------------------------------
+; Palette cycling routine loading subroutine
+; ---------------------------------------------------------------------------
+
+PaletteCycle:
+	; FixBugs: Fix palettes getting corrupted during level transitions between different zones
+		tst.b	(f_restart).w					; is level set to restart?
+		bne.s	.no_cycling						; if yes, branch
+
+	.doCycle:
+	if SuperMod
+		bsr.w	PalCycle_SuperSonic
+	endif
+	; KoH Optimized Palette Cycling Manager
+        movea.l	(v_palcyc_updateproc).w,a0
+		jmp		(a0)							; run level-specific events
+	; KoH Optimized Palette Cycling Manager
+
+	.no_cycling:
+		rts
+; End of function PaletteCycle
 ; ===========================================================================
 ; ---------------------------------------------------------------------------
 ; Palette cycling routine - Green Hill Zone & Title Screen
