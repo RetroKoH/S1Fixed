@@ -123,7 +123,7 @@ Level_NoMusicFade:
         jsr    (LoadUncArt2).w
 	; Optimal Title Cards End
 
-		bra.s	LoadLevelArt		; Added a short branch so I could include the table below
+		bra.s	LoadLevelArt					; Added a short branch so I could include the table below
 ; ===========================================================================
 
 TitleCard_UncList:
@@ -135,58 +135,25 @@ TitleCard_UncList:
 ; ===========================================================================
 
 LoadLevelArt:
-	if DynamicArt
-; -----------------------------------------------------------------------
-
-			moveq	#0,d0
-			move.b	(v_zone).w,d0				; load zone to d0
-			move.l	d0,d1						; copy to d1
-			add.b	d0,d0
-			add.b	d0,d0						; multiply by 4
-			sub.b	d1,d0						; the result is zone*3
-			add.b	(v_act).w,d0				; add act
-
-			cmpi.w	#(id_LZ<<8)+3,(v_zone).w	; is level SBZ3 (LZ4) ?
-			bne.s	.notSBZ3					; if not, branch
-			moveq	#SBZ3_Art,d0				; use SBZ3 art
-
-	.notSBZ3:
-
-; -----------------------------------------------------------------------
-	else
-; -----------------------------------------------------------------------
-
-			moveq	#0,d0
-			move.b	(v_zone).w,d0				; load zone to d0
-
-		if NewSBZ3LevelArt
-			cmpi.w	#(id_LZ<<8)+3,(v_zone).w	; is level SBZ3 (LZ4) ?
-			bne.s	.notSBZ3					; if not, branch
-			moveq	#SBZ3_Art,d0				; use SBZ3 art
-
-	.notSBZ3:
-		endif
-
-; -----------------------------------------------------------------------
-	endif
-
-		lsl.w	#4,d0
+		move.w	(v_zone).w,d0					; get zone and act
+		ror.b	#2,d0							; lsl.b #6,d0 > Filter Optimized Shifting
+		lsr.w	#2,d0
 		move.w	d0,(v_levelheader_id).w			; store level header ID (reduce calculations w/ Level Loading -- RetroKoH)
+
 		lea		(LevelHeaders).l,a2				; a2 = LevelHeaders address
 		adda.w	d0,a2							; a2 = LevelHeaders + zone offset (HAME: Replace lea instruction)
 		moveq	#0,d0
-		move.b	(a2),d0							; get 2nd level PLC index (Removed conditional branch, as 0 now points to GHZ)
+		move.b	(a2),d0							; get 1st level PLC index (Removed conditional branch, as 0 now points to GHZ)
 		bsr.w	AddLevelPLC						; load level patterns
 
-loc_37FC:
 		moveq	#plcid_Main2,d0
-		bsr.w	AddPLC				; load standard	patterns
+		bsr.w	AddPLC							; load standard	patterns
 
 Level_ClrRam:
-		clearRAM v_ringpos,v_ringspace_end				; clear ring RAM -- RetroKoH S3K Rings Manager
-		clearRAM v_objspace								; clear object RAM
+		clearRAM v_ringpos,v_ringspace_end		; clear ring RAM -- RetroKoH S3K Rings Manager
+		clearRAM v_objspace						; clear object RAM
 		clearRAM v_vbla_variables
-		clearRAM v_levelvariables						; f_levelstarted should clear here
+		clearRAM v_levelvariables				; f_levelstarted should clear here
 		clearRAM v_timingandscreenvariables
 
 		disable_ints

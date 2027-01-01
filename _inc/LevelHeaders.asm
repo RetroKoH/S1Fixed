@@ -1,79 +1,83 @@
 ; ---------------------------------------------------------------------------
 ; Level Headers
+; Now includes level layouts for a cleaner LevelDataLoad function -- KoH
+;
+; Slots exist for an "Act 4" for every zone for easy implementation (Note that SBZ3 is LZ4 internally)
 ; ---------------------------------------------------------------------------
 
-LevelHeaders:
-
-lhead:	macro plc1,lvlgfx,plc2,sixteen,chunks,pal
+; ---------------------------------------------------------------------------
+; Level header macro
+; pal MUST be in parentheses because of how the pal ID is calculated w/ DynamicPalettes
+; ---------------------------------------------------------------------------
+lhead:	macro plc1,lvlgfx,plc2,sixteen,chunks,pal,layout
 	dc.l (plc1<<24)+lvlgfx
 	dc.l (plc2<<24)+sixteen
 	dc.l chunks
-	dc.b pal, 0, 0, 0
+	dc.l ((pal)<<24)+layout
+	endm
+	
+; ---------------------------------------------------------------------------
+; New macro to choose level art and mappings based on DynamicArt mod
+;
+; Clownacy Level Art Loading
+; 1st PLC, level gfx, 2nd PLC, 16x16 data, 128x128 data, palette, layout
+; ---------------------------------------------------------------------------
+acthead: macro zone,act,pal,layout
+	if DynamicArt
+		lhead plcid_{"zone"},ArtKosP_{"act"},plcid_{"zone"}2,Blk16_{"act"},Blk128_{"act"},pal,layout		; dynamic per-act header
+	else
+		lhead plcid_{"zone"},ArtKosP_{"zone"},plcid_{"zone"}2,Blk16_{"zone"},Blk128_{"zone"},pal,layout		; standard per-zone header
+	endif
 	endm
 
-
+; Special macro from SBZ3
+sbz3head: macro
 	if DynamicArt
-; -----------------------------------------------------------------------
-
-End_Header:		equ $120
-SBZ3_Art:		equ $13		; We need this, because SBZ3 is technically LZ Act 4
-
-; Clownacy Level Art Loading
-; 1st PLC, level gfx, 2nd PLC, 16x16 data, 128x128 data, palette
-
-;			1st PLC						2nd PLC					128x128 data
-;						level gfx					16x16 data					palette
-
-	lhead	plcid_GHZ,	ArtKosP_GHZ,	plcid_GHZ2,	Blk16_GHZ,	Blk128_GHZ,		palid_GHZ		; Green Hill 1 (0)
-	lhead	plcid_GHZ,	ArtKosP_GHZ2,	plcid_GHZ2,	Blk16_GHZ2,	Blk128_GHZ2,	palid_GHZ		; Green Hill 2 (1)
-	lhead	plcid_GHZ,	ArtKosP_GHZ3,	plcid_GHZ2,	Blk16_GHZ3,	Blk128_GHZ3,	palid_GHZ		; Green Hill 3 (2)
-	lhead	plcid_LZ,	ArtKosP_LZ,		plcid_LZ2,	Blk16_LZ,	Blk128_LZ,		palid_LZ		; Labyrinth 1 (3)
-	lhead	plcid_LZ,	ArtKosP_LZ2,	plcid_LZ2,	Blk16_LZ2,	Blk128_LZ2,		palid_LZ		; Labyrinth 2 (4)
-	lhead	plcid_LZ,	ArtKosP_LZ3,	plcid_LZ2,	Blk16_LZ3,	Blk128_LZ3,		palid_LZ		; Labyrinth 3 (5)
-	lhead	plcid_MZ,	ArtKosP_MZ,		plcid_MZ2,	Blk16_MZ,	Blk128_MZ,		palid_MZ		; Marble 1 (6)
-	lhead	plcid_MZ,	ArtKosP_MZ2,	plcid_MZ2,	Blk16_MZ2,	Blk128_MZ2,		palid_MZ		; Marble 2 (7)
-	lhead	plcid_MZ,	ArtKosP_MZ3,	plcid_MZ2,	Blk16_MZ3,	Blk128_MZ3,		palid_MZ		; Marble 3 (8)
-	lhead	plcid_SLZ,	ArtKosP_SLZ,	plcid_SLZ2,	Blk16_SLZ,	Blk128_SLZ,		palid_SLZ		; Star Light 1 (9)
-	lhead	plcid_SLZ,	ArtKosP_SLZ2,	plcid_SLZ2,	Blk16_SLZ2,	Blk128_SLZ2,	palid_SLZ		; Star Light 2 ($A)
-	lhead	plcid_SLZ,	ArtKosP_SLZ3,	plcid_SLZ2,	Blk16_SLZ3,	Blk128_SLZ3,	palid_SLZ		; Star Light 3 ($B)
-	lhead	plcid_SYZ,	ArtKosP_SYZ,	plcid_SYZ2,	Blk16_SYZ,	Blk128_SYZ,		palid_SYZ		; Spring Yard 1 ($C)
-	lhead	plcid_SYZ,	ArtKosP_SYZ2,	plcid_SYZ2,	Blk16_SYZ2,	Blk128_SYZ2,	palid_SYZ		; Spring Yard 2 ($D)
-	lhead	plcid_SYZ,	ArtKosP_SYZ3,	plcid_SYZ2,	Blk16_SYZ3,	Blk128_SYZ3,	palid_SYZ		; Spring Yard 3 ($E)
-	lhead	plcid_SBZ,	ArtKosP_SBZ,	plcid_SBZ2,	Blk16_SBZ,	Blk128_SBZ,		palid_SBZ1		; Scrap Brain 1 ($F)
-	lhead	plcid_SBZ,	ArtKosP_SBZ2,	plcid_SBZ2,	Blk16_SBZ2,	Blk128_SBZ2,	palid_SBZ2		; Scrap Brain 2 ($10)
-	lhead	plcid_SBZ,	ArtKosP_FZ,		plcid_SBZ2,	Blk16_FZ,	Blk128_FZ,		palid_SBZ2		; Final ($11)			; Technically this is internally SBZ3
-	zonewarning LevelHeaders,$30
-	lhead	0,			ArtKosP_GHZ,	0,			Blk16_GHZ,	Blk128_GHZ,		palid_Ending	; Ending ($12)
-	lhead	plcid_LZ,	ArtKosP_SBZ3,	plcid_LZ2,	Blk16_SBZ3,	Blk128_SBZ3,	palid_SBZ3		; Scrap Brain 3 ($13)	; This still needs to be placed after standard levels
-
-
-; -----------------------------------------------------------------------
+		lhead plcid_LZ,ArtKosP_SBZ3,plcid_LZ2,Blk16_SBZ3,Blk128_SBZ3,palid_SBZ3,Level_SBZ3		; Dynamic art always calls new SBZ3 art
 	else
-; -----------------------------------------------------------------------
-
-End_Header:		equ $60
-SBZ3_Art:		equ 7		; We need this, because SBZ3 is technically LZ Act 4
-
-; Clownacy Level Art Loading
-; 1st PLC, level gfx, 2nd PLC, 16x16 data, 128x128 data, palette
-
-;			1st PLC						2nd PLC					128x128 data
-;						level gfx					16x16 data				palette
-
-	lhead	plcid_GHZ,	ArtKosP_GHZ,	plcid_GHZ2,	Blk16_GHZ,	Blk128_GHZ,	palid_GHZ		; Green Hill (0)
-	lhead	plcid_LZ,	ArtKosP_LZ,		plcid_LZ2,	Blk16_LZ,	Blk128_LZ,	palid_LZ		; Labyrinth (1)
-	lhead	plcid_MZ,	ArtKosP_MZ,		plcid_MZ2,	Blk16_MZ,	Blk128_MZ,	palid_MZ		; Marble (2)
-	lhead	plcid_SLZ,	ArtKosP_SLZ,	plcid_SLZ2,	Blk16_SLZ,	Blk128_SLZ,	palid_SLZ		; Star Light (3)
-	lhead	plcid_SYZ,	ArtKosP_SYZ,	plcid_SYZ2,	Blk16_SYZ,	Blk128_SYZ,	palid_SYZ		; Spring Yard (4)
-	lhead	plcid_SBZ,	ArtKosP_SBZ,	plcid_SBZ2,	Blk16_SBZ,	Blk128_SBZ,	palid_SBZ1		; Scrap Brain (5)
-	zonewarning LevelHeaders,$10
-	lhead	0,			ArtKosP_GHZ,	0,			Blk16_GHZ,	Blk128_GHZ,	palid_Ending	; Ending (6)
-
-	if NewSBZ3LevelArt
-	lhead	plcid_SBZ3,	ArtKosP_SBZ3,	plcid_SBZ3_2,Blk16_SBZ3,Blk128_SBZ3,palid_SBZ3		; New Scrap Brain 3 (7)
+		if NewSBZ3LevelArt
+			lhead plcid_SBZ3,ArtKosP_SBZ3,plcid_SBZ3_2,Blk16_SBZ3,Blk128_SBZ3,palid_SBZ3,Level_SBZ3		; optional new art
+		else
+			acthead LZ,LZ,palid_SBZ3,Level_SBZ3															; standard LZ art
+		endif
 	endif
+	endm
 
-; -----------------------------------------------------------------------
-	endif
+LevelHeaders:
+				; "zone"		; pal
+						; "gfx"									; layout
+	acthead		GHZ,	GHZ,	palid_GHZ,						Level_GHZ1	; Green Hill 1 (0)
+	acthead		GHZ,	GHZ2,	palid_GHZ+DynamicPalettes,		Level_GHZ2	; Green Hill 2 (1)
+	acthead		GHZ,	GHZ3,	palid_GHZ+(2*DynamicPalettes),	Level_GHZ3	; Green Hill 3 (2)
+	acthead		GHZ,	GHZ,	palid_GHZ,						Level_GHZ1	; Green Hill 4 (3) -- Unused; Uses Act 1
 
-	even
+	acthead		LZ,		LZ,		palid_LZ,						Level_LZ1	; Labyrinth 1 (4)
+	acthead		LZ,		LZ2,	palid_LZ+DynamicPalettes,		Level_LZ2	; Labyrinth 2 (5)
+	acthead		LZ,		LZ3,	palid_LZ+(2*DynamicPalettes),	Level_LZ3	; Labyrinth 3 (6)
+	sbz3head																; Scrap Brain 3 (7) -- Technically LZ4
+
+	acthead		MZ,		MZ,		palid_MZ,						Level_MZ1	; Marble 1 (8)
+	acthead		MZ,		MZ2,	palid_MZ+DynamicPalettes,		Level_MZ2	; Marble 2 (9)
+	acthead		MZ,		MZ3,	palid_MZ+(2*DynamicPalettes),	Level_MZ3	; Marble 3 ($A)
+	acthead		MZ,		MZ,		palid_MZ,						Level_MZ1	; Marble 4 ($B) -- Unused; Uses Act 1
+	
+	acthead		SLZ,	SLZ, 	palid_SLZ,						Level_SLZ1	; Star Light 1 ($C)
+	acthead		SLZ,	SLZ2,	palid_SLZ+DynamicPalettes,		Level_SLZ2	; Star Light 2 ($D)
+	acthead		SLZ,	SLZ3,	palid_SLZ+(2*DynamicPalettes),	Level_SLZ3	; Star Light 3 ($E)
+	acthead		SLZ,	SLZ,	palid_SLZ,						Level_SLZ1	; Star Light 4 ($F) -- Unused; Uses Act 1
+
+	acthead		SYZ,	SYZ,	palid_SYZ,						Level_SYZ1	; Spring Yard 1 ($10)
+	acthead		SYZ,	SYZ2,	palid_SYZ+DynamicPalettes,		Level_SYZ2	; Spring Yard 2 ($11)
+	acthead		SYZ,	SYZ3,	palid_SYZ+(2*DynamicPalettes),	Level_SYZ3	; Spring Yard 3 ($12)
+	acthead		SYZ,	SYZ,	palid_SYZ,						Level_SYZ1	; Spring Yard 4 ($13) -- Unused; Uses Act 1
+
+	acthead		SBZ,	SBZ,	palid_SBZ1,						Level_SBZ1	; Scrap Brain 1 ($14)
+	acthead		SBZ,	SBZ2,	palid_SBZ2,						Level_SBZ2	; Scrap Brain 2 ($15)
+	acthead		SBZ,	FZ,		palid_SBZ2,						Level_SBZ2	; Final Zone ($16) -- Shares layout with SBZ2
+	acthead		SBZ,	SBZ,	palid_SBZ1,						Level_SBZ1	; Scrap Brain 4 ($17) -- Unused; Uses Act 1
+
+	zonewarning LevelHeaders,$40
+
+; This offset is now calculated automatically, instead of manually (Used in GM_Ending)
+End_Header:	equ *-LevelHeaders	; $180
+	lhead	0,	ArtKosP_GHZ,	0,	Blk16_GHZ,	Blk128_GHZ,	palid_Ending,	Level_End	; Ending ($18)
