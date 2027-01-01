@@ -55,8 +55,8 @@ GM_Title:
 		bsr.w	PaletteFadeIn
 		disable_ints
 
-		moveq	#plcid_TitleForeground,d0	; load patterns through PLC list
-		bsr.w	QuickPLC			; decompress PLC list now and return once done
+		moveq	#plcid_TitleForeground,d0		; load patterns through PLC list
+		bsr.w	QuickPLC						; decompress PLC list now and return once done
 
 	if ~~NewLevelSelect
 		lea		(vdp_data_port).l,a6
@@ -65,49 +65,55 @@ GM_Title:
 		move.w	#(Art_Text_End-Art_Text)/2-1,d1
 
 Tit_LoadText:
-		move.w	(a5)+,(a6)					; write one row of the level select font to VRAM
-		dbf		d1,Tit_LoadText				; loop until it's fully loaded
+		move.w	(a5)+,(a6)						; write one row of the level select font to VRAM
+		dbf		d1,Tit_LoadText					; loop until it's fully loaded
 	endif
 		
 		; Due to removing part of the pattern loading process, we should
 		; add a timer to wait out the SONIC TEAM PRESENTS TEXT
 
 		moveq	#0,d0
-		move.b	d0,(f_nobgscroll).w			; Mercury Game Over When Drowning Fix
-		move.b	d0,(v_lastlamp).w			; clear lamppost counter
-		move.w	d0,(v_debuguse).w			; disable debug item placement mode
-		move.w	d0,(f_demo).w				; disable debug mode
-		move.w	d0,(v_zone).w				; set zone/act to GHZ (00)
-		move.w	d0,(v_pcyc_time).w			; disable palette cycling
+		move.b	d0,(f_nobgscroll).w				; Mercury Game Over When Drowning Fix
+		move.b	d0,(v_lastlamp).w				; clear lamppost counter
+		move.w	d0,(v_debuguse).w				; disable debug item placement mode
+		move.w	d0,(f_demo).w					; disable debug mode
+		move.w	d0,(v_zone).w					; set zone/act to GHZ (00)
+		move.w	d0,(v_pcyc_time).w				; disable palette cycling
 		bsr.w	LevelSizeLoad
 		bsr.w	DeformLayers
 
-	; Mercury Blocks In ROM
-		move.l	#Blk16_GHZ,(v_16x16).l		; store the ROM address for the block mappings
+		move.l	#Blk16_GHZ,(v_16x16).l			; store the ROM address for the block mappings (Mercury Blocks In ROM)
+		move.l	#Blk128_GHZ,(v_128x128).l		; store the ROM address for the chunk mappings (Mercury Chunks In ROM)
 
-	; Mercury Chunks In ROM
-		move.l	#Blk128_GHZ,(v_128x128).l	; store the ROM address for the chunk mappings
+	; Load GHZ1 1's layout for the Title Screen (replaces the previous LevelLayoutLoad call)
+		lea		(Level_GHZ1).l,a0				; a0 = GHZ1 layout (SOURCE)
+		lea		(v_lvllayout).w,a1				; a1 = layout RAM (DESTINATION)
+		bsr.w	KosPlusDec						; MJ: decompress layout
 
-		bsr.w	LevelLayoutLoad
+	if SkipLevelArtLoad
+		move.w	#1,(v_layoutloaded).w			; save GHZ1 key to memory
+		clr.b	(f_layoutchanged).w				; clear dirty flag
+	endif
+
 		bsr.w	PaletteFadeOut
 		disable_ints
 		bsr.w	ClearScreen
 		bsr.w	LoadTilesFromStart_BGOnly		; draw initial background layer
 
 	; Mercury Chunks In ROM
-		copyTilemap	Eni_Title,vram_fg+$208,34,22			; RetroKoH Title Screen Adjustment
+		copyTilemap	Eni_Title,vram_fg+$208,34,22	; RetroKoH Title Screen Adjustment
 
-		moveq	#plcid_TitleBackground,d0	; load patterns through PLC list
-		bsr.w	QuickPLC			; decompress PLC list now and return once done directly to VRAM
+		moveq	#plcid_TitleBackground,d0		; load patterns through PLC list
+		bsr.w	QuickPLC						; decompress PLC list now and return once done directly to VRAM
 
-		moveq	#palid_GHZ,d0							; load GHZ palette first -- RetroKoH Title Screen Adjustment
+		moveq	#palid_GHZ,d0					; load GHZ palette first -- RetroKoH Title Screen Adjustment
 		bsr.w	PalLoad_Fade
-		moveq	#palid_Title,d0							; overwrite first 2 lines w/ title screen palette
+		moveq	#palid_Title,d0					; overwrite first 2 lines w/ title screen palette
 		bsr.w	PalLoad_Fade
 
 	if ~~AmbienceMode
 		move.b	#bgm_Title,d0
-		bsr.w	QueueSound2								; play title screen music
+		bsr.w	QueueSound2						; play title screen music
 	endif
 
 		clr.b	(f_debugmode).w							; disable debug mode
