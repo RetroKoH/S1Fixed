@@ -1,7 +1,9 @@
 ; ---------------------------------------------------------------------------
 ; Subroutine to load level art and data
 ; Clownacy Level Art Loading + Filter's Optimized Level Data Loader
-; KoH update to make more efficient use of LevelHeaders
+; KoH Update:
+;	Makes more efficient use of LevelHeaders
+;	Handles level layout loading, removing the LevelLayoutLoad subroutine
 ; ---------------------------------------------------------------------------
 
 LevelDataLoad:
@@ -51,41 +53,42 @@ LevelDataLoad_2:
 		move.l	4(a4),(v_16x16).l			; store the ROM address for the block mappings (Mercury Blocks In ROM)
 		clr.b	(v_16x16).l					; strip the PLC ID from the high byte
 		move.l	8(a4),(v_128x128).l			; store the ROM address for the chunk mappings (Mercury Chunks In ROM)
-		bsr.w	LevelLayoutLoad				; load this act's layout
 
-	; Load Level Palette
-		moveq	#0,d0
-		move.b	$C(a4),d0					; load palette ID byte
-	
-; We won't use the NewSBZ3LevelArt toggle here, because the LZ Palette
-; is always overwritten in Scrap Brain 3
-		cmpi.w	#(id_LZ<<8)+3,(v_zone).w	; is level SBZ3 (LZ4) ?
-		bne.s	.notSBZ3Pal					; if not, branch
-		moveq	#palid_SBZ3,d0				; use SBZ3 palette
-		bra.s	.loadpal					; branch and skip act check
+	; Load Level Layout (replaces the previous LevelLayoutLoad call)
+	if SkipLevelArtLoad
+	; QuickRestart skips layout decompression if all 4 checks pass
+		move.w	(v_zone).w,d1				; get zone and act
+		addq.w	#1,d1						; reserve zero for an empty cache
 
-	.notSBZ3Pal:
-		cmpi.b	#id_SBZ,(v_zone).w			; is this Scrap Brain?
-		bne.s	.normalpal					; if not, branch
-		cmpi.w	#(id_SBZ<<8)+1,(v_zone).w	; is level SBZ2?
-		beq.s	.isSBZorFZ					; if yes, branch
-		cmpi.w	#(id_SBZ<<8)+2,(v_zone).w	; is level FZ?
-		bne.s	.normalpal					; if not, branch
-
-	.isSBZorFZ:
-	if DynamicPalettes
-		moveq	#palid_SBZ2,d0				; use SBZ2/FZ palette
-		bra.s	.loadpal
-
-	.normalpal:
-		add.b	(v_act).w,d0				; set palette based on act
-	else
-		moveq	#palid_SBZ2,d0				; use SBZ2/FZ palette
-	.normalpal:
+		tst.b	(f_deathflag).w				; is quick restart death flag set?
+		beq.s	.loadlayout					; if not, load layout
+		tst.b	(f_restart).w				; is this a direct level restart (after end of level)?
+		beq.s	.loadlayout					; if not, load layout
+		tst.b	(f_layoutchanged).w			; did the layout change (LZ3)?
+		bne.s	.loadlayout					; if yes, load layout
+		cmp.w	(v_layoutloaded).w,d1		; check current loaded level/act key
+		beq.s	.getpal						; if matching, skip loading the layout
 	endif
 
-	.loadpal:
+	.loadlayout:
+		move.l	$C(a4),d0					; get palette ID and level layout address
+		andi.l	#$FFFFFF,d0					; remove palette ID, leaving just the layout pointer
+		movea.l	d0,a0						; a0 = level layout (SOURCE)
+		lea		(v_lvllayout).w,a1			; a1 = layout RAM (DESTINATION)
+		bsr.w	KosPlusDec					; MJ: decompress layout
+
+	if SkipLevelArtLoad
+		move.w	d1,(v_layoutloaded).w		; save key to memory
+		clr.b	(f_layoutchanged).w			; clear dirty flag (for LZ3)
+	endif
+
+	; Load Level Palette (removed a ton of logic below this, thanks to the new headers)
+	.getpal:
+		moveq	#0,d0
+		move.b	$C(a4),d0					; load palette ID byte
 		bsr.w	PalLoad_Fade				; load palette (based on d0)
+
+	; The ending has no 2nd PLC. Check header before continuing.
 		cmpi.w	#End_Header,(v_levelheader_id).w	; check for ending, since 0 now points to GHZ
 		beq.s	.skipPLC					; don't load PLCs here
 
@@ -96,44 +99,4 @@ LevelDataLoad_2:
 	.skipPLC:
 		rts	
 ; End of function LevelDataLoad
-; ===========================================================================
-
-; ---------------------------------------------------------------------------
-; Level	layout loading subroutine -- Modified to use longword pointers
-; ---------------------------------------------------------------------------
-
-LevelLayoutLoad:
-		move.w	(v_zone).w,d0				; get zone and act
-		ror.b	#2,d0						; lsl.b	#6,d0 > Filter Optimized Shifting
-		lsr.w	#4,d0
-
-	if SkipLevelArtLoad
-	; QuickRestart skips layout decompression if all 4 checks pass
-		move.w	d0,d1						; copy zone offset key to d1
-		addq.w	#1,d1						; reserve zero for an empty cache
-		tst.b	(f_deathflag).w				; is quick restart death flag set?
-		beq.s	.load						; if not, load layout
-		tst.b	(f_restart).w				; is this a direct level restart (after end of level)?
-		beq.s	.load						; if not, load layout
-		tst.b	(f_layoutchanged).w			; did the layout change (LZ3)?
-		bne.s	.load						; if yes, load layout
-		cmp.w	(v_layoutloaded).w,d1		; check current loaded level/act key
-		bne.s	.load						; if not matching, load layout
-		rts									; return if we don't need to reload layout
-
-	.load:
-	endif
-		lea		(Level_Index).l,a0
-		movea.l	(a0,d0.w),a0				; for longword pointers - RetroKoH
-		;adda.w	(a0,d0.w),a0				; for wordlength pointers
-		lea		(v_lvllayout).w,a1
-	if SkipLevelArtLoad
-		bsr.w	KosPlusDec					; MJ: decompress layout
-		move.w	d1,(v_layoutloaded).w		; save key to memory
-		clr.b	(f_layoutchanged).w			; clear dirty flag (for LZ3)
-		rts
-	else
-		bra.w	KosPlusDec					; MJ: decompress layout
-	endif
-; End of function LevelLayoutLoad
 ; ===========================================================================

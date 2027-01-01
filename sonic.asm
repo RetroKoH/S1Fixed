@@ -3098,49 +3098,8 @@ Art_BossFlame:	binclude	"artunc/Boss - Exhaust Flame.unc"
 
 ; ---------------------------------------------------------------------------
 ; Level	layout index -- MJ: unused data and BG data have been stripped out
-; Offsets are now long-length to allow for more efficient loading - RetroKoH
-; If you add a TON of entries and NEED word-length offsets, use the alternate
-; loading method commented out in LevelLayoutLoad (Credit: Vladikcomper)
+; KoH: Level_Index lookup table removed. Layouts are now stored within LevelHeaders
 ; ---------------------------------------------------------------------------
-Level_Index:
-		; GHZ
-		dc.l Level_GHZ1
-		dc.l Level_GHZ2
-		dc.l Level_GHZ3
-		dc.l Level_Null
-		; LZ
-		dc.l Level_LZ1
-		dc.l Level_LZ2
-		dc.l Level_LZ3
-		dc.l Level_SBZ3
-		; MZ
-		dc.l Level_MZ1
-		dc.l Level_MZ2
-		dc.l Level_MZ3
-		dc.l Level_Null
-		; SLZ
-		dc.l Level_SLZ1
-		dc.l Level_SLZ2
-		dc.l Level_SLZ3
-		dc.l Level_Null
-		; SYZ
-		dc.l Level_SYZ1
-		dc.l Level_SYZ2
-		dc.l Level_SYZ3
-		dc.l Level_Null
-		; SBZ
-		dc.l Level_SBZ1
-		dc.l Level_SBZ2
-		dc.l Level_SBZ2
-		dc.l Level_Null
-		zonewarning Level_Index,16
-		; Ending
-		dc.l Level_End
-		dc.l Level_End
-		dc.l Level_Null
-		dc.l Level_Null
-
-Level_Null:
 
 Level_GHZ1:	binclude	"levels/ghz1.kosp"
 		even

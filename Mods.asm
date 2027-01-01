@@ -333,7 +333,7 @@ HUDBlinking: = 0
 UpdatedSignposts: = 0				; 0 = default signposts; 1 = CD signposts; 2 = hybrid (shorter CD) signposts
 
 ; Name: SBZ3 New Art Mod (INCOMPLETE)
-; Credit: Trickster/Rohan, RetroKoH
+; Credit: Rohan, RetroKoH
 ; Function: Provides new art for SBZ Act 3
 NewSBZ3LevelArt: = 0
 
@@ -475,10 +475,6 @@ S3KUnderwaterPalette: = 0				; if set to 1, the HBlank method is changed to that
 ; ----- DYNAMIC LEVEL ELEMENTS ---------------------------------------------------
 ; To include Level Palettes, Palette Cycling, Object PLCs, BGMs, Level Art (8x8, 16x16, 128x128), Collision
 
-; Name: Dynamic Level Headers
-; Credit: RetroKoH
-; If enabled, 
-
 ; Name: Dynamic Level Palettes
 ; Credit: RetroKoH (Based on my S1C Difficulty Mod)
 ; Loads a different palette for every act (Scrap Brain is unaffected, as it has dynamic palettes by default)
@@ -487,20 +483,20 @@ DynamicPalettes: = 0					; if set to 1, there will be a separate palette for eac
 
 ; Name: Dynamic BGM Music
 ; Credit: RetroKoH
-; Plays a different BGM track for each act (Scrap Brain is unaffected, as it has dynamic palettes by default)
+; Plays a different BGM track for each act
 ; (By default, they are identical to the original. It'll be up to you to add music if you use this mod)
 DynamicBGMs: = 0						; if set to 1, there will be a separate BGM track for each act
 
 ; Name: Dynamic Art
 ; Credit: RetroKoH
-; Plays a different BGM track for each act
-; (By default, they are identical to the original. It'll be up to you to add music if you use this mod)
+; Loads different art for each act
+; (By default, they are identical to the original. It'll be up to you to add art if you use this mod)
 DynamicArt: = 0							; if set to 1, there will be separate art loaded for each act
-; LevelHeaders is expanded by this mod. In some respects, this might make DynamicPalettes and NewSBZ3LevelArt seem redundant as solo mods.
+; BUG: Enabling this without enabling NewSBZ3LevelArt will force-load the new level art with the old palette.
 
 ; Name: Dynamic Collision
 ; Credit: RetroKoH
 ; Plays a different BGM track for each act (Scrap Brain is unaffected, as it has dynamic palettes by default)
 ; (By default, they are identical to the original. It'll be up to you to add collision data if you use this mod)
-DynamicCollision: = DynamicArt*0		; if set to 1, there will be separate collision loaded for each act
+DynamicCollision: = 0*DynamicArt		; if set to 1, there will be separate collision loaded for each act
 ; This mod is dependant on the DynamicArt mod, if only because there is little reason to have this one, without the other one.

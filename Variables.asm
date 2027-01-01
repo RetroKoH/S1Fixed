@@ -209,7 +209,7 @@ v_watertranstable:	ds.l	1		; address of the water transition table
 				ds.l	1		; unused
 	endif
 
-v_levelheader_id:	ds.w	1		; ID of the Level Header (2 bytes)
+v_levelheader_id:	ds.w	1		; ID of the current act's header (2 bytes; LevelHeaders)
 v_vdp_buffer1:		ds.w	1		; VDP register $81 buffer - contains $8134 which is sent to vdp_control_port
 v_sram_errorcode:	ds.l	1		; SRAM error code
 v_countdown:		ds.w	1		; decrements every time VBlank runs, used as a general purpose frame timer (often for demo timer)
@@ -463,7 +463,7 @@ v_timecent = v_time+3				; time - centiseconds
 v_score:			ds.l	1		; score
 
 	if QuickRestart
-v_layoutloaded:		ds.w	1		; loaded Level_Index offset + 1 (0 means empty)
+v_layoutloaded:		ds.w	1		; loaded zone/act index + 1 (0 means empty)
 v_colloaded:		ds.w	1		; loaded ColPointers offset + 1 (0 means empty)
 f_layoutchanged:	ds.b	1		; flag noting that the loaded act layout has been modified
 v_currentzonebgm:	ds.b	1		; current bgm (used for BGM check to ensure we don't need to restart music)

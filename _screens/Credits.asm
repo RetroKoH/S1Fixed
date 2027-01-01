@@ -25,23 +25,21 @@ GM_Credits:
 		clearRAM v_palette_fading
 
 		moveq	#palid_Sonic,d0
-		bsr.w	PalLoad_Fade						; load Sonic's palette
+		bsr.w	PalLoad_Fade					; load Sonic's palette
 		_move.l	#CreditsText,(v_credits+obAddr).w	; load credits object
 		jsr		(ExecuteObjects).l
 		jsr		(BuildSprites).l
 		bsr.w	EndingDemoLoad
-		moveq	#0,d0
-		move.w	(v_levelheader_id).w,d0
-		lea		(LevelHeaders).l,a2		; a2 = LevelHeaders address
-		adda.w	d0,a2					; a2 = LevelHeaders + zone offset (HAME: Replace lea instruction)
+		lea		(LevelHeaders).l,a2				; a2 = LevelHeaders address
+		adda.w	(v_levelheader_id).w,a2			; a2 = LevelHeaders + zone offset (HAME: Replace lea instruction)
 		moveq	#0,d0
 		move.b	(a2),d0
-		bsr.w	AddLevelPLC				; load object graphics (removed beq branch, since GHZ is now index 0)
+		bsr.w	AddLevelPLC						; load object graphics (removed beq branch, since GHZ is now index 0)
 
 Cred_SkipObjGfx:
 		moveq	#plcid_Main2,d0
-		bsr.w	AddPLC					; load standard	level graphics
-		move.w	#120,(v_countdown).w	; display a credit for 2 seconds
+		bsr.w	AddPLC							; load standard	level graphics
+		move.w	#120,(v_countdown).w			; display a credit for 2 seconds
 		bsr.w	PaletteFadeIn
 
 Cred_WaitLoop:
@@ -69,49 +67,29 @@ EndingDemoLoad:
 		move.w	(v_creditsnum).w,d0
 		andi.w	#$F,d0
 		add.w	d0,d0
-		move.w	EndDemo_Levels(pc,d0.w),d0	; load level array
-		move.w	d0,(v_zone).w				; set level from level array
+		move.w	EndDemo_Levels(pc,d0.w),d0		; load level array
+		move.w	d0,(v_zone).w					; set level from level array
 		addq.w	#1,(v_creditsnum).w
-		cmpi.w	#9,(v_creditsnum).w			; have credits finished?
-		bhs.s	EndDemo_Exit				; if yes, branch
+		cmpi.w	#9,(v_creditsnum).w				; have credits finished?
+		bhs.s	EndDemo_Exit					; if yes, branch
+	; d0 already contains hte zone and act
+		ror.b	#2,d0							; lsl.b #6,d0 > Filter Optimized Shifting
+		lsr.w	#2,d0
+		move.w	d0,(v_levelheader_id).w			; store level header ID (reduce calculations w/ Level Loading -- RetroKoH)
 
-	if DynamicArt
-; -----------------------------------------------------------------------
-
+		move.w	#$8001,(f_demo).w				; set demo+ending mode
+		move.b	#id_Demo,(v_gamemode).w			; set game mode to 8 (demo)
+		move.b	#3,(v_lives).w					; set lives to 3
 		moveq	#0,d0
-		move.b	(v_zone).w,d0				; load zone to d0
-		move.l	d0,d1						; copy to d1
-		add.b	d0,d0
-		add.b	d0,d0						; multiply by 4
-		sub.b	d1,d0						; the result is zone*3
-		add.b	(v_act).w,d0				; add act
-
-; -----------------------------------------------------------------------
-	else
-; -----------------------------------------------------------------------
-
-		moveq	#0,d0
-		move.b	(v_zone).w,d0				; load zone to d0
-
-; -----------------------------------------------------------------------
-	endif
-
-		lsl.w	#4,d0
-		move.w	d0,(v_levelheader_id).w		; store level header ID (reduce calculations w/ Level Loading -- RetroKoH)
-
-		move.w	#$8001,(f_demo).w			; set demo+ending mode
-		move.b	#id_Demo,(v_gamemode).w		; set game mode to 8 (demo)
-		move.b	#3,(v_lives).w				; set lives to 3
-		moveq	#0,d0
-		move.w	d0,(v_rings).w				; clear rings
+		move.w	d0,(v_rings).w					; clear rings
 		move.b	d0,(v_lifecount).w
 		move.w	#RingsLivesFactor,(v_ringlife).w
-		move.l	d0,(v_time).w				; clear time
-		move.l	d0,(v_score).w				; clear score
-		move.b	d0,(v_lastlamp).w			; clear lamppost counter
-		cmpi.w	#4,(v_creditsnum).w			; is SLZ demo running?
-		bne.s	EndDemo_Exit				; if not, branch
-		lea		EndDemo_LampVar(pc),a1		; load lamppost variables
+		move.l	d0,(v_time).w					; clear time
+		move.l	d0,(v_score).w					; clear score
+		move.b	d0,(v_lastlamp).w				; clear lamppost counter
+		cmpi.w	#4,(v_creditsnum).w				; is SLZ demo running?
+		bne.s	EndDemo_Exit					; if not, branch
+		lea		EndDemo_LampVar(pc),a1			; load lamppost variables
 		lea		(v_lastlamp).w,a2
 		moveq	#8,d0
 
