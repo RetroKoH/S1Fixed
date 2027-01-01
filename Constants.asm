@@ -56,6 +56,7 @@ sram_emeralds				equ $1A
 sram_continues				equ $1E
 
 ; VRAM data
+vram_win:					equ $A000	; window namespace
 vram_fg:					equ $C000	; foreground namespace
 vram_bg:					equ $E000	; background namespace
 vram_sprites:				equ $F800	; sprite table
@@ -91,7 +92,10 @@ spritelayer_size:		equ 1<<spritelayer_size_bits	; =$80 (2 bytes entry counter + 
 spritetable_entrysize:	equ 8							; 8 bytes per linked sprite table entry (2 y-pos + 1 size + 1 link + 2 VRAM + 2 x-pos)
 
 ; Sizes
-screen_width:			equ 320							; horizontal size of screen
+Widescreen:				equ 0
+screen_width:			equ 320+Widescreen*80			; horizontal size of screen (with adjustment for widescreen)
+screen_margin:			equ (screen_width-320)/2		; extra width on each side of the screen
+screen_draw_margin:		equ (screen_margin+$F)&$FFF0	; extra width on each side that's rounded up to a multiple of 16px
 screen_height:			equ 224							; vertical size of screen
 
 ; Various sizes
@@ -112,6 +116,13 @@ id_EndZ:	equ 6
 id_SS:		equ 7
 
 id_FinalZone:	equ	id_EndZ	; separate Final Zone ID for v_visualzone
+
+; Levels (zone/act word combos)
+; (Note: act4 is only used for SBZ3/LZ4)
+act1:			equ 0
+act2:			equ 1
+act3:			equ 2
+act4:			equ 3
 
 ; Vertical level wrapping
 LevelYWrapSize:	equ $800
