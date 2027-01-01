@@ -332,11 +332,6 @@ HUDBlinking: = 0
 ; Function: Gives the Signposts a base, similar to those in Sonic CD.
 UpdatedSignposts: = 0				; 0 = default signposts; 1 = CD signposts; 2 = hybrid (shorter CD) signposts
 
-; Name: SBZ3 New Art Mod (INCOMPLETE)
-; Credit: Rohan, RetroKoH
-; Function: Provides new art for SBZ Act 3
-NewSBZ3LevelArt: = 0
-
 ; Name: Ambience Mode
 ; Credit: RetroKoH
 ; Function: Disables playing music tracks, allowing only sfx to play
@@ -492,7 +487,12 @@ DynamicBGMs: = 0						; if set to 1, there will be a separate BGM track for each
 ; Loads different art for each act
 ; (By default, they are identical to the original. It'll be up to you to add art if you use this mod)
 DynamicArt: = 0							; if set to 1, there will be separate art loaded for each act
-; BUG: Enabling this without enabling NewSBZ3LevelArt will force-load the new level art with the old palette.
+
+; Name: SBZ3 New Art Mod (INCOMPLETE)
+; Credit: Rohan, RetroKoH
+; Function: Provides new art for SBZ Act 3
+NewSBZ3LevelArt: = 0|DynamicArt
+; NOTE: This mod is automatically enabled whenever DynamicArt is enabled.
 
 ; Name: Dynamic Collision
 ; Credit: RetroKoH

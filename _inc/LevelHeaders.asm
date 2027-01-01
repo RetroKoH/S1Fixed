@@ -32,14 +32,10 @@ acthead: macro zone,act,pal,layout
 
 ; Special macro from SBZ3
 sbz3head: macro
-	if DynamicArt
-		lhead plcid_LZ,ArtKosP_SBZ3,plcid_LZ2,Blk16_SBZ3,Blk128_SBZ3,palid_SBZ3,Level_SBZ3		; Dynamic art always calls new SBZ3 art
+	if NewSBZ3LevelArt
+		lhead plcid_SBZ3,ArtKosP_SBZ3,plcid_SBZ3_2,Blk16_SBZ3,Blk128_SBZ3,palid_SBZ3,Level_SBZ3		; new SBZ3 art
 	else
-		if NewSBZ3LevelArt
-			lhead plcid_SBZ3,ArtKosP_SBZ3,plcid_SBZ3_2,Blk16_SBZ3,Blk128_SBZ3,palid_SBZ3,Level_SBZ3		; optional new art
-		else
-			acthead LZ,LZ,palid_SBZ3,Level_SBZ3															; standard LZ art
-		endif
+		acthead LZ,LZ,palid_SBZ3,Level_SBZ3															; standard LZ art
 	endif
 	endm
 
