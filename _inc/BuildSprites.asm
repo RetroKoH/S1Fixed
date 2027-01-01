@@ -146,7 +146,11 @@ BuildSprites_Objects:
 	; --- Do the actual sprite mapping rendering ---
 	.drawFrame:
 		move.w	obGfx(a0),d5				; get VRAM settings for object (art tile, palette line, priority flag)
-		bsr.w	BuildSpr_Draw				; for Widescreen, call DrawCulled (to be added)
+	if Widescreen
+		bsr.w	BuildSpr_DrawCulled
+	else
+		bsr.w	BuildSpr_Draw
+	endif
 
 	.skipObject:
 		subq.w	#2,(a5)						; decrement object count

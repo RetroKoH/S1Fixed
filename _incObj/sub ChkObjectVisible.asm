@@ -8,8 +8,11 @@
 ChkObjectVisible:
 		move.w	obX(a0),d0	; get object x-position
 		sub.w	(v_screenposx).w,d0 ; subtract screen x-position
+	if Widescreen
+		addi.w	#screen_margin,d0	; add screen margin
+	endif
 		bmi.s	.offscreen
-		cmpi.w	#320,d0		; is object on the screen?
+		cmpi.w	#screen_width,d0	; is object on the screen?
 		bge.s	.offscreen	; if not, branch
 
 		move.w	obY(a0),d1	; get object y-position
@@ -19,7 +22,7 @@ ChkObjectVisible:
 		andi.w	#LevelYWrapMask,d1
 
 	.checkY:
-		cmpi.w	#224,d1		; is object on the screen?
+		cmpi.w	#screen_height,d1	; is object on the screen?
 		bhs.s	.offscreen	; if not, branch (changed from bge)
 
 		moveq	#0,d0		; object is on screen
@@ -44,11 +47,14 @@ ChkPartiallyVisible:
 		move.b	obDispWid(a0),d1
 		move.w	obX(a0),d0	; get object x-position
 		sub.w	(v_screenposx).w,d0 ; subtract screen x-position
+	if Widescreen
+		addi.w	#screen_margin,d0			; add screen margin
+	endif
 		add.w	d1,d0		; add object width
 		bmi.s	.offscreen
 		add.w	d1,d1
 		sub.w	d1,d0
-		cmpi.w	#320,d0
+		cmpi.w	#screen_width,d0
 		bge.s	.offscreen
 
 		move.w	obY(a0),d1
@@ -58,7 +64,7 @@ ChkPartiallyVisible:
 		andi.w	#LevelYWrapMask,d1
 
 	.checkY:
-		cmpi.w	#224,d1
+		cmpi.w	#screen_height,d1
 		bhs.s	.offscreen
 
 		moveq	#0,d0

@@ -88,7 +88,7 @@ TCard_Main:
 ; 4 items per zone (zone name, ZONE, ACT X, oval)
 ; ---------------------------------------------------------------------------
 TitleCardMap:    macro    x
-        dc.w	0, $120, $FEB8+x, $F8+x, $3D0+x, $110+x, $1D0+x, $110+x
+        dc.w	0, $120, $FEB8+x, $F8+x, $3D0+x, $110+x, $1D0+xWidescreen*$40, $110+x
         endm
 
 TCard_Config:
@@ -107,7 +107,7 @@ TCard_Config:
 
 	; Final Zone keeps ACT off-screen. It still moves $240 so GM_Level sees it arrive with ZONE
 	; For this reason, I don't use the macro here
-		dc.w	0,	$120, $FEE4, $124, $62C, $3EC, $1EC, $12C
+		dc.w	0,	$120, $FEE4, $124, $62C, $3EC, $1EC+Widescreen*$40, $12C
 ; ===========================================================================
 
 ; ---------------------------------------------------------------------------
@@ -167,7 +167,7 @@ Got_Config:
 		dc.w $520,		$120		; score
 		dc.w $540,		$120		; time bonus
 		dc.w $560,		$120		; ring bonus
-		dc.w $20C,		$14C		; oval -- Modified to accomodate toggles
+		dc.w $20C+Widescreen*$40,	$14C		; oval -- Modified to accomodate toggles
 	else
 									; score not displayed w/ extra bonuses
 		dc.w $520,		$120		; time bonus (shifted left at start)
@@ -177,7 +177,7 @@ Got_Config:
 			dc.w $560,	$120		; cool bonus
 		endif
 
-		dc.w $20C,		$14C		; oval -- Modified to accomodate Cool Bonus toggle
+		dc.w $20C+Widescreen*$40,	$14C		; oval -- Modified to accomodate Cool Bonus toggle
 
 		if PerfectBonusEnabled
 			dc.w $560+($20*CoolBonusEnabled),	$120	; perfect
@@ -280,7 +280,7 @@ SSR_Config:
 		dc.w $20,		$120	; "CHAOS EMERALDS"
 		dc.w $320,		$120	; SCORE
 		dc.w $360,		$120	; RING BONUS
-		dc.w $1EC,		$11C	; Oval
+		dc.w $1EC+Widescreen*$40,	$11C	; Oval
 	if PerfectBonusEnabled
 		dc.w $3A0,		$120	; PERFECT
 		dc.w $3E0,		$120	; CONTINUE (Shifted right)

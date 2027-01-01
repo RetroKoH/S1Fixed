@@ -122,9 +122,9 @@ SS_MainLoop:
 	if (HUDInSpecialStage&HUDScrolling)
 		tst.b	(f_timecount).w
 		beq.s	.remove
-		cmpi.b	#$90,(v_hudscrollpos).w
-		beq.s	SS_SkipHUDScroll
-		addq.b	#4,(v_hudscrollpos).w
+		cmpi.b	#128+16-screen_margin,(v_hudscrollpos).w	; has the HUD scrolled in?
+		beq.s	SS_SkipHUDScroll					; if yes, branch
+		addq.b	#4,(v_hudscrollpos).w				; scroll in
 		bra.s	SS_SkipHUDScroll
 
 	.remove:

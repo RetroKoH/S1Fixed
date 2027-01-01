@@ -92,7 +92,7 @@ spritelayer_size:		equ 1<<spritelayer_size_bits	; =$80 (2 bytes entry counter + 
 spritetable_entrysize:	equ 8							; 8 bytes per linked sprite table entry (2 y-pos + 1 size + 1 link + 2 VRAM + 2 x-pos)
 
 ; Sizes
-Widescreen:				equ 0
+Widescreen:				equ 1
 screen_width:			equ 320+Widescreen*80			; horizontal size of screen (with adjustment for widescreen)
 screen_margin:			equ (screen_width-320)/2		; extra width on each side of the screen
 screen_draw_margin:		equ (screen_margin+$F)&$FFF0	; extra width on each side that's rounded up to a multiple of 16px

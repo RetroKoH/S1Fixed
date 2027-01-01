@@ -311,6 +311,9 @@ Draw_TileColumn:
 		addi.w	#$150,d0
 
 loc_4E948:
+	if Widescreen
+		subi.w	#screen_draw_margin,d0
+	endif
 		andi.w	#$30,d2
 		cmpi.w	#$10,d2
 		sne	(f_planedoubleupdate).w
@@ -444,6 +447,14 @@ Get_LevelChunkColumn:
 		movea.w	(a3,d1.w),a4
 		move.w	d0,d4
 		asr.w	#7,d4					; signed chunk column
+
+	if Widescreen
+		bpl.s	.wrap
+		addq.w	#512/128,d4
+
+	.wrap:
+	endif
+
 		moveq	#0,d3					; chunk zero outside the packed row
 		cmp.w	-8(a3),d4				; width of this plane, in chunks
 		bhs.s	.haveChunk
@@ -522,6 +533,9 @@ loc_4EB46:
 ; ===========================================================================
 
 Setup_TileRowDraw:
+	if Widescreen
+		subi.w	#screen_draw_margin,d1
+	endif
 		asr.w	#4,d1
 		move.w	d1,d2
 		move.w	d1,d4
@@ -635,7 +649,16 @@ Get_ChunkRow:
 		moveq	#0,d3					; chunk zero outside the packed row
 		cmp.w	-8(a3),d1				; width of this plane, in chunks
 		bhs.s	.haveChunk
+	if Widescreen
+		move.w	d1,d4
+		bpl.s	.wrap
+		addq.w	#512/128,d4
+
+	.wrap:
+		move.b	(a4,d4.w),d3
+	else
 		move.b	(a4,d1.w),d3
+	endif
 
 	.haveChunk:
 		lsl.w	#7,d3

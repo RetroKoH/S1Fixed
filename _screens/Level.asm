@@ -363,7 +363,7 @@ Level_ChkWater:
 		cmpi.b	#id_LZ,(v_zone).w							; is level LZ?
 		bne.s	Level_LoadObj								; if not, branch
 		_move.l	#WaterSurface,(v_watersurface1+obAddr).w	; load water surface object
-		move.w	#$60,(v_watersurface1+obX).w
+		move.w	#$60-Widescreen*$40,(v_watersurface1+obX).w	; adjust position for widescreen support
 		_move.l	#Splash,(v_splash+obAddr).w					; load splash object
 
 Level_LoadObj:
@@ -517,9 +517,9 @@ Level_SkipDeform:
 			.notEnded:
 		endif
 
-			cmpi.b	#128+16,(v_hudscrollpos).w	; has the HUD scrolled in?
-			beq.s	.skipHUDScroll				; if yes, branch
-			addq.b	#4,(v_hudscrollpos).w		; scroll in
+			cmpi.b	#128+16-screen_margin,(v_hudscrollpos).w	; has the HUD scrolled in?
+			beq.s	.skipHUDScroll					; if yes, branch
+			addq.b	#4,(v_hudscrollpos).w			; scroll in
 
 		.skipHUDScroll:
 	endif

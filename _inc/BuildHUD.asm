@@ -38,7 +38,7 @@ BuildHUD:
 		moveq	#0,d0
 		move.b	(v_hudscrollpos).w,d0		; set X pos. Will scroll to $90.
 	else
-		move.w	#128+16,d0					; set X pos
+		move.w	#128+16-screen_margin,d0	; set X pos
 	endif
 
 		move.w	#128+136,d1					; set Y pos

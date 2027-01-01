@@ -27,21 +27,21 @@ SS_ShowLayout:
 		move.w	d1,d5							; backup cosine result
 		muls.w	#ss_blocksize,d4				; d4 = X-rotation delta after each cell
 		muls.w	#ss_blocksize,d5				; d5 = Y-rotation delta after each cell
-	asl.l	#8,d4					; shift up a byte
-	asl.l	#8,d5					; shift up a byte
-	movea.l	d5,a2					; backup cosine delta
-	movea.l	d4,a3					; backup sine delta
+		asl.l	#8,d4					; shift up a byte
+		asl.l	#8,d5					; shift up a byte
+		movea.l	d5,a2					; backup cosine delta
+		movea.l	d4,a3					; backup sine delta
 
-	move.w	d1,d2					; backup cosine result
-	muls.w	#-ss_blocksize*ss_matrixsize,d2		; multiply by negative row width
-	asl.l	#8,d2					; shift up a byte
-	sub.l	d4,d2					; d2 = X-position delta after each row
-	move.w	d0,d3					; backup sine result
-	muls.w	#-ss_blocksize*ss_matrixsize,d3		; multiply by negative row width
-	asl.l	#8,d3					; shift up a byte
-	add.l	d5,d3					; d3 = Y-position delta after each row
-	move.w	(sp)+,d7				; restore number of remaining sprites
-	movem.l	d2-d3,-(sp)				; backup row deltas
+		move.w	d1,d2					; backup cosine result
+		muls.w	#-ss_blocksize*ss_matrixsize,d2		; multiply by negative row width
+		asl.l	#8,d2					; shift up a byte
+		sub.l	d4,d2					; d2 = X-position delta after each row
+		move.w	d0,d3					; backup sine result
+		muls.w	#-ss_blocksize*ss_matrixsize,d3		; multiply by negative row width
+		asl.l	#8,d3					; shift up a byte
+		add.l	d5,d3					; d3 = Y-position delta after each row
+		move.w	(sp)+,d7				; restore number of remaining sprites
+		movem.l	d2-d3,-(sp)				; backup row deltas
 
 		moveq	#0,d2
 		move.w	(v_screenposx).w,d2				; get current camera X-position
@@ -67,12 +67,12 @@ SS_ShowLayout:
 		muls.w	d2,d0							; X * sin
 		muls.w	d3,d1							; Y * cos
 		add.l	d0,d1							; d1 = rotated Y-position
-	move.l	d6,d3					; d3 = rotated X-position
-	move.l	d1,d6					; d6 = rotated Y-position
-	asl.l	#8,d3					; shift up a byte
-	asl.l	#8,d6					; shift up a byte
-	addi.l	#(128+(screen_width/2))<<16,d3	; convert to sprite X-position
-	addi.l	#(128+(screen_height/2))<<16,d6	; convert to sprite Y-position
+		move.l	d6,d3					; d3 = rotated X-position
+		move.l	d1,d6					; d6 = rotated Y-position
+		asl.l	#8,d3					; shift up a byte
+		asl.l	#8,d6					; shift up a byte
+		addi.l	#(128+(screen_width/2))<<16,d3	; convert to sprite X-position
+		addi.l	#(128+(screen_height/2))<<16,d6	; convert to sprite Y-position
 
 	; --- Insert block types into rotated grid and render them as sprites ---
 		lea		(v_ram_start).l,a0				; v_ss_layout
@@ -87,13 +87,18 @@ SS_ShowLayout:
 		move.w	(v_screenposx).w,d0				; get current camera X-position
 		divu.w	#ss_blocksize,d0				; divide camera X-position by block size
 		adda.w	d0,a0							; a0 = first row and cell to be rendered
+	if Widescreen
+		lea	-(ss_layout_rowlength+1)*3(a0),a0	; start three rows and cells earlier
+	else
+		lea	-(ss_layout_rowlength+1)*2(a0),a0	; start two rows and cells earlier
+	endif
 
-	lea	-(ss_layout_rowlength+1)*2(a0),a0	; start two rows and cells earlier
-	lea	(v_ss_spritesettings).l,a5			; load block definitions array
-	move.w	#ss_matrixsize-1,-(sp)			; render 16 rows
+		lea	-(ss_layout_rowlength+1)*2(a0),a0	; start two rows and cells earlier
+		lea	(v_ss_spritesettings).l,a5			; load block definitions array
+		move.w	#ss_matrixsize-1,-(sp)			; render 16 rows
 
 	.loopAllRows:
-	lea	ss_matrixsize(a0),a4				; render 16 blocks per row
+		lea	ss_matrixsize(a0),a4				; render 16 blocks per row
 
 	.loopRow:
 		move.b	(a0)+,d2						; get next block ID
@@ -101,15 +106,15 @@ SS_ShowLayout:
 		cmpi.b	#SSBlock_GlassAni4,d2			; is block ID greater than the last possible one?
 		bhi.s	.nextblock						; if yes, the ID is invalid. Render empty block instead
 
-	move.l	d3,d0							; get rotated X-position for this cell
-	swap	d0								; d0 = sprite X-position
+		move.l	d3,d0							; get rotated X-position for this cell
+		swap	d0								; d0 = sprite X-position
 		cmpi.w	#128-16,d0						; is sprite offscreen to the left?
 		blo.s	.nextblock						; if yes, skip drawing
 		cmpi.w	#128+screen_width+16,d0			; is sprite offscreen to the right?
 		bhs.s	.nextblock						; if yes, skip drawing
 
-	move.l	d6,d1							; get rotated Y-position for this cell
-	swap	d1								; d1 = sprite Y-position
+		move.l	d6,d1							; get rotated Y-position for this cell
+		swap	d1								; d1 = sprite Y-position
 		cmpi.w	#128-16,d1						; is sprite offscreen to the top?
 		blo.s	.nextblock						; if yes, skip drawing
 		cmpi.w	#128+screen_height+16,d1		; is sprite offscreen to the bottom?
@@ -117,15 +122,15 @@ SS_ShowLayout:
 
 ; .drawBlock:
 		tst.w	d7								; check sprite limit (Mega Drive can only handle 80 at a time)
-	bmi.s	.end							; if all sprite slots are taken up, skip drawing
+		bmi.s	.end							; if all sprite slots are taken up, skip drawing
 
-	ext.w	d2								; extend block ID to word
+		ext.w	d2								; extend block ID to word
 		lsl.w	#3,d2							; multiply by 8 bytes per entry
-	movea.l	(a5,d2.w),a1					; get mappings pointer (the block's equivalent of an object's obMap)
-	move.w	4(a5,d2.w),d4					; get frame ID (the block's equivalent of an object's obFrame)
+		movea.l	(a5,d2.w),a1					; get mappings pointer (the block's equivalent of an object's obMap)
+		move.w	4(a5,d2.w),d4					; get frame ID (the block's equivalent of an object's obFrame)
 		add.w	d4,d4							; double for word-based indexing
 		adda.w	(a1,d4.w),a1					; get mappings for current frame
-	move.w	6(a5,d2.w),d5					; get art tile / VRAM settings
+		move.w	6(a5,d2.w),d5					; get art tile / VRAM settings
 		; S2 BuildSprites Change
 		move.w	(a1)+,d4						; number of sprite pieces (S3K BuildSprites: loading .w, so no need to clear d4)
 		subq.w	#1,d4							; subtract 1 for dbf (S2 BuildSprites Change .b > .w)
@@ -134,19 +139,19 @@ SS_ShowLayout:
 		jsr		(BuildSpr_Normal).l				; write data from sprite pieces to buffer (never flipped)
 
 	.nextblock:
-	add.l	a2,d3							; increase Y-position by cosine Y-delta for next cell
-	add.l	a3,d6							; increase Y-position by sine X-delta for next cell
-	cmpa.l	a4,a0							; has the end of the row been reached?
-	bne.s	.loopRow						; loop until all blocks in row have been rendered
-	add.l	2(sp),d3						; add X-position delta for next row
-	add.l	6(sp),d6						; add Y-position delta for next row
+		add.l	a2,d3							; increase Y-position by cosine Y-delta for next cell
+		add.l	a3,d6							; increase Y-position by sine X-delta for next cell
+		cmpa.l	a4,a0							; has the end of the row been reached?
+		bne.s	.loopRow						; loop until all blocks in row have been rendered
+		add.l	2(sp),d3						; add X-position delta for next row
+		add.l	6(sp),d6						; add Y-position delta for next row
 
 		lea		ss_layout_rowlength-ss_matrixsize(a0),a0	; advance to the next row in the layout
-	subq.w	#1,(sp)							; decrement row counter
-	bpl.s	.loopAllRows					; loop until all rows were rendered
+		subq.w	#1,(sp)							; decrement row counter
+		bpl.s	.loopAllRows					; loop until all rows were rendered
 
 	.end:
-	lea	10(sp),sp							; restore stack pointer
+		lea		10(sp),sp						; restore stack pointer
 		jmp		(BuildSprites_Finish).l
 ; End of function SS_ShowLayout
 ; ===========================================================================

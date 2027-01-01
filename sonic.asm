@@ -2925,6 +2925,7 @@ Art_SbzSmoke:	binclude	"artunc/SBZ Background Smoke.unc"
 		include	"_maps/Staircase.asm"
 		include	"_maps/Pylon.asm"
 
+; To-Do: Add Widescreen mapping variations
 	if AltWaterSurface
 		include "_maps/Water Surface Alt.asm"
 	else

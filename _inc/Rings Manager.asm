@@ -70,7 +70,11 @@ Rings_Init:
 
 		lea		(v_ringpos).w,a2			; load ring status table to a2
 		move.w	(v_screenposx).w,d4			; left-most pixel displayed
-		subq.w	#8,d4
+	if Widescreen
+		subi.w	#screen_margin+8,d4			; d4 = v_screenposx - screen margin - 8px
+	else
+		subq.w	#8,d4						; d4 = v_screenposx - 8px (half width of rings)
+	endif
 		bhi.s	.chkring
 		moveq	#1,d4						; no negative values allowed
 		bra.s	.chkring
@@ -130,7 +134,11 @@ Rings_Main:
 		movea.l	(v_ringstart_addr_ROM).w,a1	; load start of ring layout in ROM to a1
 		movea.w	(v_ringstart_addr_RAM).w,a2	; load start of ring status table to a2
 		move.w	(v_screenposx).w,d4			; left-most pixel displayed
-		subq.w	#8,d4
+	if Widescreen
+		subi.w	#screen_margin+8,d4			; d4 = v_screenposx - screen margin - 8px
+	else
+		subq.w	#8,d4						; d4 = v_screenposx - 8px (half width of rings)
+	endif
 		bhi.s	.chkring
 		moveq	#1,d4						; no negative values allowed
 		bra.s	.chkring
