@@ -113,7 +113,7 @@ Tit_LoadText:
 
 	if ~~AmbienceMode
 		move.b	#bgm_Title,d0
-		bsr.w	QueueSound2						; play title screen music
+		bsr.w	QueueSound1						; play title screen music
 	endif
 
 		clr.b	(f_debugmode).w							; disable debug mode
