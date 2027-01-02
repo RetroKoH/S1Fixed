@@ -1336,7 +1336,7 @@ Sonic_LevelBound:
 		spl.b	d2							; +++ set if position+speed is < 32768
 		swap	d1
 		move.w	(v_limitleft).w,d0
-		addi.w	#16,d0
+		addi.w	#16-screen_margin,d0
 		tst.w	d2							; +++ if d2 is zero, we had an underflow of position
 		beq.s	.sides
 	; Left Boundary Zip Fix end
@@ -1344,7 +1344,7 @@ Sonic_LevelBound:
 		cmp.w	d1,d0						; has Sonic touched the left-side boundary?
 		bhi.s	.sides						; if yes, branch
 		move.w	(v_limitright).w,d0
-		addi.w	#296,d0
+		addi.w	#320+screen_margin-24,d0
 		tst.b	(f_lockscreen).w
 		bne.s	.screenlocked
 		addi.w	#64,d0

@@ -88,7 +88,7 @@ TCard_Main:
 ; 4 items per zone (zone name, ZONE, ACT X, oval)
 ; ---------------------------------------------------------------------------
 TitleCardMap:    macro    x
-        dc.w	0, $120, $FEB8+x, $F8+x, $3D0+x, $110+x, $1D0+xWidescreen*$40, $110+x
+        dc.w	0, $120, $FEB8+x, $F8+x, $3D0+x, $110+x, $1D0+x+Widescreen*$40, $110+x
         endm
 
 TCard_Config:

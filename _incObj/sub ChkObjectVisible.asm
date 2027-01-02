@@ -90,11 +90,14 @@ ChkSizedObjVisible:
 		move.b	obDispWid(a0),d1
 		move.w	obX(a0),d0			; Get object's X position
 		sub.w	(v_screenposx).w,d0	; Get object's X position on screen
+	if Widescreen
+		addi.w	#screen_margin,d0			; add screen margin
+	endif
 		add.w	d1,d0				; Is the right side of the object on screen?
 		bmi.s	.offscreen			; If not, branch
 		add.w	d1,d1				; Is the left side of the object on screen?
 		sub.w	d1,d0
-		cmpi.w	#320,d0
+		cmpi.w	#screen_width,d0
 		bge.s	.offscreen			; If not, branch
 
 		moveq	#0,d1				; Get object's height
@@ -106,7 +109,7 @@ ChkSizedObjVisible:
 		bne.s	.boundedY
 		andi.w	#LevelYWrapMask,d0
 		add.w	d1,d1                   ; full object height
-		addi.w	#224,d1
+		addi.w	#screen_height,d1
 		cmp.w	d1,d0
 		bhs.s	.offscreen
 		bra.s	.visible
@@ -116,7 +119,7 @@ ChkSizedObjVisible:
 		bmi.s	.offscreen			; If not, branch
 		add.w	d1,d1				; Is the top side of the object on screen?
 		sub.w	d1,d0
-		cmpi.w	#224,d1
+		cmpi.w	#screen_height,d1
 		bge.s	.offscreen			; If not, branch
 
 	.visible:

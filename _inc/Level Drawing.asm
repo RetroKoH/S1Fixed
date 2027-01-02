@@ -308,7 +308,7 @@ Draw_TileColumn:
 		bpl.s	loc_4E948
 		neg.w	d2
 		move.w	d3,d0
-		addi.w	#$150,d0
+		addi.w	#$150+screen_draw_margin*2,d0
 
 loc_4E948:
 	if Widescreen
@@ -718,7 +718,7 @@ DrawChunks:
 ; ---------------------------------------------------------------------------
 
 Refresh_PlaneScreenDirect:
-		moveq	#$15,d6
+		moveq	#$15+screen_draw_margin/8,d6
 
 Refresh_PlaneDirect2:
 		move.w	(v_screenposy).w,d0
@@ -740,30 +740,30 @@ loc_4ED72:
 ; ===========================================================================
 
 DrawTilesAsYouMove:
-		lea	(v_screenposx).w,a6
-		lea	(v_screenposx_rounded).w,a5
+		lea		(v_screenposx).w,a6
+		lea		(v_screenposx_rounded).w,a5
 		move.w	(v_screenposy).w,d1
 		moveq	#$F,d6
-		jsr	Draw_TileColumn(pc)
-		lea	(v_screenposy).w,a6
-		lea	(v_screenposy_rounded).w,a5
+		jsr		Draw_TileColumn(pc)
+		lea		(v_screenposy).w,a6
+		lea		(v_screenposy_rounded).w,a5
 		move.w	(v_screenposx).w,d1
-		moveq	#$15,d6
-		jmp	Draw_TileRow(pc)
+		moveq	#$15+screen_draw_margin/8,d6
+		jmp		Draw_TileRow(pc)
 ; End of function DrawTilesAsYouMove
 ; ===========================================================================
 
 DrawBGAsYouMove:
-		lea	(v_bgscreenposx).w,a6
-		lea	(v_bgscreenposx_rounded).w,a5
+		lea		(v_bgscreenposx).w,a6
+		lea		(v_bgscreenposx_rounded).w,a5
 		move.w	(v_bgscreenposy).w,d1
 		moveq	#$F,d6
-		jsr	Draw_TileColumn(pc)
-		lea	(v_bgscreenposy).w,a6
-		lea	(v_bgscreenposy_rounded).w,a5
+		jsr		Draw_TileColumn(pc)
+		lea		(v_bgscreenposy).w,a6
+		lea		(v_bgscreenposy_rounded).w,a5
 		move.w	(v_bgscreenposx).w,d1
-		moveq	#$15,d6
-		jmp	Draw_TileRow(pc)
+		moveq	#$15+screen_draw_margin/8,d6
+		jmp		Draw_TileRow(pc)
 ; End of function DrawBGAsYouMove
 ; ===========================================================================
 

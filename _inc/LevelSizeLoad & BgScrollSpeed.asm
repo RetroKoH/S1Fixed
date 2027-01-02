@@ -78,44 +78,54 @@ LevelSizeLoad:
 
 ; ---------------------------------------------------------------------------
 ; Level size array - 4 values per act (Hivebrain optimization)
+; Macro provided by DeltaW
 ; ---------------------------------------------------------------------------
+
+lvlsize macro left,right,top,bottom
+	dc.w left+screen_margin, right, top, bottom
+	endm
+
 LevelSizeArray:
-		; GHZ
-		dc.w $0000, $24BF, $0000, $0300
-		dc.w $0000, $1EBF, $0000, $0300
-		dc.w $0000, $2960, $0000, $0300
-		dc.w $0000, $2ABF, $0000, $0300
+		;           |---------------------------------Left boundary
+		;           |      |--------------------------Right boundary
+		;           |      |      |-------------------Top boundary
+		;           |      |      |      |------------Bottom boundary
+		; GHZ       |      |      |      |
+		lvlsize $0000, $24BF, $0000, $0300
+		lvlsize $0000, $1EBF, $0000, $0300
+		lvlsize $0000, $2960, $0000, $0300
+		lvlsize $0000, $2ABF, $0000, $0300
 		; LZ
-		dc.w $0000, $19BF, $0000, $0530
-		dc.w $0000, $10AF, $0000, $0720
-		dc.w $0000, $202F, LevelYWrapTop, LevelYWrapSize
-		dc.w $0000, $20BF, $0000, $0720
+		lvlsize $0000, $19BF, $0000, $0530
+		lvlsize $0000, $10AF, $0000, $0720
+		lvlsize $0000, $202F, LevelYWrapTop, LevelYWrapSize
+		lvlsize $0000, $20BF, $0000, $0720
 		; MZ
-		dc.w $0000, $17BF, $0000, $01D0
-		dc.w $0000, $18BF, $0000, $0520		; Act 2 right boundary expanded slightly.
-		dc.w $0000, $1800, $0000, $0720
-		dc.w $0000, $16BF, $0000, $0720
+		lvlsize $0000, $17BF, $0000, $01D0
+		lvlsize $0000, $18BF, $0000, $0520		; Act 2 right boundary expanded slightly.
+		lvlsize $0000, $1800, $0000, $0720
+		lvlsize $0000, $16BF, $0000, $0720
 		; SLZ
-		dc.w $0000, $1FBF, $0000, $0640
-		dc.w $0000, $1FBF, $0000, $0640
-		dc.w $0000, $2000, $0000, $06C0
-		dc.w $0000, $3EC0, $0000, $0720
+		lvlsize $0000, $1FBF, $0000, $0640
+		lvlsize $0000, $1FBF, $0000, $0640
+		lvlsize $0000, $2000, $0000, $06C0
+		lvlsize $0000, $3EC0, $0000, $0720
 		; SYZ
-		dc.w $0000, $22C0, $0000, $0420
-		dc.w $0000, $28C0, $0000, $0520
-		dc.w $0000, $2C00, $0000, $0620
-		dc.w $0000, $2EC0, $0000, $0620
+		lvlsize $0000, $22C0, $0000, $0420
+		lvlsize $0000, $28C0, $0000, $0520
+		lvlsize $0000, $2C00, $0000, $0620
+		lvlsize $0000, $2EC0, $0000, $0620
 		; SBZ
-		dc.w $0000, $21C0, $0000, $0720
-		dc.w $0000, $1E40, LevelYWrapTop, LevelYWrapSize
-		dc.w $2080, $2460, $0510, $0510
-		dc.w $0000, $3EC0, $0000, $0720
+		lvlsize $0000, $21C0, $0000, $0720
+		lvlsize $0000, $1E40, LevelYWrapTop, LevelYWrapSize
+		lvlsize $2080, $2460, $0510, $0510
+		lvlsize $0000, $3EC0, $0000, $0720
 		zonewarning LevelSizeArray,$20
 		; Ending
-		dc.w $0000, $0500, $0110, $0110
-		dc.w $0000, $0DC0, $0110, $0110
-		dc.w $0000, $2FFF, $0000, $0320
-		dc.w $0000, $2FFF, $0000, $0320
+		lvlsize $0000, $0500, $0110, $0110
+		lvlsize $0000, $0DC0, $0110, $0110
+		lvlsize $0000, $2FFF, $0000, $0320
+		lvlsize $0000, $2FFF, $0000, $0320
 
 ; ---------------------------------------------------------------------------
 ; Ending start location array
@@ -138,7 +148,7 @@ LevSz_StartLoc:
 	; Selbi Title Screen Positioning Fix
 		cmpi.b	#id_Title,(v_gamemode).w		; is this the title screen?
 		bne.s	LevSz_NotTitle					; if not, branch
-		move.w	#$0050,d1						; X coordinate (this also dictates the little delay before the title screen starts scrolling)
+		move.w	#$0050+screen_margin,d1			; X coordinate (this also dictates the little delay before the title screen starts scrolling)
 		move.w	#$03B0,d0						; Y coordinate
 		move.w	d1,(v_player+obX).w				; set X coordinate
 		move.w	d0,(v_player+obY).w				; set Y coordinate
@@ -167,6 +177,7 @@ LevSz_SonicPos:
 		moveq	#0,d0
 		move.w	(a1),d0
 		move.w	d0,(v_player+obY).w		; set Sonic's position on y-axis
+
 		move.b	(v_gamemode).w,d2		; MJ: load game mode
 		andi.w	#$FC,d2					; MJ: keep in range
 		cmpi.b	#4,d2					; MJ: is screen mode at title?

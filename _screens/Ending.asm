@@ -181,7 +181,7 @@ End_SlowFade:
 End_MoveSonic:
 		move.b	(v_sonicend).w,d0
 		bne.s	End_MoveSon2
-		cmpi.w	#$90,(v_player+obX).w ; has Sonic passed $90 on x-axis?
+		cmpi.w	#(320/2)-16+screen_margin,(v_player+obX).w ; has Sonic passed $90 on x-axis?
 		bhs.s	End_MoveSonExit	; if not, branch
 
 		addq.b	#2,(v_sonicend).w
@@ -193,8 +193,8 @@ End_MoveSonic:
 End_MoveSon2:
 		subq.b	#2,d0
 		bne.s	End_MoveSon3
-		cmpi.w	#$A0,(v_player+obX).w ; has Sonic passed $A0 on x-axis?
-		blo.s	End_MoveSonExit	; if not, branch
+		cmpi.w	#(320/2)+screen_margin,(v_player+obX).w	; has Sonic passed $A0 on x-axis?
+		blo.s	End_MoveSonExit							; if not, branch
 
 		addq.b	#2,(v_sonicend).w
 		moveq	#0,d0
@@ -213,9 +213,9 @@ End_MoveSon3:
 		subq.b	#2,d0
 		bne.s	End_MoveSonExit
 		addq.b	#2,(v_sonicend).w
-		move.w	#$A0,(v_player+obX).w
+		move.w	#(320/2)+screen_margin,(v_player+obX).w	; force Sonic to the middle of the screen
 		move.b	(v_player+obRender).w,d0
-		_move.l	#EndSonic,(v_player+obAddr).w	; load Sonic ending sequence object
+		_move.l	#EndSonic,(v_player+obAddr).w		; load Sonic ending sequence object
 		move.b	d0,(v_player+obRender).w
 		clr.w	(v_player+obRoutine).w
 

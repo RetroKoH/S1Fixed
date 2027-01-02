@@ -63,7 +63,7 @@ Cont_MainLoop:
 		move.b	#$16,(v_vbla_routine).w
 		bsr.w	WaitForVBlank
 		cmp_addr #CSon_Run,(v_player+obAddr).w,d0
-		beq.s	loc_4DF2
+		beq.s	Cont_NoCountdown
 		disable_ints
 		moveq	#0,d1
 		move.w	(v_countdown).w,d1
@@ -72,11 +72,12 @@ Cont_MainLoop:
 		jsr		(ContScrCounter).l
 		enable_ints
 
-loc_4DF2:
+; loc_4DF2:
+Cont_NoCountdown:
 		jsr		(ExecuteObjects).l
 		jsr		(BuildSprites).l
-		cmpi.w	#$180,(v_player+obX).w		; has Sonic run off screen?
-		bhs.s	Cont_GotoLevel				; if yes, branch
+		cmpi.w	#320+64+screen_margin,(v_player+obX).w	; has Sonic run off screen?
+		bhs.s	Cont_GotoLevel							; if yes, branch
 		cmp_addr #CSon_Run,(v_player+obAddr).w,d0
 		beq.s	Cont_MainLoop
 		tst.w	(v_countdown).w

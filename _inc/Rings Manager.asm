@@ -89,7 +89,7 @@ Rings_Init:
 		bhi.s	.nextring					; if it is, check next ring
 		move.l	a1,(v_ringstart_addr_ROM).w	; set ring layout start address in ROM
 		move.w	a2,(v_ringstart_addr_RAM).w	; set ring status start address in RAM
-		addi.w	#320+16,d4					; advance by a screen
+		addi.w	#screen_width+16,d4			; advance by a screen
 		bra.s	.chkring_2
 
 	.nextring_2:
@@ -164,7 +164,7 @@ Rings_Main:
 		move.l	a1,(v_ringstart_addr_ROM).w	; update ring layout start address in ROM
 		move.w	a2,(v_ringstart_addr_RAM).w	; update ring status start address in RAM
 		movea.l	(v_ringend_addr_ROM).w,a2	; set end address
-		addi.w	#320+16,d4					; advance by a screen
+		addi.w	#screen_width+16,d4			; advance by a screen
 		bra.s	.RM_3132EE
 
 .RM_3132EA:
